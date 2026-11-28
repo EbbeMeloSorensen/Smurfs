@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Smurfs.API.Extensions;
 using Smurfs.API.MiddleWare;
+using EncyclopediaGender = Smurfs.Domain.Encyclopedia.Gender;
 
 namespace Smurfs.API;
 
@@ -40,6 +41,7 @@ public class Startup
         {
             options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
             options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<Gender>(allowIntegerValues: false));
+            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<EncyclopediaGender>(allowIntegerValues: false));
         });
 
         services.AddApplicationServices(_config);

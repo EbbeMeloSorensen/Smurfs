@@ -183,7 +183,7 @@ public sealed class PersistenceBaselineTests : IAsyncLifetime
     {
         await using var context = new SqliteDataContext(Options);
         Assert.False(context.Database.HasPendingModelChanges());
-        Assert.Equal(3, context.Model.GetEntityTypes().Count());
+        Assert.Equal(5, context.Model.GetEntityTypes().Count());
         Assert.Equal("Pets", context.Model.FindEntityType(typeof(Smurfs.Domain.VillageLife.Pet))!.GetTableName());
         Assert.Equal("Villages", context.Model.FindEntityType(typeof(Smurfs.Domain.VillageLife.Village))!.GetTableName());
         var relationships = context.Model.FindEntityType(typeof(SmurfEntity))!.GetForeignKeys().ToArray();

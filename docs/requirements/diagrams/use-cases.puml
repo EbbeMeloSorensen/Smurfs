@@ -9,6 +9,9 @@ rectangle "Smurfs" {
   usecase "UC-005\nEdit a Smurf" as Edit
   usecase "UC-006\nDelete a Smurf" as Delete
   usecase "UC-007\nAuthenticate API access" as Authenticate
+  usecase "UC-008\nCreate an Encyclopedia person" as CreatePerson
+  usecase "UC-009\nList Encyclopedia people" as ListPeople
+  usecase "UC-010\nInspect an Encyclopedia person" as InspectPerson
 }
 Operator -- Initialize
 Operator -- Create
@@ -17,4 +20,7 @@ Operator -- Details
 Operator -- Edit
 Operator -- Delete
 Operator -- Authenticate
+Operator -- CreatePerson
+Operator -- ListPeople
+Operator -- InspectPerson
 @enduml

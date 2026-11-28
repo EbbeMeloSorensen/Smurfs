@@ -20,8 +20,10 @@ component "Craft.Persistence.EFCore" as CraftEF {
 }
 component "Smurfs.Persistence" as SmurfContracts {
   interface ISmurfRepository
+  interface IPersonRepository
   interface IUnitOfWork {
     +Smurfs : ISmurfRepository {get;}
+    +People : IPersonRepository {get;}
     +CompleteAsync(cancellationToken) : Task
   }
   interface IUnitOfWorkFactory {
@@ -30,12 +32,16 @@ component "Smurfs.Persistence" as SmurfContracts {
 }
 component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class SmurfRepository
+  class PersonRepository
+  class PersonVersionConfiguration
   class UnitOfWork <<sealed>>
   class UnitOfWorkFactory
   abstract class DataContext {
     +Smurfs : DbSet<Smurf> {get; set;}
     +Villages : DbSet<Village> {get; set;}
     +Pets : DbSet<Pet> {get; set;}
+    +People : DbSet<Person> {get; set;}
+    +PersonVersions : DbSet<PersonVersion> {get; set;}
     {static} +Configure(modelBuilder) : void
     #OnModelCreating(modelBuilder) : void
   }
@@ -58,6 +64,8 @@ component "Smurfs.Domain" as Domain {
   class Smurf
   class Village
   class Pet
+  class Person
+  class PersonVersion
 }
 
 ' Invisible layout constraints only; these are not assembly references.
@@ -82,6 +90,17 @@ DataContext .up.> Village : entity set
 DataContext .up.> Pet : entity set
 IUnitOfWork <|.. UnitOfWork
 IUnitOfWorkFactory <|.. UnitOfWorkFactory
+IUnitOfWork --> IPersonRepository : exposes
+IPersonRepository <|.. PersonRepository
+IPersonRepository ..> PersonVersion : stages initial version
+PersonRepository ..> PersonVersion : stages initial version
+PersonRepository --> DataContext : stages in
+PersonVersionConfiguration ..> PersonVersion : configures
+PersonVersionConfiguration ..> Person : configures principal
+DataContext ..> PersonVersionConfiguration : applies
+DataContext .up.> Person : entity set
+DataContext .up.> PersonVersion : entity set
+UnitOfWork --> PersonRepository : constructs
 IUnitOfWork --> ISmurfRepository : exposes
 IUnitOfWorkFactory ..> IUnitOfWork : creates
 UnitOfWork --> SmurfRepository : constructs

@@ -1,3 +1,4 @@
+using Smurfs.Persistence.Encyclopedia.Repositories;
 using Smurfs.Persistence.VillageLife.Repositories;
 
 namespace Smurfs.Persistence;
@@ -14,6 +15,14 @@ public interface IUnitOfWork : IAsyncDisposable
     /// Gets the Smurf repository participating in this session.
     /// </summary>
     ISmurfRepository Smurfs { get; }
+
+    /// <summary>
+    /// Gets the Encyclopedia person repository participating in this session.
+    /// </summary>
+    /// <exception cref="NotSupportedException">
+    /// The adapter does not support the Encyclopedia model.
+    /// </exception>
+    IPersonRepository People { get; }
 
     /// <summary>
     /// Persists changes staged in this session.

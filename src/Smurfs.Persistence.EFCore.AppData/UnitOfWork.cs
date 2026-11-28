@@ -1,10 +1,12 @@
+using Smurfs.Persistence.EFCore.AppData.Encyclopedia.Repositories;
 using Smurfs.Persistence.EFCore.AppData.VillageLife.Repositories;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 using Smurfs.Persistence.VillageLife.Repositories;
 
 namespace Smurfs.Persistence.EFCore.AppData;
 
 /// <summary>
-/// Coordinates Smurf operations using one owned EF Core context.
+/// Coordinates AppData operations using one owned EF Core context.
 /// </summary>
 /// <remarks>
 /// CompleteAsync delegates to SaveChangesAsync; disposal delegates to context disposal without saving. Do not use this session concurrently.
@@ -16,8 +18,11 @@ public sealed class UnitOfWork : IUnitOfWork
     /// <inheritdoc />
     public ISmurfRepository Smurfs { get; }
 
+    /// <inheritdoc />
+    public IPersonRepository People { get; }
+
     /// <summary>
-    /// Takes ownership of the context and creates a repository sharing it.
+    /// Takes ownership of the context and creates repositories sharing it.
     /// </summary>
     /// <param name="context">
     /// The context to commit and dispose.
@@ -31,6 +36,7 @@ public sealed class UnitOfWork : IUnitOfWork
         _context = context ?? throw new ArgumentNullException(nameof(context));
 
         Smurfs = new SmurfRepository(_context);
+        People = new PersonRepository(_context);
     }
 
     /// <inheritdoc />

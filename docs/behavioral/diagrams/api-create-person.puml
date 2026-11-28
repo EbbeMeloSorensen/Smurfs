@@ -1,0 +1,30 @@
+@startuml
+title HTTP API - Create an Encyclopedia person
+actor Caller
+participant "JWT authentication" as Auth
+participant PeopleController as API
+participant "CreatePerson.Handler" as Handler
+participant "AppData unit of work" as Work
+Caller -> Auth : POST /api/people
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : JSON body
+  alt invalid body
+    API --> Caller : 400
+  else valid body
+    API -> Handler : Send command
+    alt end date before start date
+      Handler --> API : Validation failure
+      API --> Caller : 400
+    else valid date range
+      Handler -> Handler : Create person and initial version
+      Handler -> Work : Stage linked pair
+      Handler -> Work : CompleteAsync
+      Work --> Handler : Commit succeeded
+      Handler --> API : Person ID
+      API --> Caller : 201 Created
+    end
+  end
+end
+@enduml

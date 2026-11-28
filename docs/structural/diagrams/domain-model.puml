@@ -1,5 +1,5 @@
 @startuml
-' VillageLife conceptual view: storage identifiers and EF details intentionally omitted.
+' VillageLife and Encyclopedia conceptual view: storage identifiers and EF details intentionally omitted.
 skinparam classAttributeIconSize 0
 left to right direction
 class Smurf {
@@ -37,4 +37,14 @@ note bottom of Smurf
   Health has no range validation.
   Pet may be shared; no reverse collection on Pet.
 end note
+class Person {
+  +CreatedAt : DateTimeOffset
+}
+class PersonVersion {
+  +RecordedAt : DateTimeOffset
+  +SupersededAt : DateTimeOffset
+  +ValidFrom : DateOnly
+  +ValidTo : DateOnly
+}
+PersonVersion "0..*" --> "1" Person : Person
 @enduml

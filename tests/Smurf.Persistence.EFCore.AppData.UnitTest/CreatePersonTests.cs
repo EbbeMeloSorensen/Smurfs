@@ -1,0 +1,66 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Smurfs.Application.Encyclopedia;
+using Smurfs.Domain.Encyclopedia;
+using Smurfs.Persistence.EFCore.AppData;
+
+namespace Smurf.Persistence.EFCore.AppData.UnitTest;
+
+/// <summary>
+/// Verifies creation against the migrated SQLite AppData model.
+/// </summary>
+public sealed class CreatePersonTests
+{
+    /// <summary>
+    /// Creates a linked pair and rejects an invalid date range without inserting rows.
+    /// </summary>
+    [Fact]
+    public async Task CreatePerson_PersistsInitialVersionAndRejectsInvertedDates()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var services = new ServiceCollection();
+        services.AddAppDataPersistence<SqliteDataContext>(options => options.UseSqlite(connection));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<SqliteDataContext>();
+        await context.Database.MigrateAsync();
+
+        var handler = new CreatePerson.Handler(new UnitOfWorkFactory(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>()));
+        var validFrom = new DateOnly(2020, 1, 1);
+        var rejected = await handler.Handle(new CreatePerson.Command
+        {
+            ValidFrom = validFrom,
+            ValidTo = validFrom.AddDays(-1)
+        }, CancellationToken.None);
+
+        Assert.False(rejected.IsSuccess);
+        Assert.Empty(await context.People.ToListAsync());
+        Assert.Empty(await context.PersonVersions.ToListAsync());
+
+        var created = await handler.Handle(new CreatePerson.Command
+        {
+            ValidFrom = validFrom,
+            FirstName = "Ada",
+            Gender = Gender.Other,
+            LatestPossibleBirthDate = new DateOnly(2000, 1, 1)
+        }, CancellationToken.None);
+
+        Assert.True(created.IsSuccess);
+        var person = await context.People.SingleAsync();
+        var version = await context.PersonVersions.SingleAsync();
+        Assert.Equal(created.Value, person.Id);
+        Assert.Equal(person.Id, version.PersonId);
+        Assert.NotEqual(Guid.Empty, version.ArchiveId);
+        Assert.Equal(person.CreatedAt, version.RecordedAt);
+        Assert.Equal(TimeSpan.Zero, version.RecordedAt.Offset);
+        Assert.Equal(DateTimeOffset.MaxValue, version.SupersededAt);
+        Assert.Equal(validFrom, version.ValidFrom);
+        Assert.Equal(DateOnly.MaxValue, version.ValidTo);
+        Assert.Equal("Ada", version.FirstName);
+        Assert.Equal(Gender.Other, version.Gender);
+        Assert.Equal(new DateOnly(2000, 1, 1), version.LatestPossibleBirthDate);
+    }
+}

@@ -1,4 +1,5 @@
 using Smurfs.Persistence.File.Repositories;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 using Smurfs.Persistence.VillageLife.Repositories;
 
 namespace Smurfs.Persistence.File;
@@ -17,6 +18,9 @@ public sealed class UnitOfWork : IUnitOfWork
 
     /// <inheritdoc />
     public ISmurfRepository Smurfs { get; }
+
+    IPersonRepository IUnitOfWork.People =>
+        throw new NotSupportedException("This adapter does not support the Encyclopedia model.");
 
     /// <summary>
     /// Creates a session for the configured catalog file.

@@ -1,0 +1,25 @@
+@startuml
+title HTTP API - Read Encyclopedia people
+actor Caller
+participant "JWT authentication" as Auth
+participant PeopleController as API
+participant "Encyclopedia query handler" as Query
+participant PersonReadService as Read
+Caller -> Auth : GET /api/people or /api/people/{id}
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Route and query parameters
+  API -> Query : Dispatch through MediatR
+  alt invalid list parameters
+    Query --> API : Validation failure
+    API --> Caller : 400
+  else valid query
+    Query -> Read : Read page or find profile
+    Read -> Read : Select one unsuperseded version per person
+    Read --> Query : Page, profile, or missing result
+    Query --> API : Query result
+    API --> Caller : 200 with result or 404 for missing profile
+  end
+end
+@enduml

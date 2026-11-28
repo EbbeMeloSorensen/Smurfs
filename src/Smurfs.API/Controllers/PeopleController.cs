@@ -1,0 +1,61 @@
+using Microsoft.AspNetCore.Mvc;
+using Smurfs.Application.Encyclopedia;
+
+namespace Smurfs.API.Controllers;
+
+/// <summary>
+/// Exposes Encyclopedia person operations over HTTP.
+/// </summary>
+public sealed class PeopleController : BaseApiController
+{
+    /// <summary>
+    /// Returns a page of Encyclopedia profiles with pagination metadata.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<PersonDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> GetPeople(
+        [FromQuery] PeopleParams parameters,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new ListPeople.Query(parameters), cancellationToken);
+        return HandlePagedResult(result);
+    }
+
+    /// <summary>
+    /// Returns the selected Encyclopedia profile for one person.
+    /// </summary>
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PersonDto>> GetPerson(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new PersonDetails.Query(id), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : NotFound();
+    }
+
+    /// <summary>
+    /// Creates a person with an initial version and returns the new person identifier.
+    /// </summary>
+    [HttpPost]
+    [ProducesResponseType<CreatedPerson>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<CreatedPerson>> Create(
+        [FromBody] CreatePerson.Command command,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(command, cancellationToken);
+        return result.IsSuccess
+            ? CreatedAtAction(nameof(GetPerson), new { id = result.Value }, new CreatedPerson(result.Value))
+            : BadRequest(result.Error);
+    }
+
+    /// <summary>
+    /// Identifies the person created by the request.
+    /// </summary>
+    /// <param name="Id">The new person's identifier.</param>
+    public sealed record CreatedPerson(Guid Id);
+}

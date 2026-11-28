@@ -3,10 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Npgsql;
 using Smurfs.Application.Core;
+using Smurfs.Application.Encyclopedia;
 using Smurfs.Application.Interfaces;
 using Smurfs.Application.Smurfs;
 using Smurfs.Domain.VillageLife.BusinessRules;
 using Smurfs.API.Services;
+using Smurfs.Infrastructure.Encyclopedia;
 using Smurfs.Infrastructure.Smurfs;
 using Smurfs.Persistence;
 using Smurfs.Persistence.EFCore.AppData;
@@ -29,6 +31,12 @@ public static class ApplicationServiceExtensions
         services.AddSwaggerGen(c =>
         {
             c.SwaggerDoc("v1", new OpenApiInfo { Title = "WebAPIv5", Version = "v1" });
+
+            // VillageLife and Encyclopedia use distinct types with the same short names.
+            var defaultSchemaId = c.SchemaGeneratorOptions.SchemaIdSelector;
+            c.CustomSchemaIds(type => type.Namespace is "Smurfs.Application.Encyclopedia" or "Smurfs.Domain.Encyclopedia"
+                ? $"Encyclopedia{defaultSchemaId(type)}"
+                : defaultSchemaId(type));
         });
 
         var provider = config["Database:Provider"];
@@ -73,6 +81,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IUserAccessor, UserAccessor>();
         services.AddScoped<IUnitOfWorkFactory, Persistence.EFCore.AppData.UnitOfWorkFactory>();
         services.AddScoped<ISmurfReadService, SmurfReadService>();
+        services.AddScoped<IPersonReadService, PersonReadService>();
         services.AddScoped<IBusinessRuleCatalog, BusinessRuleCatalog>();
 
         return services;

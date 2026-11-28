@@ -78,3 +78,24 @@ Avalonia and WinForms use the shared desktop paging view model. The [HTTP API](.
 The client-side logout removes its stored token; API-console logout removes only the configured endpoint entry. Neither this action nor clearing a browser session revokes an already issued server JWT. Production token lifecycle, authorization roles, and account policies are review items rather than new acceptance claims.
 
 The separate API console realizes UC-007 through login/logout with endpoint-scoped saved tokens, UC-003 through explicit page/size options, and UC-002 through a name option. Each invocation executes one operation and exits. Catalog commands never prompt; scripts can supply a token override. It does not expose registration, edit/delete, filters, or sorting controls. The API validates and commits creation; the client does not automatically retry an unconfirmed create.
+
+## UC-008 Create an Encyclopedia person
+
+- **Actor and goal** — An authenticated API caller creates a person record.
+- **Scenario** — Submit initial details and their validity start date. The API stores the person and its initial version in one commit and returns the person identifier.
+- **Exceptions** — Missing authentication or invalid input is rejected. A failed save does not confirm creation.
+- **Requirements** — See the [UC-008 mapping](../_generated/traceability.md#uc-008).
+
+## UC-009 List Encyclopedia people
+
+- **Actor and goal** — An authenticated API caller browses Encyclopedia profiles.
+- **Scenario** — Request a page with optional name and sorting parameters. The API returns a filtered page and its pagination metadata.
+- **Exceptions** — Invalid paging or sorting is rejected. A page beyond the available rows is empty.
+- **Requirements** — See the [UC-009 mapping](../_generated/traceability.md#uc-009).
+
+## UC-010 Inspect an Encyclopedia person
+
+- **Actor and goal** — An authenticated API caller opens an Encyclopedia profile by person ID.
+- **Scenario** — Request the person ID. The API returns the selected profile.
+- **Exceptions** — An unknown person or unavailable profile returns not found.
+- **Requirements** — See the [UC-010 mapping](../_generated/traceability.md#uc-010).

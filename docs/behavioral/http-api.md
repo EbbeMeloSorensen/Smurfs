@@ -26,6 +26,30 @@ For [UC-003](../requirements/use-cases.md#uc-003-list-smurfs), send `GET /api/sm
 
 [PlantUML source](diagrams/api-list.puml)
 
+## Create an Encyclopedia person
+
+For [UC-008](../requirements/use-cases.md#uc-008-create-an-encyclopedia-person), send an authenticated `POST /api/people` with a JSON body such as `{"validFrom":"2020-01-01","firstName":"Ada","surname":"Lovelace"}`. The API returns `201 Created` with `{"id":"<person-guid>"}` after committing the person and its first version in the shared AppData unit of work.
+
+`validFrom` is required. `validTo` defaults to `9999-12-31`. Dates use `YYYY-MM-DD`. The optional fields are `firstName`, `surname`, `nickname`, `gender` (`Male`, `Female`, or `Other`), `streetAddress`, `postalCode`, `city`, `country`, `phoneNumber`, `emailAddress`, `latestPossibleBirthDate`, and `earliestPossibleDeathDate`. The server assigns the IDs and uses one UTC timestamp for creation and recording. The initial version is current and uses the domain's maximum-value supersession sentinel.
+
+An unauthenticated request returns `401`. An invalid body or an end date before the start date returns `400` without creating a record.
+
+![Create an Encyclopedia person sequence](../_generated/diagrams/behavioral/diagrams/api-create-person.svg)
+
+[PlantUML source](diagrams/api-create-person.puml)
+
+## Read Encyclopedia people
+
+Authenticated callers can use `GET /api/people` to [list people](../requirements/use-cases.md#uc-009-list-encyclopedia-people) or `GET /api/people/{id}` to [retrieve one person](../requirements/use-cases.md#uc-010-inspect-an-encyclopedia-person). Creation supplies the detail URL in its `Location` header.
+
+The list returns a JSON array and the same `Pagination` header as the Smurf list. Send `pageNumber` and `pageSize` for a one-based page. `name` matches a case-insensitive literal substring of the full name or nickname. `sorting=name` (default) orders by surname and first name. `sorting=created` orders newest first. Both use the person ID to resolve ties. Invalid paging or sorting returns `400`. A page past the last result is empty.
+
+Both endpoints return the person ID and the profile's fields, including the archive ID, recording timestamp, and validity dates. They select an unsuperseded version with the greatest `validFrom` per person and use archive ID descending to resolve ties. The validity dates describe the version and do not limit the request to the current calendar date. People without an unsuperseded profile are omitted from the list. A missing profile or unknown person ID returns `404` for a detail request.
+
+![Encyclopedia read sequence](../_generated/diagrams/behavioral/diagrams/api-read-people.svg)
+
+[PlantUML source](diagrams/api-read-people.puml)
+
 ## WebClient creation
 
 The Create Smurf button opens /smurfs/new. The form accepts a required nonblank name up to 20 characters, an integer health value (default zero), an optional birthday, infection status (Unknown, Yes, or No), and gender (Unknown, Male, or Female). It posts name, health, birthday, infected, and gender to the authenticated POST /api/smurfs endpoint. Unknown values are sent as null. Birthdays use midnight UTC for the selected calendar date. Successful submission returns to Smurf Overview and resets the list so its next load reads the saved catalog. Failed submission keeps the form values and shows an error. Submission is disabled while saving.

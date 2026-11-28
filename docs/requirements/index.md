@@ -46,6 +46,20 @@ The operator can retrieve a selected Smurf's current details, including unknown 
 
 A user can register or sign in to obtain access to protected Smurf API operations. Missing or invalid authentication is rejected. This describes the current local JWT baseline; production authentication policy remains subject to review.
 
+### FR-011 Create an Encyclopedia person
+
+An authenticated API caller can create a person and its initial version together and receive the new person identifier after the commit. The initial version requires a validity start date. The system rejects an end date before the start date.
+
+**Approved** by the request to support creating a new person from Smurfs.API.
+
+### FR-012 List Encyclopedia people
+
+An authenticated API caller can retrieve one page of people, filter by name, and order by name or creation time. The API returns pagination metadata for the filtered list.
+
+### FR-013 Inspect an Encyclopedia person
+
+An authenticated API caller can retrieve a person's selected Encyclopedia profile by ID and receives a not-found response when no profile is available.
+
 ## Non-functional requirements
 
 ### Reliability

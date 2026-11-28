@@ -1,14 +1,16 @@
 using Microsoft.EntityFrameworkCore;
+using Smurfs.Domain.Encyclopedia;
 using Smurfs.Domain.VillageLife;
+using Smurfs.Persistence.EFCore.AppData.Encyclopedia.EntityConfigurations;
 using Smurfs.Persistence.EFCore.AppData.VillageLife.EntityConfigurations;
 
 namespace Smurfs.Persistence.EFCore.AppData;
 
 /// <summary>
-/// EF Core persistence session exposing Smurfs, Villages and Pets with explicit Smurf relationship configuration.
+/// EF Core persistence session for the VillageLife and Encyclopedia models.
 /// </summary>
 /// <remarks>
-/// Village membership uses an optional shadow VillageId foreign key on Smurf. OnModelCreating invokes Configure to apply the explicit Smurf mapping.
+/// Village membership uses an optional shadow VillageId foreign key on Smurf. OnModelCreating invokes Configure to apply the explicit relationship mappings.
 /// </remarks>
 public abstract class DataContext : DbContext
 {
@@ -28,6 +30,16 @@ public abstract class DataContext : DbContext
     public DbSet<Pet> Pets { get; set; }
 
     /// <summary>
+    /// Gets or sets the Encyclopedia person identities.
+    /// </summary>
+    public DbSet<Person> People { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recorded versions of Encyclopedia people.
+    /// </summary>
+    public DbSet<PersonVersion> PersonVersions { get; set; }
+
+    /// <summary>
     /// Creates a context with caller-supplied provider and options.
     /// </summary>
     /// <param name="options">
@@ -39,7 +51,7 @@ public abstract class DataContext : DbContext
     }
 
     /// <summary>
-    /// Applies the explicit Smurf configuration to a model builder.
+    /// Applies the VillageLife and Encyclopedia configurations to a model builder.
     /// </summary>
     /// <param name="modelBuilder">
     /// The model builder to configure.
@@ -51,6 +63,7 @@ public abstract class DataContext : DbContext
         ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new SmurfConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonVersionConfiguration());
     }
 
     /// <summary>

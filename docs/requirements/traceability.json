@@ -269,6 +269,42 @@
         "IT-026"
       ],
       "note": "Approval is the request to align console UX and support repeated script calls. No quantitative performance target or dataset import acceptance is claimed. Linux supports saved login using unencrypted owner-only files; native Linux tests are OS-gated."
+    },
+    "FR-011": {
+      "classification": "Functionality",
+      "status": "Approved (request to support person creation from Smurfs.API)",
+      "method": "SQLite application and migration integration",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-create-person"
+      ],
+      "automated": [
+        "IT-029"
+      ]
+    },
+    "FR-012": {
+      "classification": "Functionality",
+      "status": "Approved (request to support getting people like Smurfs)",
+      "method": "SQLite read integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-read-people"
+      ],
+      "automated": [
+        "IT-030"
+      ]
+    },
+    "FR-013": {
+      "classification": "Functionality",
+      "status": "Approved (request to support getting people like Smurfs)",
+      "method": "SQLite read integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-read-people"
+      ],
+      "automated": [
+        "IT-030"
+      ]
     }
   },
   "useCases": {
@@ -300,6 +336,18 @@
     "UC-007": [
       "FR-010",
       "SR-002"
+    ],
+    "UC-008": [
+      "FR-011",
+      "FR-010"
+    ],
+    "UC-009": [
+      "FR-012",
+      "FR-010"
+    ],
+    "UC-010": [
+      "FR-013",
+      "FR-010"
     ]
   },
   "acceptance": {
@@ -547,6 +595,16 @@
       "title": "Linux CLI and credential storage",
       "path": "behavioral/api-console.md",
       "anchor": "linux-usage"
+    },
+    "api-create-person": {
+      "title": "HTTP API creation of an Encyclopedia person",
+      "path": "behavioral/http-api.md",
+      "anchor": "create-an-encyclopedia-person"
+    },
+    "api-read-people": {
+      "title": "HTTP API Encyclopedia reads",
+      "path": "behavioral/http-api.md",
+      "anchor": "read-encyclopedia-people"
     }
   },
   "automated": {
@@ -719,6 +777,16 @@
       "title": "Linux shared-token rejection",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/LinuxTokenStoreTests.cs",
       "symbol": "LinuxStore_RejectsSharedTokenFile"
+    },
+    "IT-029": {
+      "title": "Create a person with its initial version and reject an inverted validity range",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/CreatePersonTests.cs",
+      "symbol": "CreatePerson_PersistsInitialVersionAndRejectsInvertedDates"
+    },
+    "IT-030": {
+      "title": "Select one current Encyclopedia profile and verify filtering, sorting and paging",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PersonReadServiceTests.cs",
+      "symbol": "ReadsSelectedProfilesWithFilteringSortingAndPaging"
     }
   }
 }

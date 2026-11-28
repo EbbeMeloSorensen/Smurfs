@@ -1,4 +1,5 @@
 using Smurfs.Persistence.API.Repositories;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 using Smurfs.Persistence.VillageLife.Repositories;
 
 namespace Smurfs.Persistence.API;
@@ -10,6 +11,9 @@ public sealed class UnitOfWork : IUnitOfWork
 {
     /// <inheritdoc />
     public ISmurfRepository Smurfs { get; }
+
+    IPersonRepository IUnitOfWork.People =>
+        throw new NotSupportedException("This adapter does not support the Encyclopedia model.");
 
     /// <summary>
     /// Creates the reserved, unimplemented write-session skeleton.
