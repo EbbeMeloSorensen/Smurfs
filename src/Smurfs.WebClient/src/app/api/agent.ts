@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { history } from '../..';
 import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
+import { PersonSummary } from '../models/person';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -90,6 +91,11 @@ const Smurfs = {
     delete: (id: string) => requests.del<void>('/smurfs/' + id)
 };
 
+const People = {
+    list: (params: URLSearchParams) =>
+        axios.get<PaginatedResult<PersonSummary[]>>('/people', { params }).then(responseBody)
+};
+
 const Account = {
     current: () => requests.get<User>(currentAccountUrl),
     login: (user: UserFormValues) => requests.post<User>('/account/login', user),
@@ -98,6 +104,7 @@ const Account = {
 
 const agent = {
     Smurfs,
+    People,
     Account
 };
 

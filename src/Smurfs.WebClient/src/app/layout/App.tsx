@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Container } from 'semantic-ui-react';
 import NavBar from './NavBar';
+import PeopleDashboard from '../../features/people/PeopleDashboard';
 import SmurfDashboard from '../../features/smurfs/dashboard/SmurfDashboard';
 import { observer } from 'mobx-react-lite';
 import { Redirect, Route, Switch, useLocation } from 'react-router-dom';
@@ -46,7 +47,7 @@ function App() {
                 <PrivateRoute key={location.key} path='/smurfs/new' component={SmurfForm} />
                 <PrivateRoute key={location.key} path='/smurfs/:id/edit' component={SmurfForm} />
                 <PrivateRoute path='/smurfs/:id' component={SmurfDetails} />
-                <Route exact path='/people' render={() => <Redirect to='/smurfs' />} />
+                <PrivateRoute exact path='/people' component={PeopleDashboard} />
                 <Route path='/people/:id' render={({ match }) => <Redirect to={'/smurfs/' + match.params.id} />} />
                 <Route path='/manage/:id' render={({ match }) => <Redirect to={'/smurfs/' + match.params.id + '/edit'} />} />
                 <Route path={['/createPerson', '/createSmurf']} render={() => <Redirect to='/smurfs/new' />} />

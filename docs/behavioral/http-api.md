@@ -63,13 +63,17 @@ An invalid body or invalid record returns `400`. Record-level validation reports
 
 Authenticated callers can use `GET /api/people` to [list people](../requirements/use-cases.md#uc-009-list-encyclopedia-people) or `GET /api/people/{id}` to [retrieve one person](../requirements/use-cases.md#uc-010-inspect-an-encyclopedia-person). Creation supplies the detail URL in its `Location` header.
 
-The list returns a JSON array and the same `Pagination` header as the Smurf list. Send `pageNumber` and `pageSize` for a one-based page. `name` matches a case-insensitive literal substring of the full name or nickname. `sorting=name` (default) orders by surname and first name. `sorting=created` orders newest first. Both use the person ID to resolve ties. Invalid paging or sorting returns `400`. A page past the last result is empty.
+The list returns a JSON array and the same `Pagination` header as the Smurf list. Send `pageNumber` and `pageSize` for a one-based page. `name` matches a case-insensitive literal substring of the full name or nickname. `fullName` takes precedence and uses only the first name followed by a space and the surname. `sorting=name` (default) orders by surname and first name. `sorting=created` orders newest first. Both use the person ID to resolve ties. Invalid paging or sorting returns `400`. A page past the last result is empty.
 
 Both endpoints return the person ID and the profile's fields, including the archive ID, recording timestamp, and validity dates. They select an unsuperseded version with the greatest `validFrom` per person and use archive ID descending to resolve ties. The validity dates describe the version and do not limit the request to the current calendar date. People without an unsuperseded profile are omitted from the list. A missing profile or unknown person ID returns `404` for a detail request.
 
 ![Encyclopedia read sequence](../_generated/diagrams/behavioral/diagrams/api-read-people.svg)
 
 [PlantUML source](diagrams/api-read-people.puml)
+
+## WebClient People page
+
+The People tab opens the authenticated `/people` page. Enter a name substring and select **Name** or **Newest first**, then select **Search**. The WebClient sends the filter as `fullName` and loads matching pages as the list scrolls. Search restarts at the first page.
 
 ## WebClient creation
 
@@ -101,7 +105,7 @@ Select Name or Newest first and click Search. Both modes reset the loaded list t
 
 The API includes createdUtc in both list and detail DTOs as a UTC timestamp. Creation assigns it automatically; editing leaves it unchanged.
 
-The WebClient uses Smurf types, stores, components, and API methods directly. Canonical browser routes are /smurfs, /smurfs/new, /smurfs/{id}, and /smurfs/{id}/edit. Old overview/detail URLs and the former create/manage URLs redirect to these routes to preserve bookmarks. The client keeps API timestamps as ISO strings and displays calendar birthdays without timezone conversion.
+The WebClient uses Smurf types, stores, components, and API methods directly. Canonical browser routes are /smurfs, /smurfs/new, /smurfs/{id}, and /smurfs/{id}/edit. Legacy person-detail URLs and the former create/manage URLs redirect to Smurf routes to preserve bookmarks. The People overview has its own route. The client keeps API timestamps as ISO strings and displays calendar birthdays without timezone conversion.
 
 
 ## Edit and delete request sequences

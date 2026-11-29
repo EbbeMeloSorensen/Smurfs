@@ -11,6 +11,7 @@ jest.mock("../stores/store", () => ({
     })
 }));
 jest.mock("./NavBar", () => () => null);
+jest.mock("../../features/people/PeopleDashboard", () => () => "People");
 jest.mock("../common/modals/ModalContainer", () => () => null);
 jest.mock("react-toastify", () => ({ ToastContainer: () => null }));
 jest.mock("../../features/home/HomePage", () => () => "Home");
@@ -25,12 +26,12 @@ test.each([
     ["/smurfs/new", "/smurfs/new", "Smurf form"],
     ["/smurfs/123", "/smurfs/123", "Smurf details"],
     ["/smurfs/123/edit", "/smurfs/123/edit", "Smurf form"],
-    ["/people", "/smurfs", "Smurf overview"],
+    ["/people", "/people", "People"],
     ["/people/123", "/smurfs/123", "Smurf details"],
     ["/manage/123", "/smurfs/123/edit", "Smurf form"],
     ["/createPerson", "/smurfs/new", "Smurf form"],
     ["/createSmurf", "/smurfs/new", "Smurf form"]
-])("routes %s to the correct Smurf screen", async (path, expected, screenName) => {
+])("routes %s to the correct screen", async (path, expected, screenName) => {
     const history = createMemoryHistory({ initialEntries: [path] });
     render(<Router history={history}><App /></Router>);
     await waitFor(() => expect(history.location.pathname).toBe(expected));

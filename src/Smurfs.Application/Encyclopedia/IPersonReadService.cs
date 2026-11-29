@@ -12,7 +12,7 @@ public interface IPersonReadService
     /// </summary>
     Task<PagedList<PersonDto>> GetPageAsync(
         int pageNumber, int pageSize, CancellationToken cancellationToken,
-        string? name = null, bool newestFirst = false);
+        string? name = null, bool newestFirst = false, bool includeNickname = true);
 
     /// <summary>
     /// Finds the selected profile for a person, or returns null if it is unavailable.

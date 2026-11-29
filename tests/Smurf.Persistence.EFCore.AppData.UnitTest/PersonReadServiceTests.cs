@@ -73,6 +73,11 @@ public sealed class PersonReadServiceTests
         Assert.Equal(1, fullName.TotalCount);
         Assert.Equal(winner.ArchiveId, Assert.Single(fullName).ArchiveId);
         Assert.Single(await service.GetPageAsync(1, 5, ct, name: "analyst"));
+        var handler = new ListPeople.Handler(service);
+        var firstAndLast = await handler.Handle(new ListPeople.Query(new PeopleParams { FullName = "ada lovelace" }), ct);
+        Assert.Equal(ada.Id, Assert.Single(firstAndLast.Value!).Id);
+        var nicknameOnly = await handler.Handle(new ListPeople.Query(new PeopleParams { FullName = "analyst" }), ct);
+        Assert.Empty(nicknameOnly.Value!);
         Assert.Empty(await service.GetPageAsync(1, 5, ct, name: "Old name"));
         Assert.Empty(await service.GetPageAsync(1, 5, ct, name: "%"));
         var beyondEnd = await service.GetPageAsync(int.MaxValue, 100, ct);

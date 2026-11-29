@@ -39,7 +39,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     /// <inheritdoc />
     public async Task<PagedList<PersonDto>> GetPageAsync(
         int pageNumber, int pageSize, CancellationToken cancellationToken,
-        string? name = null, bool newestFirst = false)
+        string? name = null, bool newestFirst = false, bool includeNickname = true)
     {
         var versions = SelectedVersions();
         if (!string.IsNullOrWhiteSpace(name))
@@ -47,7 +47,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             var search = name.Trim().ToLowerInvariant();
             versions = versions.Where(version =>
                 ((version.FirstName ?? "") + " " + (version.Surname ?? "")).Trim().ToLower().Contains(search) ||
-                (version.Nickname ?? "").ToLower().Contains(search));
+                (includeNickname && (version.Nickname ?? "").ToLower().Contains(search)));
         }
 
         var count = await versions.CountAsync(cancellationToken);

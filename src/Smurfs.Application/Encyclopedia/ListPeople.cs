@@ -34,7 +34,8 @@ public static class ListPeople
             }
 
             var page = await people.GetPageAsync(
-                parameters.PageNumber, parameters.PageSize, cancellationToken, parameters.Name, sorting == "created");
+                parameters.PageNumber, parameters.PageSize, cancellationToken,
+                parameters.FullName ?? parameters.Name, sorting == "created", includeNickname: parameters.FullName is null);
             return Result<PagedList<PersonDto>>.Success(page);
         }
     }

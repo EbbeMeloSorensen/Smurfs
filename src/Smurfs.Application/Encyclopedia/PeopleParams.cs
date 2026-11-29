@@ -13,6 +13,11 @@ public sealed class PeopleParams : PagingParams
     public string? Name { get; set; }
 
     /// <summary>
+    /// Gets or sets a substring of the first name followed by the surname. Takes precedence over Name.
+    /// </summary>
+    public string? FullName { get; set; }
+
+    /// <summary>
     /// Gets or sets the order, either name or created.
     /// </summary>
     public string Sorting { get; set; } = "name";
