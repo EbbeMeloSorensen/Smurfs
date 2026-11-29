@@ -37,7 +37,7 @@ public static class ListPeople
             var validOn = parameters.ValidOn ?? DateOnly.FromDateTime(now.UtcDateTime);
             var knownAt = parameters.KnownAt ?? now;
             var page = await people.GetAsOfPageAsync(validOn, knownAt,
-                parameters.PageNumber, parameters.PageSize, parameters.IncludeNotAlive, cancellationToken,
+                parameters.PageNumber, parameters.PageSize, parameters.IncludeDead, cancellationToken,
                 parameters.FullName ?? parameters.Name, sorting == "created", includeNickname: parameters.FullName is null);
             return Result<PagedList<PersonDto>>.Success(page);
         }

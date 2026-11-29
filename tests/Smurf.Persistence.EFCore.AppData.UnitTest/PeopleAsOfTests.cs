@@ -94,10 +94,10 @@ public sealed class PeopleAsOfTests
         Assert.Contains(prior, row => row.FirstName == "Unknown");
 
         var atCorrection = await reads.GetAsOfPageAsync(validOn, corrected.ToOffset(TimeSpan.FromHours(1)), 1, 10, true, ct);
-        Assert.Equal(4, atCorrection.TotalCount);
+        Assert.Equal(3, atCorrection.TotalCount);
         Assert.Contains(atCorrection, row => row.FirstName == "Corrected");
         Assert.Contains(atCorrection, row => row.Id == dead.PersonId && row.ArchiveId is null);
-        Assert.Contains(atCorrection, row => row.Id == future.PersonId && row.ArchiveId is null);
+        Assert.DoesNotContain(atCorrection, row => row.Id == future.PersonId);
         Assert.DoesNotContain(atCorrection, row => row.FirstName == "Previous");
 
         var atDeletion = await reads.GetAsOfPageAsync(validOn, deleted, 1, 1, false, ct);
@@ -107,6 +107,8 @@ public sealed class PeopleAsOfTests
 
         var futureDate = await reads.GetAsOfPageAsync(future.ValidFrom, corrected, 1, 10, false, ct);
         Assert.Contains(futureDate, row => row.FirstName == "Future");
+        var futureDateWithDead = await reads.GetAsOfPageAsync(future.ValidFrom, corrected, 1, 10, true, ct);
+        Assert.Contains(futureDateWithDead, row => row.FirstName == "Future");
         var endDate = await reads.GetAsOfPageAsync(future.ValidTo, corrected, 1, 10, false, ct);
         Assert.DoesNotContain(endDate, row => row.FirstName == "Future");
 

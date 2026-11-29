@@ -39,7 +39,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
 
     /// <inheritdoc />
     public async Task<PagedList<PersonDto>> GetAsOfPageAsync(DateOnly validOn, DateTimeOffset knownAt,
-        int pageNumber, int pageSize, bool includeNotAlive, CancellationToken cancellationToken,
+        int pageNumber, int pageSize, bool includeDead, CancellationToken cancellationToken,
         string? name = null, bool newestFirst = false, bool includeNickname = true)
     {
         var known = VersionsKnownAt(knownAt.ToUniversalTime());
@@ -49,10 +49,10 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             From = versions.Min(version => version.ValidFrom),
             To = versions.Max(version => version.ValidTo)
         });
-        if (!includeNotAlive)
+        lifespans = lifespans.Where(window => window.From <= validOn);
+        if (!includeDead)
         {
-            lifespans = lifespans.Where(window => window.From <= validOn &&
-                (window.To == DateOnly.MaxValue || validOn < window.To));
+            lifespans = lifespans.Where(window => window.To == DateOnly.MaxValue || validOn < window.To);
         }
 
         var applicable = known.Where(version => version.ValidFrom <= validOn &&

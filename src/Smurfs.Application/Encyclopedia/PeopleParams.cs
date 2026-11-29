@@ -33,7 +33,7 @@ public sealed class PeopleParams : PagingParams
     public DateTimeOffset? KnownAt { get; set; }
 
     /// <summary>
-    /// Gets or sets whether to include people ruled out by lifespan evidence. Defaults to false.
+    /// Gets or sets whether to include people whose lifespan ended by the valid date. Defaults to false.
     /// </summary>
-    public bool IncludeNotAlive { get; set; }
+    public bool IncludeDead { get; set; }
 }

@@ -118,5 +118,5 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 
 - **Actor and goal** — An authenticated API caller browses people as they were recorded at a knowledge instant for a selected valid date.
 - **Scenario** — Supply either or both coordinates, or use the current UTC defaults. The API returns a page of people within the derived lifespan windows, with any applicable profile fields.
-- **Exceptions** — Invalid parameters are rejected. Profiles conclusively outside their lifespan are omitted by default.
+- **Exceptions** — Invalid parameters are rejected. People before their derived birth boundary are always excluded. People at or after their finite end boundary are included only when requested.
 - **Requirements** — See the [UC-013 mapping](../_generated/traceability.md#uc-013).

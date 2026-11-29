@@ -11,7 +11,7 @@ public interface IPersonReadService
     /// Reads people at the supplied date and instant, with profile fields where a profile applies.
     /// </summary>
     Task<PagedList<PersonDto>> GetAsOfPageAsync(DateOnly validOn, DateTimeOffset knownAt,
-        int pageNumber, int pageSize, bool includeNotAlive, CancellationToken cancellationToken,
+        int pageNumber, int pageSize, bool includeDead, CancellationToken cancellationToken,
         string? name = null, bool newestFirst = false, bool includeNickname = true);
 
     /// <summary>
