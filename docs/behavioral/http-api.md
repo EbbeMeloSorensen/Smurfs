@@ -38,6 +38,27 @@ An unauthenticated request returns `401`. An invalid body or an end date before 
 
 [PlantUML source](diagrams/api-create-person.puml)
 
+## Import an Encyclopedia dataset
+
+For [UC-011](../requirements/use-cases.md#uc-011-import-encyclopedia-people), send the legacy JSON array as the request body with `Content-Type: application/json` and an API bearer token:
+
+```text
+POST /api/people/import?source=legacy-people
+POST /api/people/import?source=legacy-people&dryRun=false
+```
+
+The first request previews the import. The second repeats validation and commits any new rows in one AppData transaction. Use the same source name for reruns. A name may contain 1–64 ASCII letters, digits, hyphens, or underscores and is normalized to lowercase. The endpoint accepts 1–25,000 records and a body up to 20 MiB.
+
+Each row requires a nonempty, unique `Id` and an ISO timestamp in `Created`. `FirstName`, `Surname`, `Nickname`, `Address`, `ZipCode`, and `City` populate the version. The calendar date as written in `Birthday` becomes both `LatestPossibleBirthDate` and `ValidFrom`. A missing or null birthday uses `1900-01-01` for `ValidFrom` and leaves the birth date unknown. `ValidTo` is open-ended. `Created` supplies the UTC person creation timestamp. The server sets the version recording timestamp and generates local IDs.
+
+A successful report counts received, new, imported, and unchanged rows. It lists changed source IDs for review and counts populated `Category`, `Dead`, and `Description` fields, including an explicit `false` for `Dead`. Those values have no target fields. The import stores a source identity and fingerprint for each created person. Reruns skip previously imported identities, including ones whose inputs changed.
+
+An invalid body or invalid record returns `400`. Record-level validation reports use one-based record positions. A rejected import commits no rows. If a concurrent import commits a matching source identity first, the competing commit rolls back and returns `409`. An unauthenticated request returns `401`.
+
+![Encyclopedia import sequence](../_generated/diagrams/behavioral/diagrams/api-import-people.svg)
+
+[PlantUML source](diagrams/api-import-people.puml)
+
 ## Read Encyclopedia people
 
 Authenticated callers can use `GET /api/people` to [list people](../requirements/use-cases.md#uc-009-list-encyclopedia-people) or `GET /api/people/{id}` to [retrieve one person](../requirements/use-cases.md#uc-010-inspect-an-encyclopedia-person). Creation supplies the detail URL in its `Location` header.

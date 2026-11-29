@@ -1,3 +1,7 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Smurfs.Persistence.EFCore.AppData.Encyclopedia.EntityConfigurations;
 using Smurfs.Persistence.EFCore.AppData.Encyclopedia.Repositories;
 using Smurfs.Persistence.EFCore.AppData.VillageLife.Repositories;
 using Smurfs.Persistence.Encyclopedia.Repositories;
@@ -46,7 +50,14 @@ public sealed class UnitOfWork : IUnitOfWork
     public async Task CompleteAsync(
         CancellationToken cancellationToken = default)
     {
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsImportConflict(exception))
+        {
+            throw new PersonImportConflictException(exception);
+        }
     }
 
     /// <summary>
@@ -58,5 +69,17 @@ public sealed class UnitOfWork : IUnitOfWork
     public ValueTask DisposeAsync()
     {
         return _context.DisposeAsync();
+    }
+
+    private static bool IsImportConflict(DbUpdateException exception)
+    {
+        return exception.InnerException switch
+        {
+            PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgres =>
+                postgres.ConstraintName == PersonImportReferenceConfiguration.PrimaryKeyName,
+            SqliteException { SqliteExtendedErrorCode: 1555 } =>
+                exception.Entries.Any(entry => entry.Entity is PersonImportReference),
+            _ => false
+        };
     }
 }

@@ -165,6 +165,31 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                     b.ToTable("Villages");
                 });
 
+            modelBuilder.Entity("Smurfs.Persistence.EFCore.AppData.Encyclopedia.EntityConfigurations.PersonImportReference", b =>
+                {
+                    b.Property<string>("Source")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Source", "SourceId")
+                        .HasName("PK_PersonImportReferences");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("PersonImportReferences", (string)null);
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonVersion", b =>
                 {
                     b.HasOne("Smurfs.Domain.Encyclopedia.Person", "Person")
@@ -188,6 +213,15 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                         .HasForeignKey("VillageId");
 
                     b.Navigation("Pet");
+                });
+
+            modelBuilder.Entity("Smurfs.Persistence.EFCore.AppData.Encyclopedia.EntityConfigurations.PersonImportReference", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Smurfs.Domain.VillageLife.Village", b =>

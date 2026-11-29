@@ -99,3 +99,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Request the person ID. The API returns the selected profile.
 - **Exceptions** — An unknown person or unavailable profile returns not found.
 - **Requirements** — See the [UC-010 mapping](../_generated/traceability.md#uc-010).
+
+## UC-011 Import Encyclopedia people
+
+- **Actor and goal** — An authenticated operator imports a legacy people dataset.
+- **Scenario** — Preview the JSON array with a stable source name, review the report, and submit the same file with commit enabled.
+- **Exceptions** — Invalid input prevents all writes. Previously imported identities are skipped and changed records are reported. A concurrent identity conflict rolls back the competing commit.
+- **Requirements** — See the [UC-011 mapping](../_generated/traceability.md#uc-011).

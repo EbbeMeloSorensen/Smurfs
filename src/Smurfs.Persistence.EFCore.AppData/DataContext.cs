@@ -64,6 +64,7 @@ public abstract class DataContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new SmurfConfiguration());
         modelBuilder.ApplyConfiguration(new PersonVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonImportReferenceConfiguration());
     }
 
     /// <summary>

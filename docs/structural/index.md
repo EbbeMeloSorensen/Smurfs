@@ -88,6 +88,8 @@ AppData retains the PostgreSQL baseline 20261118194640_InitialPostgres and SQLit
 
 The Encyclopedia migrations add `People` and `PersonVersions` on both providers. The version uses `ArchiveId` as its primary key and an indexed, required `PersonId` foreign key. The foreign key restricts deletion of a person with recorded versions. SQLite stores the date values as text. PostgreSQL uses `date` and `timestamp with time zone`.
 
+The import also records a source-to-person mapping in `PersonImportReferences`. Its composite key is the normalized source name and source record ID. An indexed foreign key links it to the local person and restricts deletion. Its fingerprint supports change detection on reruns.
+
 ![Relational persistence model](../_generated/diagrams/structural/diagrams/persistence-model.svg)
 
 Source: [persistence-model.puml](diagrams/persistence-model.puml). [Unresolved questions](../decisions/index.md) require review before implementation changes.

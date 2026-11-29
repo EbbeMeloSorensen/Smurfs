@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Smurfs.Application.Encyclopedia;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 
 namespace Smurfs.API.Controllers;
 
@@ -51,6 +52,36 @@ public sealed class PeopleController : BaseApiController
         return result.IsSuccess
             ? CreatedAtAction(nameof(GetPerson), new { id = result.Value }, new CreatedPerson(result.Value))
             : BadRequest(result.Error);
+    }
+
+    /// <summary>
+    /// Previews or imports a JSON array of legacy Encyclopedia people.
+    /// </summary>
+    [HttpPost("import")]
+    [RequestSizeLimit(20 * 1024 * 1024)]
+    [ProducesResponseType<ImportPeople.Report>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ImportPeople.Report>> Import(
+        [FromBody] List<ImportPeople.SourcePerson?> records,
+        CancellationToken cancellationToken,
+        [FromQuery] string? source,
+        [FromQuery] bool dryRun = true)
+    {
+        try
+        {
+            var report = await Mediator.Send(new ImportPeople.Command(source, dryRun, records), cancellationToken);
+            return report.Issues.Count == 0 ? Ok(report) : BadRequest(report);
+        }
+        catch (PersonImportConflictException exception)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = exception.Message
+            });
+        }
     }
 
     /// <summary>

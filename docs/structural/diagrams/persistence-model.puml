@@ -69,4 +69,11 @@ entity "PersonVersions" as PersonVersionsTable {
   LatestPossibleBirthDate, EarliestPossibleDeathDate : DateOnly?
 }
 PersonVersionsTable "0..*" --> "1" PeopleTable : PersonId (Restrict)
+entity "PersonImportReferences" as ImportReferences {
+  * Source : string <<PK>>
+  * SourceId : Guid <<PK>>
+  * PersonId : Guid <<FK, indexed>>
+  * Fingerprint : string
+}
+ImportReferences "0..*" --> "1" PeopleTable : PersonId (Restrict)
 @enduml

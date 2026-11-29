@@ -34,6 +34,8 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class SmurfRepository
   class PersonRepository
   class PersonVersionConfiguration
+  class PersonImportReferenceConfiguration
+  class PersonImportReference
   class UnitOfWork <<sealed>>
   class UnitOfWorkFactory
   abstract class DataContext {
@@ -98,6 +100,10 @@ PersonRepository --> DataContext : stages in
 PersonVersionConfiguration ..> PersonVersion : configures
 PersonVersionConfiguration ..> Person : configures principal
 DataContext ..> PersonVersionConfiguration : applies
+DataContext ..> PersonImportReferenceConfiguration : applies
+PersonRepository ..> PersonImportReference : reads and stages
+PersonImportReferenceConfiguration ..> PersonImportReference : configures
+PersonImportReferenceConfiguration ..> Person : configures principal
 DataContext .up.> Person : entity set
 DataContext .up.> PersonVersion : entity set
 UnitOfWork --> PersonRepository : constructs

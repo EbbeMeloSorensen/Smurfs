@@ -12,6 +12,7 @@ rectangle "Smurfs" {
   usecase "UC-008\nCreate an Encyclopedia person" as CreatePerson
   usecase "UC-009\nList Encyclopedia people" as ListPeople
   usecase "UC-010\nInspect an Encyclopedia person" as InspectPerson
+  usecase "UC-011\nImport Encyclopedia people" as ImportPeople
 }
 Operator -- Initialize
 Operator -- Create
@@ -23,4 +24,5 @@ Operator -- Authenticate
 Operator -- CreatePerson
 Operator -- ListPeople
 Operator -- InspectPerson
+Operator -- ImportPeople
 @enduml

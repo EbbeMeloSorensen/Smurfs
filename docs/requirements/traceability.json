@@ -305,6 +305,19 @@
       "automated": [
         "IT-030"
       ]
+    },
+    "FR-014": {
+      "classification": "Functionality",
+      "status": "Approved (request to implement API dataset import)",
+      "method": "SQLite import integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-import-people"
+      ],
+      "automated": [
+        "IT-031",
+        "IT-032"
+      ]
     }
   },
   "useCases": {
@@ -347,6 +360,10 @@
     ],
     "UC-010": [
       "FR-013",
+      "FR-010"
+    ],
+    "UC-011": [
+      "FR-014",
       "FR-010"
     ]
   },
@@ -605,6 +622,11 @@
       "title": "HTTP API Encyclopedia reads",
       "path": "behavioral/http-api.md",
       "anchor": "read-encyclopedia-people"
+    },
+    "api-import-people": {
+      "title": "HTTP API Encyclopedia dataset import",
+      "path": "behavioral/http-api.md",
+      "anchor": "import-an-encyclopedia-dataset"
     }
   },
   "automated": {
@@ -787,6 +809,16 @@
       "title": "Select one current Encyclopedia profile and verify filtering, sorting and paging",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PersonReadServiceTests.cs",
       "symbol": "ReadsSelectedProfilesWithFilteringSortingAndPaging"
+    },
+    "IT-031": {
+      "title": "Preview, validate, transform, and rerun an Encyclopedia dataset",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ImportPeopleTests.cs",
+      "symbol": "PreviewsImportsAndClassifiesReruns"
+    },
+    "IT-032": {
+      "title": "Roll back a competing Encyclopedia import commit",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ImportPeopleTests.cs",
+      "symbol": "DuplicateSourceIdentityRollsBackCompetingCommit"
     }
   }
 }

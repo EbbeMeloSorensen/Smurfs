@@ -60,6 +60,10 @@ An authenticated API caller can retrieve one page of people, filter by name, and
 
 An authenticated API caller can retrieve a person's selected Encyclopedia profile by ID and receives a not-found response when no profile is available.
 
+### FR-014 Import Encyclopedia people
+
+An authenticated API caller can preview and import a legacy JSON dataset. Each new source record creates a person and its first version in a single batch commit. Validation failures leave storage unchanged, and reruns identify previously imported records.
+
 ## Non-functional requirements
 
 ### Reliability
