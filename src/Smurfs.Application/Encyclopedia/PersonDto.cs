@@ -53,6 +53,16 @@ public sealed class PersonDto
     public string? Nickname { get; init; }
 
     /// <summary>
+    /// Gets the category, if supplied.
+    /// </summary>
+    public string? Category { get; init; }
+
+    /// <summary>
+    /// Gets the description, if supplied.
+    /// </summary>
+    public string? Description { get; init; }
+
+    /// <summary>
     /// Gets the gender.
     /// </summary>
     public Gender? Gender { get; init; }

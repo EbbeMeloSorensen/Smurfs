@@ -45,6 +45,8 @@ class PersonVersion {
   +SupersededAt : DateTimeOffset
   +ValidFrom : DateOnly
   +ValidTo : DateOnly
+  +Category : string?
+  +Description : string?
 }
 PersonVersion "0..*" --> "1" Person : Person
 @enduml

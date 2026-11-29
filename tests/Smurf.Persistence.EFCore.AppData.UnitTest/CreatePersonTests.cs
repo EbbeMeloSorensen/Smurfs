@@ -45,6 +45,8 @@ public sealed class CreatePersonTests
             ValidFrom = validFrom,
             FirstName = "Ada",
             Gender = Gender.Other,
+            Category = "Example category",
+            Description = "Example description",
             LatestPossibleBirthDate = new DateOnly(2000, 1, 1)
         }, CancellationToken.None);
 
@@ -61,6 +63,8 @@ public sealed class CreatePersonTests
         Assert.Equal(DateOnly.MaxValue, version.ValidTo);
         Assert.Equal("Ada", version.FirstName);
         Assert.Equal(Gender.Other, version.Gender);
+        Assert.Equal("Example category", version.Category);
+        Assert.Equal("Example description", version.Description);
         Assert.Equal(new DateOnly(2000, 1, 1), version.LatestPossibleBirthDate);
     }
 }

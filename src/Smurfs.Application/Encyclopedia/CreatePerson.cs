@@ -41,6 +41,16 @@ public static class CreatePerson
         public string? Nickname { get; init; }
 
         /// <summary>
+        /// Gets the category, if supplied.
+        /// </summary>
+        public string? Category { get; init; }
+
+        /// <summary>
+        /// Gets the description, if supplied.
+        /// </summary>
+        public string? Description { get; init; }
+
+        /// <summary>
         /// Gets the gender, if supplied.
         /// </summary>
         public Gender? Gender { get; init; }
@@ -111,6 +121,8 @@ public static class CreatePerson
                 FirstName = request.FirstName,
                 Surname = request.Surname,
                 Nickname = request.Nickname,
+                Category = request.Category,
+                Description = request.Description,
                 Gender = request.Gender,
                 StreetAddress = request.StreetAddress,
                 PostalCode = request.PostalCode,

@@ -46,7 +46,7 @@ public sealed class ImportPeopleTests
         var preview = await handler.Handle(new(" Legacy ", true, [first, second]), cancellationToken);
         Assert.Equal(2, preview.NewRecords);
         Assert.Equal(0, preview.Imported);
-        Assert.Equal(new ImportPeople.UnmappedFields(1, 1, 1), preview.Unmapped);
+        Assert.Equal(new ImportPeople.UnmappedFields(1), preview.Unmapped);
         Assert.Empty(await context.People.ToListAsync());
 
         var rejected = await handler.Handle(new("legacy", false, [first, first, second with { Created = null }]),
@@ -64,9 +64,13 @@ public sealed class ImportPeopleTests
         Assert.Equal(DateOnly.MaxValue, dated.ValidTo);
         Assert.Equal(created.ToUniversalTime(), dated.Person.CreatedAt);
         Assert.Equal("0012", dated.PostalCode);
+        Assert.Equal(first.Category, dated.Category);
+        Assert.Equal(first.Description, dated.Description);
         var undated = Assert.Single(versions, version => version.FirstName == "Grace");
         Assert.Equal(new DateOnly(1900, 1, 1), undated.ValidFrom);
         Assert.Null(undated.LatestPossibleBirthDate);
+        Assert.Null(undated.Category);
+        Assert.Null(undated.Description);
 
         var rerun = await handler.Handle(new("LEGACY", false, [first, second with { City = "Changed" }]),
             cancellationToken);

@@ -63,6 +63,7 @@ entity "PersonVersions" as PersonVersionsTable {
   * ValidFrom : DateOnly
   * ValidTo : DateOnly
   FirstName, Surname, Nickname : string?
+  Category, Description : string?
   Gender : int?
   StreetAddress, PostalCode, City, Country : string?
   PhoneNumber, EmailAddress : string?

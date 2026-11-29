@@ -35,6 +35,16 @@ public class PersonVersion
 
     public string? Nickname { get; init; }
 
+    /// <summary>
+    /// Gets the category, if supplied.
+    /// </summary>
+    public string? Category { get; init; }
+
+    /// <summary>
+    /// Gets the description, if supplied.
+    /// </summary>
+    public string? Description { get; init; }
+
     public Gender? Gender { get; init; }
 
     public string? StreetAddress { get; init; }

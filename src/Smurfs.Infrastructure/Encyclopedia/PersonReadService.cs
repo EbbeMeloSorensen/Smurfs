@@ -23,6 +23,8 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         FirstName = version.FirstName,
         Surname = version.Surname,
         Nickname = version.Nickname,
+        Category = version.Category,
+        Description = version.Description,
         Gender = version.Gender,
         StreetAddress = version.StreetAddress,
         PostalCode = version.PostalCode,

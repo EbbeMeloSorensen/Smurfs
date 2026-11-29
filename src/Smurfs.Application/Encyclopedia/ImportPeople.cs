@@ -32,9 +32,9 @@ public static class ImportPeople
     public sealed record Issue(int? Record, Guid? SourceId, string Message);
 
     /// <summary>
-    /// Counts records with optional source fields for which Encyclopedia has no field.
+    /// Counts records with a supplied Dead value, including false.
     /// </summary>
-    public sealed record UnmappedFields(int Category, int Dead, int Description);
+    public sealed record UnmappedFields(int Dead);
 
     /// <summary>
     /// Summarizes the import without returning names, addresses or other source field values.
@@ -68,14 +68,12 @@ public static class ImportPeople
 
             if (issues.Count != 0)
             {
-                return new Report(request.DryRun, request.Records.Count, 0, 0, 0, [], new UnmappedFields(0, 0, 0), issues);
+                return new Report(request.DryRun, request.Records.Count, 0, 0, 0, [], new UnmappedFields(0), issues);
             }
 
             var ids = new HashSet<Guid>();
             var candidates = new List<SourcePerson>(request.Records.Count);
-            var category = 0;
             var dead = 0;
-            var description = 0;
             for (var index = 0; index < request.Records.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -86,9 +84,7 @@ public static class ImportPeople
                     continue;
                 }
 
-                category += string.IsNullOrWhiteSpace(row.Category) ? 0 : 1;
                 dead += row.Dead.HasValue ? 1 : 0;
-                description += string.IsNullOrWhiteSpace(row.Description) ? 0 : 1;
 
                 if (row.Id == Guid.Empty)
                 {
@@ -108,7 +104,7 @@ public static class ImportPeople
                 }
             }
 
-            var unmapped = new UnmappedFields(category, dead, description);
+            var unmapped = new UnmappedFields(dead);
             if (issues.Count != 0)
             {
                 return new Report(request.DryRun, request.Records.Count, 0, 0, 0, [], unmapped, issues);
@@ -167,6 +163,8 @@ public static class ImportPeople
                 FirstName = row.FirstName,
                 Surname = row.Surname,
                 Nickname = row.Nickname,
+                Category = row.Category,
+                Description = row.Description,
                 StreetAddress = row.Address,
                 PostalCode = row.ZipCode,
                 City = row.City

@@ -39,6 +39,8 @@ public sealed class PersonReadServiceTests
             FirstName = "Ada",
             Surname = "Lovelace",
             Nickname = "Analyst",
+            Category = "Example category",
+            Description = "Example description",
             Gender = Gender.Female
         };
         var superseded = new PersonVersion(ada)
@@ -82,6 +84,8 @@ public sealed class PersonReadServiceTests
         Assert.Equal(winner.ArchiveId, detail.ArchiveId);
         Assert.Equal(winner.ValidTo, detail.ValidTo);
         Assert.Equal(Gender.Female, detail.Gender);
+        Assert.Equal(winner.Category, detail.Category);
+        Assert.Equal(winner.Description, detail.Description);
         Assert.Null(await service.FindAsync(supersededOnly.Id, ct));
         Assert.Null(await service.FindAsync(Guid.NewGuid(), ct));
         Assert.Empty(context.ChangeTracker.Entries());
