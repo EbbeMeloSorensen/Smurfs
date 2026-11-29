@@ -159,7 +159,7 @@ public static class ImportPeople
 
         private static PersonVersion MapVersion(SourcePerson row, DateTimeOffset recordedAt)
         {
-            var birthday = row.Birthday is { } value ? DateOnly.FromDateTime(value.DateTime) : (DateOnly?)null;
+            DateOnly? birthday = row.Birthday is { } value ? DateOnly.FromDateTime(value.DateTime) : null;
             return new PersonVersion(new Person { CreatedAt = row.Created!.Value.ToUniversalTime() })
             {
                 RecordedAt = recordedAt,

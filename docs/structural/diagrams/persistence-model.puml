@@ -68,7 +68,8 @@ entity "PersonVersions" as PersonVersionsTable {
   Gender : int?
   StreetAddress, PostalCode, City, Country : string?
   PhoneNumber, EmailAddress : string?
-  LatestPossibleBirthDate, EarliestPossibleDeathDate : DateOnly?
+  LatestPossibleBirthDate : DateOnly?
+  EarliestPossibleDeathDate : DateOnly?
 }
 PersonVersionsTable "0..*" --> "1" PeopleTable : PersonId (Restrict)
 entity "PersonImportReferences" as ImportReferences {

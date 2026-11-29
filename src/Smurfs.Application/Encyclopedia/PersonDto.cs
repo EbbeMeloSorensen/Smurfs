@@ -3,7 +3,7 @@ using Smurfs.Domain.Encyclopedia;
 namespace Smurfs.Application.Encyclopedia;
 
 /// <summary>
-/// Contains a person's identity and selected Encyclopedia profile.
+/// Contains a person's identity and any profile applicable on the requested date.
 /// </summary>
 public sealed class PersonDto
 {
@@ -18,24 +18,24 @@ public sealed class PersonDto
     public DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>
-    /// Gets the selected version identifier.
+    /// Gets the selected version identifier, if a profile applies.
     /// </summary>
-    public Guid ArchiveId { get; init; }
+    public Guid? ArchiveId { get; init; }
 
     /// <summary>
-    /// Gets the UTC recording timestamp.
+    /// Gets the selected profile's UTC recording timestamp, if applicable.
     /// </summary>
-    public DateTimeOffset RecordedAt { get; init; }
+    public DateTimeOffset? RecordedAt { get; init; }
 
     /// <summary>
-    /// Gets the validity start date.
+    /// Gets the selected profile's validity start date, if applicable.
     /// </summary>
-    public DateOnly ValidFrom { get; init; }
+    public DateOnly? ValidFrom { get; init; }
 
     /// <summary>
-    /// Gets the validity end date.
+    /// Gets the selected profile's validity end date, if applicable.
     /// </summary>
-    public DateOnly ValidTo { get; init; }
+    public DateOnly? ValidTo { get; init; }
 
     /// <summary>
     /// Gets the first name.

@@ -21,4 +21,19 @@ public sealed class PeopleParams : PagingParams
     /// Gets or sets the order, either name or created.
     /// </summary>
     public string Sorting { get; set; } = "name";
+
+    /// <summary>
+    /// Gets or sets the date on which profiles must apply. Defaults to the current UTC date.
+    /// </summary>
+    public DateOnly? ValidOn { get; set; }
+
+    /// <summary>
+    /// Gets or sets the instant at which the profiles must have been recorded. Defaults to the current instant.
+    /// </summary>
+    public DateTimeOffset? KnownAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to include people ruled out by lifespan evidence. Defaults to false.
+    /// </summary>
+    public bool IncludeNotAlive { get; set; }
 }

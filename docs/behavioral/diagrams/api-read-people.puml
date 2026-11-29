@@ -16,7 +16,7 @@ else authenticated
     API --> Caller : 400
   else valid query
     Query -> Read : Read page or find profile
-    Read -> Read : Select one unsuperseded version per person
+    Read -> Read : Read temporal list or select the current detail profile
     Read --> Query : Page, profile, or missing result
     Query --> API : Query result
     API --> Caller : 200 with result or 404 for missing profile

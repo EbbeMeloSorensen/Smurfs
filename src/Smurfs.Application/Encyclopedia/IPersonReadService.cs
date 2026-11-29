@@ -8,10 +8,10 @@ namespace Smurfs.Application.Encyclopedia;
 public interface IPersonReadService
 {
     /// <summary>
-    /// Reads a filtered and ordered page of people with their selected versions.
+    /// Reads people at the supplied date and instant, with profile fields where a profile applies.
     /// </summary>
-    Task<PagedList<PersonDto>> GetPageAsync(
-        int pageNumber, int pageSize, CancellationToken cancellationToken,
+    Task<PagedList<PersonDto>> GetAsOfPageAsync(DateOnly validOn, DateTimeOffset knownAt,
+        int pageNumber, int pageSize, bool includeNotAlive, CancellationToken cancellationToken,
         string? name = null, bool newestFirst = false, bool includeNickname = true);
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Smurfs.Application.Core;
@@ -37,36 +38,76 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     };
 
     /// <inheritdoc />
-    public async Task<PagedList<PersonDto>> GetPageAsync(
-        int pageNumber, int pageSize, CancellationToken cancellationToken,
+    public async Task<PagedList<PersonDto>> GetAsOfPageAsync(DateOnly validOn, DateTimeOffset knownAt,
+        int pageNumber, int pageSize, bool includeNotAlive, CancellationToken cancellationToken,
         string? name = null, bool newestFirst = false, bool includeNickname = true)
     {
-        var versions = SelectedVersions();
+        var known = VersionsKnownAt(knownAt.ToUniversalTime());
+        var lifespans = known.GroupBy(version => version.PersonId).Select(versions => new
+        {
+            PersonId = versions.Key,
+            From = versions.Min(version => version.ValidFrom),
+            To = versions.Max(version => version.ValidTo)
+        });
+        if (!includeNotAlive)
+        {
+            lifespans = lifespans.Where(window => window.From <= validOn &&
+                (window.To == DateOnly.MaxValue || validOn < window.To));
+        }
+
+        var applicable = known.Where(version => version.ValidFrom <= validOn &&
+            (version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo));
+        var selected = SelectOneVersionPerPerson(applicable, applicable);
+        var matches = from window in lifespans
+                      join identity in context.People.AsNoTracking() on window.PersonId equals identity.Id
+                      join version in selected on window.PersonId equals version.PersonId into versions
+                      from profile in versions.DefaultIfEmpty()
+                      select new
+                      {
+                          window.PersonId,
+                          identity.CreatedAt,
+                          ArchiveId = (Guid?) profile.ArchiveId,
+                          profile.FirstName,
+                          profile.Surname,
+                          profile.Nickname
+                      };
+
         if (!string.IsNullOrWhiteSpace(name))
         {
             var search = name.Trim().ToLowerInvariant();
-            versions = versions.Where(version =>
-                ((version.FirstName ?? "") + " " + (version.Surname ?? "")).Trim().ToLower().Contains(search) ||
-                (includeNickname && (version.Nickname ?? "").ToLower().Contains(search)));
+            matches = matches.Where(row => row.ArchiveId != null &&
+                (((row.FirstName ?? "") + " " + (row.Surname ?? "")).Trim().ToLower().Contains(search) ||
+                (includeNickname && (row.Nickname ?? "").ToLower().Contains(search))));
         }
 
-        var count = await versions.CountAsync(cancellationToken);
+        var count = await matches.CountAsync(cancellationToken);
         var offset = (pageNumber - 1L) * pageSize;
         if (offset >= count)
         {
             return new PagedList<PersonDto>([], count, pageNumber, pageSize);
         }
 
-        var ordered = newestFirst
-            ? OrderNewestFirst(versions)
-            : versions.OrderBy(version => version.Surname ?? "").ThenBy(version => version.FirstName ?? "");
-        var items = await ordered.ThenBy(version => version.PersonId)
-            .Skip((int) offset)
-            .Take(pageSize)
-            .Select(ToPerson)
-            .ToListAsync(cancellationToken);
+        var ordered = matches.OrderBy(row => row.ArchiveId == null)
+            .ThenBy(row => row.Surname ?? "").ThenBy(row => row.FirstName ?? "");
+        if (newestFirst)
+        {
+            // SQLite stores UTC creation timestamps as sortable text.
+            ordered = context.Database.IsSqlite()
+                ? matches.OrderByDescending(row => row.CreatedAt.ToString())
+                : matches.OrderByDescending(row => row.CreatedAt);
+        }
 
-        return new PagedList<PersonDto>(items, count, pageNumber, pageSize);
+        var page = await ordered.ThenBy(row => row.PersonId).Skip((int) offset).Take(pageSize)
+            .ToListAsync(cancellationToken);
+        var archiveIds = page.Select(row => row.ArchiveId).OfType<Guid>().ToArray();
+        var profiles = await context.PersonVersions.AsNoTracking()
+            .Where(version => archiveIds.Contains(version.ArchiveId))
+            .Select(ToPerson)
+            .ToDictionaryAsync(person => person.Id, cancellationToken);
+
+        var rows = page.Select(row => profiles.GetValueOrDefault(row.PersonId) ??
+            new PersonDto { Id = row.PersonId, CreatedAt = row.CreatedAt }).ToList();
+        return new PagedList<PersonDto>(rows, count, pageNumber, pageSize);
     }
 
     /// <inheritdoc />
@@ -81,7 +122,31 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     {
         var current = context.PersonVersions.AsNoTracking()
             .Where(version => version.SupersededAt == DateTimeOffset.MaxValue);
-        return current.Where(version => version.Person.DeletedAt == null && version.ArchiveId == current
+        return SelectOneVersionPerPerson(current.Where(version => version.Person.DeletedAt == null), current);
+    }
+
+    private IQueryable<PersonVersion> VersionsKnownAt(DateTimeOffset knownAt)
+    {
+        var versions = context.PersonVersions.AsNoTracking();
+        if (context.Database.IsSqlite())
+        {
+            // SQLite stores these UTC instants as sortable text and does not translate DateTimeOffset comparisons.
+            var utc = knownAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture);
+            return versions.Where(version =>
+                version.RecordedAt.ToString().CompareTo(utc) <= 0 &&
+                version.SupersededAt.ToString().CompareTo(utc) > 0 &&
+                (version.Person.DeletedAt == null || version.Person.DeletedAt.Value.ToString().CompareTo(utc) > 0));
+        }
+
+        return versions.Where(version => version.RecordedAt <= knownAt &&
+            version.SupersededAt > knownAt &&
+            (version.Person.DeletedAt == null || version.Person.DeletedAt > knownAt));
+    }
+
+    private static IQueryable<PersonVersion> SelectOneVersionPerPerson(
+        IQueryable<PersonVersion> versions, IQueryable<PersonVersion> candidates)
+    {
+        return versions.Where(version => version.ArchiveId == candidates
             .Where(candidate => candidate.PersonId == version.PersonId)
             .OrderByDescending(candidate => candidate.ValidFrom)
             .ThenByDescending(candidate => candidate.ArchiveId)
@@ -89,11 +154,4 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             .FirstOrDefault());
     }
 
-    private IOrderedQueryable<PersonVersion> OrderNewestFirst(IQueryable<PersonVersion> versions)
-    {
-        // SQLite stores the server-assigned UTC timestamps as text and cannot order DateTimeOffset directly.
-        return context.Database.IsSqlite()
-            ? versions.OrderByDescending(version => version.Person.CreatedAt.ToString())
-            : versions.OrderByDescending(version => version.Person.CreatedAt);
-    }
 }

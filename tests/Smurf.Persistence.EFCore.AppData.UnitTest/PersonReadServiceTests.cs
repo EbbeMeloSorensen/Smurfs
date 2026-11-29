@@ -64,23 +64,24 @@ public sealed class PersonReadServiceTests
         context.ChangeTracker.Clear();
 
         var service = new PersonReadService(context);
-        var alphabetical = await service.GetPageAsync(1, 1, ct);
+        var validOn = date.AddDays(10);
+        var alphabetical = await service.GetAsOfPageAsync(validOn, now, 1, 1, false, ct);
         Assert.Equal(2, alphabetical.TotalCount);
         Assert.Equal(grace.Id, Assert.Single(alphabetical).Id);
-        var newest = await service.GetPageAsync(1, 1, ct, newestFirst: true);
+        var newest = await service.GetAsOfPageAsync(validOn, now, 1, 1, false, ct, newestFirst: true);
         Assert.Equal(ada.Id, Assert.Single(newest).Id);
-        var fullName = await service.GetPageAsync(1, 5, ct, name: "  ADA LOVELACE ");
+        var fullName = await service.GetAsOfPageAsync(validOn, now, 1, 5, false, ct, name: "  ADA LOVELACE ");
         Assert.Equal(1, fullName.TotalCount);
         Assert.Equal(winner.ArchiveId, Assert.Single(fullName).ArchiveId);
-        Assert.Single(await service.GetPageAsync(1, 5, ct, name: "analyst"));
+        Assert.Single(await service.GetAsOfPageAsync(validOn, now, 1, 5, false, ct, name: "analyst"));
         var handler = new ListPeople.Handler(service);
-        var firstAndLast = await handler.Handle(new ListPeople.Query(new PeopleParams { FullName = "ada lovelace" }), ct);
+        var firstAndLast = await handler.Handle(new ListPeople.Query(new PeopleParams { ValidOn = validOn, KnownAt = now, FullName = "ada lovelace" }), ct);
         Assert.Equal(ada.Id, Assert.Single(firstAndLast.Value!).Id);
-        var nicknameOnly = await handler.Handle(new ListPeople.Query(new PeopleParams { FullName = "analyst" }), ct);
+        var nicknameOnly = await handler.Handle(new ListPeople.Query(new PeopleParams { ValidOn = validOn, KnownAt = now, FullName = "analyst" }), ct);
         Assert.Empty(nicknameOnly.Value!);
-        Assert.Empty(await service.GetPageAsync(1, 5, ct, name: "Old name"));
-        Assert.Empty(await service.GetPageAsync(1, 5, ct, name: "%"));
-        var beyondEnd = await service.GetPageAsync(int.MaxValue, 100, ct);
+        Assert.Empty(await service.GetAsOfPageAsync(validOn, now, 1, 5, false, ct, name: "Old name"));
+        Assert.Empty(await service.GetAsOfPageAsync(validOn, now, 1, 5, false, ct, name: "%"));
+        var beyondEnd = await service.GetAsOfPageAsync(validOn, now, int.MaxValue, 100, false, ct);
         Assert.Empty(beyondEnd);
         Assert.Equal(2, beyondEnd.TotalCount);
 

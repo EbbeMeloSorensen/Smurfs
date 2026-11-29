@@ -11,16 +11,18 @@ jest.mock("../../app/api/agent", () => ({
 
 test("searches from the first page using the full-name filter and chosen ordering", async () => {
     const list = agent.People.list as jest.MockedFunction<typeof agent.People.list>;
-    const pagination = { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 };
+    const pagination = { currentPage: 1, itemsPerPage: 25, totalItems: 2, totalPages: 1 };
     list.mockResolvedValueOnce(new PaginatedResult(
-        [{ id: "1", firstName: "Grace", surname: "Hopper" }], pagination
+        [{ id: "1", archiveId: "version-1", firstName: "Grace", surname: "Hopper" },
+            { id: "3", archiveId: null, firstName: null, surname: null }], pagination
     ));
     list.mockResolvedValueOnce(new PaginatedResult(
-        [{ id: "2", firstName: "Ada", surname: "Lovelace" }], pagination
+        [{ id: "2", archiveId: "version-2", firstName: "Ada", surname: "Lovelace" }], pagination
     ));
 
     render(<PeopleDashboard />);
     expect(await screen.findByText("Grace Hopper")).toBeInTheDocument();
+    expect(screen.getByText("No profile for this date")).toBeInTheDocument();
     expect(list.mock.calls[0][0].get("sorting")).toBe("name");
 
     fireEvent.change(screen.getByLabelText("Name contains"), { target: { value: "  Ada Lovelace  " } });

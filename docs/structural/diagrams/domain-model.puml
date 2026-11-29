@@ -48,6 +48,8 @@ class PersonVersion {
   +ValidTo : DateOnly
   +Category : string?
   +Description : string?
+  +LatestPossibleBirthDate : DateOnly?
+  +EarliestPossibleDeathDate : DateOnly?
 }
 PersonVersion "0..*" --> "1" Person : Person
 @enduml

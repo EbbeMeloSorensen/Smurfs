@@ -49,7 +49,7 @@ POST /api/people/import?source=legacy-people&dryRun=false
 
 The first request previews the import. The second repeats validation and commits any new rows in one AppData transaction. Use the same source name for reruns. A name may contain 1–64 ASCII letters, digits, hyphens, or underscores and is normalized to lowercase. The endpoint accepts 1–25,000 records and a body up to 20 MiB.
 
-Each row requires a nonempty, unique `Id` and an ISO timestamp in `Created`. `FirstName`, `Surname`, `Nickname`, `Address`, `ZipCode`, `City`, `Category`, and `Description` populate the version. The calendar date as written in `Birthday` becomes both `LatestPossibleBirthDate` and `ValidFrom`. A missing or null birthday uses `1900-01-01` for `ValidFrom` and leaves the birth date unknown. `ValidTo` is open-ended. `Created` supplies the UTC person creation timestamp. The server sets the version recording timestamp and generates local IDs.
+Each row requires a nonempty, unique `Id` and an ISO timestamp in `Created`. `FirstName`, `Surname`, `Nickname`, `Address`, `ZipCode`, `City`, `Category`, and `Description` populate the version. The calendar date as written in `Birthday` becomes `LatestPossibleBirthDate` and `ValidFrom`. A missing or null birthday uses `1900-01-01` for `ValidFrom` and leaves the birth date unknown. `ValidTo` is open-ended. `Created` supplies the UTC person creation timestamp. The server sets the version recording timestamp and generates local IDs.
 
 A successful report counts received, new, imported, and unchanged rows. It lists changed source IDs for review and deleted source IDs in `deletedSourceIds`, and counts supplied `Dead` values, including an explicit `false`. `Dead` has no target field. The import stores a source identity and fingerprint for each created person. Reruns skip previously imported identities, including ones whose inputs changed or whose local person was deleted. Versions stored before the category and description migration start with null values for both fields.
 
@@ -65,11 +65,33 @@ Authenticated callers can use `GET /api/people` to [list people](../requirements
 
 The list returns a JSON array and the same `Pagination` header as the Smurf list. Send `pageNumber` and `pageSize` for a one-based page. `name` matches a case-insensitive literal substring of the full name or nickname. `fullName` takes precedence and uses only the first name followed by a space and the surname. `sorting=name` (default) orders by surname and first name. `sorting=created` orders newest first. Both use the person ID to resolve ties. Invalid paging or sorting returns `400`. A page past the last result is empty.
 
-Both endpoints return the person ID and the profile's fields, including the archive ID, recording timestamp, and validity dates. They select an unsuperseded version with the greatest `validFrom` per person and use archive ID descending to resolve ties. The validity dates describe the version and do not limit the request to the current calendar date. Only active people with an unsuperseded profile appear in the list. A deleted person, missing profile, or unknown person ID returns `404` for a detail request.
+The list is temporal, as described below. Detail lookup selects the unsuperseded version with the greatest `validFrom` for the requested person, with descending archive ID breaking ties. A deleted person, missing profile, or unknown person ID returns `404` for a detail request.
 
 ![Encyclopedia read sequence](../_generated/diagrams/behavioral/diagrams/api-read-people.svg)
 
 [PlantUML source](diagrams/api-read-people.puml)
+
+## Read Encyclopedia people as of two times
+
+For [UC-013](../requirements/use-cases.md#uc-013-read-encyclopedia-people-as-of-two-times), send an authenticated request such as `GET /api/people?validOn=1990-01-01&knownAt=2026-11-29T12:00:00Z`. All three query parameters are optional and default independently.
+
+| Omitted parameter | Default |
+| --- | --- |
+| `validOn` | Today's calendar date in UTC |
+| `knownAt` | The current instant in UTC |
+| `includeNotAlive` | `false` |
+
+For example, `GET /api/people` uses all defaults, and `GET /api/people?validOn=1990-01-01` returns what is known now about that date. Use a calendar date for an explicit `validOn` and an ISO 8601 timestamp with an offset for an explicit `knownAt`.
+
+The query first finds versions satisfying `RecordedAt <= knownAt < SupersededAt` for identities visible at that instant. For each person, the earliest `ValidFrom` is the inclusive lower lifespan bound, and the latest `ValidTo` is the exclusive upper bound. An open-ended version makes the upper bound open. `CreatedAt` can be a source timestamp and does not determine when Encyclopedia first recorded a version.
+
+A profile is selected independently within that snapshot using `ValidFrom <= validOn < ValidTo`. If eligible versions overlap, the greatest validity start date wins, with descending archive ID breaking a tie. A date between profiles can fall within the lifespan window, in which case the row still contains `id` and `createdAt`, and its profile fields, including `archiveId`, are null.
+
+The response is a flat JSON array of person objects with profile fields such as `firstName`, `surname`, `validFrom`, and `validTo` at the top level. The derived lifespan window is used for filtering. By default, the list excludes people before their derived start date or on or after a finite end date. Set `includeNotAlive=true` to include them. Filtering applies before the usual `Pagination` header and paging. The same name filters and sorting options apply to temporal results. A name filter matches only an applicable profile. Name sorting places rows without a profile last. Person ID resolves ties.
+
+![Encyclopedia as-of read sequence](../_generated/diagrams/behavioral/diagrams/api-people-as-of.svg)
+
+[PlantUML source](diagrams/api-people-as-of.puml)
 
 ## Delete an Encyclopedia person
 
@@ -83,7 +105,7 @@ The API uses a single conditional database update to set the person's UTC `Delet
 
 ## WebClient People page
 
-The People tab opens the authenticated `/people` page. Enter a name substring and select **Name** or **Newest first**, then select **Search**. The WebClient sends the filter as `fullName` and loads matching pages as the list scrolls. Search restarts at the first page.
+The People tab opens the authenticated `/people` page. Enter a name substring and select **Name** or **Newest first**, then select **Search**. The WebClient uses the API temporal defaults, sends the name filter as `fullName`, and loads matching pages as the list scrolls. It labels rows without matching profile values. Search restarts at the first page.
 
 ## WebClient creation
 

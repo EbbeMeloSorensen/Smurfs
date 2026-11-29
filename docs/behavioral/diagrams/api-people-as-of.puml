@@ -1,0 +1,15 @@
+@startuml
+title HTTP API - Read Encyclopedia people as of two times
+actor Caller
+participant PeopleController as API
+participant "PeopleAsOf.Handler" as Handler
+participant PersonReadService as Read
+Caller -> API : Authenticated GET /api/people
+API -> Handler : Valid date, knowledge instant, paging
+Handler -> Read : Read profiles at both times
+Read -> Read : Derive lifespan envelopes from versions visible at knownAt
+Read -> Read : Page envelopes and select any profile valid on the date
+Read --> Handler : Page of people with applicable profile fields
+Handler --> API : Result
+API --> Caller : 200 with page and Pagination header
+@enduml

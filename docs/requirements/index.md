@@ -68,6 +68,10 @@ An authenticated API caller can preview and import a legacy JSON dataset. Each n
 
 An authenticated API caller can hide an Encyclopedia person from ordinary reads while retaining their versions and import identity. Repeated deletion preserves the original deletion timestamp. A missing identity is reported.
 
+### FR-016 Read Encyclopedia people as of two times
+
+An authenticated API caller can supply a valid date and knowledge instant independently, or use the current UTC date and instant as defaults. The API derives lifespan windows from versions visible at the knowledge instant and returns any profiles applicable on the requested date. The default page includes people within their derived lifespan window. Rows use the flat person format.
+
 ## Non-functional requirements
 
 ### Reliability

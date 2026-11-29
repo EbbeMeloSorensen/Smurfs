@@ -330,6 +330,18 @@
       "automated": [
         "IT-033"
       ]
+    },
+    "FR-016": {
+      "classification": "Functionality",
+      "status": "Approved (request to implement as-of lifespan reads)",
+      "method": "SQLite query integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-people-as-of"
+      ],
+      "automated": [
+        "IT-034"
+      ]
     }
   },
   "useCases": {
@@ -380,6 +392,10 @@
     ],
     "UC-012": [
       "FR-015",
+      "FR-010"
+    ],
+    "UC-013": [
+      "FR-016",
       "FR-010"
     ]
   },
@@ -648,6 +664,11 @@
       "title": "HTTP API Encyclopedia person deletion",
       "path": "behavioral/http-api.md",
       "anchor": "delete-an-encyclopedia-person"
+    },
+    "api-people-as-of": {
+      "title": "HTTP API Encyclopedia as-of read",
+      "path": "behavioral/http-api.md",
+      "anchor": "read-encyclopedia-people-as-of-two-times"
     }
   },
   "automated": {
@@ -845,6 +866,11 @@
       "title": "Soft delete hides a profile and preserves versions and import identity",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/DeletePersonTests.cs",
       "symbol": "SoftDeleteHidesProfileAndPreventsReimport"
+    },
+    "IT-034": {
+      "title": "Read Encyclopedia profiles at independent valid and recording times",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PeopleAsOfTests.cs",
+      "symbol": "ReadsPeopleAtBothTimesAndFiltersByLifespan"
     }
   }
 }

@@ -14,6 +14,7 @@ rectangle "Smurfs" {
   usecase "UC-010\nInspect an Encyclopedia person" as InspectPerson
   usecase "UC-011\nImport Encyclopedia people" as ImportPeople
   usecase "UC-012\nDelete an Encyclopedia person" as DeletePerson
+  usecase "UC-013\nRead people as of two times" as PeopleAsOf
 }
 Operator -- Initialize
 Operator -- Create
@@ -27,4 +28,5 @@ Operator -- ListPeople
 Operator -- InspectPerson
 Operator -- ImportPeople
 Operator -- DeletePerson
+Operator -- PeopleAsOf
 @enduml

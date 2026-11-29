@@ -113,3 +113,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit the local person ID. The API records the deletion timestamp and returns confirmation, preserving versions and import identity.
 - **Exceptions** — A repeated request succeeds without changing the timestamp. An unknown ID returns not found.
 - **Requirements** — See the [UC-012 mapping](../_generated/traceability.md#uc-012).
+
+## UC-013 Read Encyclopedia people as of two times
+
+- **Actor and goal** — An authenticated API caller browses people as they were recorded at a knowledge instant for a selected valid date.
+- **Scenario** — Supply either or both coordinates, or use the current UTC defaults. The API returns a page of people within the derived lifespan windows, with any applicable profile fields.
+- **Exceptions** — Invalid parameters are rejected. Profiles conclusively outside their lifespan are omitted by default.
+- **Requirements** — See the [UC-013 mapping](../_generated/traceability.md#uc-013).

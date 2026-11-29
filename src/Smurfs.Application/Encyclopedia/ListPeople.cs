@@ -33,8 +33,11 @@ public static class ListPeople
                 return Result<PagedList<PersonDto>>.Failure("Sorting must be name or created.");
             }
 
-            var page = await people.GetPageAsync(
-                parameters.PageNumber, parameters.PageSize, cancellationToken,
+            var now = DateTimeOffset.UtcNow;
+            var validOn = parameters.ValidOn ?? DateOnly.FromDateTime(now.UtcDateTime);
+            var knownAt = parameters.KnownAt ?? now;
+            var page = await people.GetAsOfPageAsync(validOn, knownAt,
+                parameters.PageNumber, parameters.PageSize, parameters.IncludeNotAlive, cancellationToken,
                 parameters.FullName ?? parameters.Name, sorting == "created", includeNickname: parameters.FullName is null);
             return Result<PagedList<PersonDto>>.Success(page);
         }

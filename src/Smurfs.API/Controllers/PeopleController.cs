@@ -10,7 +10,7 @@ namespace Smurfs.API.Controllers;
 public sealed class PeopleController : BaseApiController
 {
     /// <summary>
-    /// Returns a page of Encyclopedia profiles with pagination metadata.
+    /// Returns a temporal page of Encyclopedia people with any applicable profile fields.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<PersonDto>>(StatusCodes.Status200OK)]

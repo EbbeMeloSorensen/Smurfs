@@ -74,7 +74,11 @@ export default function PeopleDashboard() {
                     <List divided>
                         {people.map(person => (
                             <List.Item key={person.id}>
-                                <List.Header>{`${person.firstName ?? ""} ${person.surname ?? ""}`.trim() || "Unnamed person"}</List.Header>
+                                <List.Header>
+                                    {person.archiveId
+                                        ? `${person.firstName ?? ""} ${person.surname ?? ""}`.trim() || "Unnamed person"
+                                        : "No profile for this date"}
+                                </List.Header>
                             </List.Item>
                         ))}
                     </List>

@@ -37,7 +37,8 @@ public sealed class DeletePersonTests
         var initial = await importer.Handle(new("legacy", false, [source, other]), ct);
         Assert.Equal(2, initial.Imported);
 
-        var profile = Assert.Single(await reads.GetPageAsync(1, 25, ct, "Ada"));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var profile = Assert.Single(await reads.GetAsOfPageAsync(today, DateTimeOffset.UtcNow, 1, 25, false, ct, "Ada"));
         var missing = await delete.Handle(new DeletePerson.Command(Guid.NewGuid()), ct);
         Assert.False(missing.IsSuccess);
         Assert.True((await delete.Handle(new DeletePerson.Command(profile.Id), ct)).IsSuccess);
@@ -50,7 +51,7 @@ public sealed class DeletePersonTests
         Assert.Equal(deletedAt, await context.People.Where(person => person.Id == profile.Id)
             .Select(person => person.DeletedAt).SingleAsync(ct));
 
-        var page = await reads.GetPageAsync(1, 25, ct);
+        var page = await reads.GetAsOfPageAsync(today, DateTimeOffset.UtcNow, 1, 25, false, ct);
         Assert.Equal(1, page.TotalCount);
         Assert.Equal("Grace", Assert.Single(page).FirstName);
         Assert.Null(await reads.FindAsync(profile.Id, ct));
