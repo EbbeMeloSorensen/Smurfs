@@ -21,6 +21,14 @@ public interface IPersonRepository
     Task<bool> SoftDeleteAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Permanently clears people, all versions, and import references in one transaction.
+    /// </summary>
+    /// <remarks>
+    /// Commits only the bulk deletes. Staged changes are outside this operation.
+    /// </remarks>
+    Task<EncyclopediaClearResult> ClearAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads import status for the supplied records from one source.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, PersonImportStatus>> GetImportStatusesAsync(

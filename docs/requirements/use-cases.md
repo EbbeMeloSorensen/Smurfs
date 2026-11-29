@@ -120,3 +120,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Supply either or both coordinates, or use the current UTC defaults. The API returns a page of people within the derived lifespan windows, with any applicable profile fields.
 - **Exceptions** — Invalid parameters are rejected. People before their derived birth boundary are always excluded. People at or after their finite end boundary are included only when requested.
 - **Requirements** — See the [UC-013 mapping](../_generated/traceability.md#uc-013).
+
+## UC-014 Clear Encyclopedia
+
+- **Actor and goal** — An authenticated API caller clears the Encyclopedia dataset.
+- **Scenario** — Send the clear request. The API commits removal of people, versions, and import references and returns per-table counts.
+- **Exceptions** — A database failure rolls back the operation. Clearing an empty dataset succeeds with zero counts.
+- **Requirements** — See the [UC-014 mapping](../_generated/traceability.md#uc-014).

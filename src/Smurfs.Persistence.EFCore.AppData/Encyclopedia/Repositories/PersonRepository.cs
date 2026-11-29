@@ -20,6 +20,17 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         return updated > 0 || await people.AnyAsync(cancellationToken);
     }
 
+    public async Task<EncyclopediaClearResult> ClearAsync(CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var importReferences = await context.Set<PersonImportReference>().ExecuteDeleteAsync(cancellationToken);
+        var versions = await context.PersonVersions.ExecuteDeleteAsync(cancellationToken);
+        var people = await context.People.ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return new EncyclopediaClearResult(people, versions, importReferences);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, PersonImportStatus>> GetImportStatusesAsync(
         string source, IEnumerable<Guid> sourceIds, CancellationToken cancellationToken)
     {

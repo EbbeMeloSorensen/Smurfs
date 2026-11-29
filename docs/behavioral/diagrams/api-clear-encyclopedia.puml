@@ -1,0 +1,22 @@
+@startuml
+title HTTP API - Clear Encyclopedia
+actor Caller
+participant EncyclopediaController as API
+participant "ClearEncyclopedia.Handler" as Handler
+participant PersonRepository as Repo
+database AppData as DB
+Caller -> API : Authenticated DELETE /api/encyclopedia
+API -> Handler : Dispatch clear command
+Handler -> Repo : ClearAsync
+Repo -> DB : Begin transaction
+Repo -> DB : Delete import references, versions, and people
+alt all deletes succeed
+  Repo -> DB : Commit
+  Repo --> Handler : Counts
+  Handler --> API : Counts
+  API --> Caller : 200 with counts
+else database failure
+  Repo -> DB : Dispose and roll back transaction
+  API --> Caller : Error response
+end
+@enduml

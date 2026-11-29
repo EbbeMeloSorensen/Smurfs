@@ -1,0 +1,6 @@
+namespace Smurfs.Persistence.Encyclopedia.Repositories;
+
+/// <summary>
+/// Reports the number of Encyclopedia rows removed by a committed clear.
+/// </summary>
+public sealed record EncyclopediaClearResult(int People, int PersonVersions, int PersonImportReferences);

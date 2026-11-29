@@ -72,6 +72,10 @@ An authenticated API caller can hide an Encyclopedia person from ordinary reads 
 
 An authenticated API caller can supply a valid date and knowledge instant independently, or use the current UTC date and instant as defaults. The API derives lifespan windows from versions visible at the knowledge instant and returns any profiles applicable on the requested date. The default page includes people within their derived lifespan window. Rows use the flat person format.
 
+### FR-017 Clear Encyclopedia
+
+An authenticated API caller can permanently remove all Encyclopedia rows in one operation, including archived versions and soft-deleted people. A failed clear preserves all rows. Other AppData models, Identity, and migration history remain available.
+
 ## Non-functional requirements
 
 ### Reliability

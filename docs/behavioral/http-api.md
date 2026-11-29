@@ -103,6 +103,16 @@ The API uses a single conditional database update to set the person's UTC `Delet
 
 [PlantUML source](diagrams/api-delete-person.puml)
 
+## Clear Encyclopedia
+
+For [UC-014](../requirements/use-cases.md#uc-014-clear-encyclopedia), send an authenticated `DELETE /api/encyclopedia` with an empty body. This permanently deletes all Encyclopedia people, including soft-deleted identities, all person versions, including superseded versions, and all import references. This route uses the API's current authentication policy.
+
+The API deletes import references and versions before people in one transaction. A failed operation rolls back the deletes. On success, the API returns `200 OK` with per-table counts such as `{"people":2,"personVersions":3,"personImportReferences":2}`. An already empty Encyclopedia returns zero for each count. VillageLife, Identity, and migration history are preserved. The same source records can be imported again after a clear.
+
+![Encyclopedia clear sequence](../_generated/diagrams/behavioral/diagrams/api-clear-encyclopedia.svg)
+
+[PlantUML source](diagrams/api-clear-encyclopedia.puml)
+
 ## WebClient People page
 
 The People tab opens the authenticated `/people` page. Enter a name substring and select **Name** or **Newest first**, then select **Search**. The WebClient uses the API temporal defaults, sends the name filter as `fullName`, and loads matching pages as the list scrolls. It labels rows without matching profile values. Search restarts at the first page.

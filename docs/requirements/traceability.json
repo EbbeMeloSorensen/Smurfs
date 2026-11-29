@@ -342,6 +342,18 @@
       "automated": [
         "IT-034"
       ]
+    },
+    "FR-017": {
+      "classification": "Functionality",
+      "status": "Approved (request for Encyclopedia-only API clear)",
+      "method": "SQLite integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-clear-encyclopedia"
+      ],
+      "automated": [
+        "IT-035"
+      ]
     }
   },
   "useCases": {
@@ -396,6 +408,10 @@
     ],
     "UC-013": [
       "FR-016",
+      "FR-010"
+    ],
+    "UC-014": [
+      "FR-017",
       "FR-010"
     ]
   },
@@ -669,6 +685,11 @@
       "title": "HTTP API Encyclopedia as-of read",
       "path": "behavioral/http-api.md",
       "anchor": "read-encyclopedia-people-as-of-two-times"
+    },
+    "api-clear-encyclopedia": {
+      "title": "HTTP API Encyclopedia clear",
+      "path": "behavioral/http-api.md",
+      "anchor": "clear-encyclopedia"
     }
   },
   "automated": {
@@ -871,6 +892,11 @@
       "title": "Read Encyclopedia profiles at independent valid and recording times",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PeopleAsOfTests.cs",
       "symbol": "ReadsPeopleAtBothTimesAndFiltersByLifespan"
+    },
+    "IT-035": {
+      "title": "Clear only Encyclopedia and roll back on failure",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ClearEncyclopediaTests.cs",
+      "symbol": "ClearsOnlyEncyclopediaAndRollsBackOnFailure"
     }
   }
 }
