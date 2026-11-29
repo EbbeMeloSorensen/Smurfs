@@ -39,6 +39,7 @@ note bottom of Smurf
 end note
 class Person {
   +CreatedAt : DateTimeOffset
+  +DeletedAt : DateTimeOffset?
 }
 class PersonVersion {
   +RecordedAt : DateTimeOffset

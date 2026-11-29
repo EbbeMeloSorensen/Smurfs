@@ -54,6 +54,7 @@ end note
 entity "People" as PeopleTable {
   * Id : Guid <<PK>>
   * CreatedAt : DateTimeOffset
+  DeletedAt : DateTimeOffset?
 }
 entity "PersonVersions" as PersonVersionsTable {
   * ArchiveId : Guid <<PK>>

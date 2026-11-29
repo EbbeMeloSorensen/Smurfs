@@ -64,6 +64,10 @@ An authenticated API caller can retrieve a person's selected Encyclopedia profil
 
 An authenticated API caller can preview and import a legacy JSON dataset. Each new source record creates a person and its first version in a single batch commit. Validation failures leave storage unchanged, and reruns identify previously imported records.
 
+### FR-015 Delete an Encyclopedia person
+
+An authenticated API caller can hide an Encyclopedia person from ordinary reads while retaining their versions and import identity. Repeated deletion preserves the original deletion timestamp. A missing identity is reported.
+
 ## Non-functional requirements
 
 ### Reliability

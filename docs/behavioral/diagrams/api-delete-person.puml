@@ -1,0 +1,17 @@
+@startuml
+title HTTP API - Delete an Encyclopedia person
+actor Caller
+participant PeopleController as API
+participant "DeletePerson.Handler" as Handler
+participant PersonRepository as Repo
+Caller -> API : Authenticated DELETE /api/people/{id}
+API -> Handler : Dispatch person ID
+Handler -> Repo : Set DeletedAt atomically if null
+alt row updated
+  Repo --> Handler : Person exists
+else no row updated
+  Handler <-- Repo : Whether identity exists
+end
+Handler --> API : Success or missing identity
+API --> Caller : 204 or 404
+@enduml

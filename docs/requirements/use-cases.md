@@ -106,3 +106,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Preview the JSON array with a stable source name, review the report, and submit the same file with commit enabled.
 - **Exceptions** — Invalid input prevents all writes. Previously imported identities are skipped and changed records are reported. A concurrent identity conflict rolls back the competing commit.
 - **Requirements** — See the [UC-011 mapping](../_generated/traceability.md#uc-011).
+
+## UC-012 Delete an Encyclopedia person
+
+- **Actor and goal** — An authenticated API caller removes a person from ordinary reads.
+- **Scenario** — Submit the local person ID. The API records the deletion timestamp and returns confirmation, preserving versions and import identity.
+- **Exceptions** — A repeated request succeeds without changing the timestamp. An unknown ID returns not found.
+- **Requirements** — See the [UC-012 mapping](../_generated/traceability.md#uc-012).

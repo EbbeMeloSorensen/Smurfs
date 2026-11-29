@@ -51,7 +51,7 @@ The first request previews the import. The second repeats validation and commits
 
 Each row requires a nonempty, unique `Id` and an ISO timestamp in `Created`. `FirstName`, `Surname`, `Nickname`, `Address`, `ZipCode`, `City`, `Category`, and `Description` populate the version. The calendar date as written in `Birthday` becomes both `LatestPossibleBirthDate` and `ValidFrom`. A missing or null birthday uses `1900-01-01` for `ValidFrom` and leaves the birth date unknown. `ValidTo` is open-ended. `Created` supplies the UTC person creation timestamp. The server sets the version recording timestamp and generates local IDs.
 
-A successful report counts received, new, imported, and unchanged rows. It lists changed source IDs for review and counts supplied `Dead` values, including an explicit `false`. `Dead` has no target field. The import stores a source identity and fingerprint for each created person. Reruns skip previously imported identities, including ones whose inputs changed. Versions stored before the category and description migration start with null values for both fields.
+A successful report counts received, new, imported, and unchanged rows. It lists changed source IDs for review and deleted source IDs in `deletedSourceIds`, and counts supplied `Dead` values, including an explicit `false`. `Dead` has no target field. The import stores a source identity and fingerprint for each created person. Reruns skip previously imported identities, including ones whose inputs changed or whose local person was deleted. Versions stored before the category and description migration start with null values for both fields.
 
 An invalid body or invalid record returns `400`. Record-level validation reports use one-based record positions. A rejected import commits no rows. If a concurrent import commits a matching source identity first, the competing commit rolls back and returns `409`. An unauthenticated request returns `401`.
 
@@ -65,11 +65,21 @@ Authenticated callers can use `GET /api/people` to [list people](../requirements
 
 The list returns a JSON array and the same `Pagination` header as the Smurf list. Send `pageNumber` and `pageSize` for a one-based page. `name` matches a case-insensitive literal substring of the full name or nickname. `fullName` takes precedence and uses only the first name followed by a space and the surname. `sorting=name` (default) orders by surname and first name. `sorting=created` orders newest first. Both use the person ID to resolve ties. Invalid paging or sorting returns `400`. A page past the last result is empty.
 
-Both endpoints return the person ID and the profile's fields, including the archive ID, recording timestamp, and validity dates. They select an unsuperseded version with the greatest `validFrom` per person and use archive ID descending to resolve ties. The validity dates describe the version and do not limit the request to the current calendar date. People without an unsuperseded profile are omitted from the list. A missing profile or unknown person ID returns `404` for a detail request.
+Both endpoints return the person ID and the profile's fields, including the archive ID, recording timestamp, and validity dates. They select an unsuperseded version with the greatest `validFrom` per person and use archive ID descending to resolve ties. The validity dates describe the version and do not limit the request to the current calendar date. Only active people with an unsuperseded profile appear in the list. A deleted person, missing profile, or unknown person ID returns `404` for a detail request.
 
 ![Encyclopedia read sequence](../_generated/diagrams/behavioral/diagrams/api-read-people.svg)
 
 [PlantUML source](diagrams/api-read-people.puml)
+
+## Delete an Encyclopedia person
+
+For [UC-012](../requirements/use-cases.md#uc-012-delete-an-encyclopedia-person), send an authenticated `DELETE /api/people/{id}` using the local person ID and an empty body. An existing person returns `204 No Content`, including on a repeated delete. An unknown ID returns `404`. An unauthenticated request returns `401`.
+
+The API uses a single conditional database update to set the person's UTC `DeletedAt` timestamp. Repeated or concurrent requests preserve the timestamp recorded by the first successful update. List and detail reads exclude the person before filtering and pagination. Versions and import references remain stored, and importing the same source ID reports it as deleted without creating a person.
+
+![Encyclopedia person deletion sequence](../_generated/diagrams/behavioral/diagrams/api-delete-person.svg)
+
+[PlantUML source](diagrams/api-delete-person.puml)
 
 ## WebClient People page
 

@@ -318,6 +318,18 @@
         "IT-031",
         "IT-032"
       ]
+    },
+    "FR-015": {
+      "classification": "Functionality",
+      "status": "Approved (request for API soft deletion)",
+      "method": "SQLite application and migration integration",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-delete-person"
+      ],
+      "automated": [
+        "IT-033"
+      ]
     }
   },
   "useCases": {
@@ -364,6 +376,10 @@
     ],
     "UC-011": [
       "FR-014",
+      "FR-010"
+    ],
+    "UC-012": [
+      "FR-015",
       "FR-010"
     ]
   },
@@ -627,6 +643,11 @@
       "title": "HTTP API Encyclopedia dataset import",
       "path": "behavioral/http-api.md",
       "anchor": "import-an-encyclopedia-dataset"
+    },
+    "api-delete-person": {
+      "title": "HTTP API Encyclopedia person deletion",
+      "path": "behavioral/http-api.md",
+      "anchor": "delete-an-encyclopedia-person"
     }
   },
   "automated": {
@@ -819,6 +840,11 @@
       "title": "Roll back a competing Encyclopedia import commit",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ImportPeopleTests.cs",
       "symbol": "DuplicateSourceIdentityRollsBackCompetingCommit"
+    },
+    "IT-033": {
+      "title": "Soft delete hides a profile and preserves versions and import identity",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/DeletePersonTests.cs",
+      "symbol": "SoftDeleteHidesProfileAndPreventsReimport"
     }
   }
 }

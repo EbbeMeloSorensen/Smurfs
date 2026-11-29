@@ -41,7 +41,7 @@ public static class ImportPeople
     /// </summary>
     public sealed record Report(
         bool DryRun, int Received, int NewRecords, int Imported, int Unchanged,
-        IReadOnlyList<Guid> ChangedSourceIds, UnmappedFields Unmapped, IReadOnlyList<Issue> Issues);
+        IReadOnlyList<Guid> ChangedSourceIds, IReadOnlyList<Guid> DeletedSourceIds, UnmappedFields Unmapped, IReadOnlyList<Issue> Issues);
 
     /// <summary>
     /// Maps and validates the source, classifies reruns, and commits any new records together.
@@ -68,7 +68,7 @@ public static class ImportPeople
 
             if (issues.Count != 0)
             {
-                return new Report(request.DryRun, request.Records.Count, 0, 0, 0, [], new UnmappedFields(0), issues);
+                return new Report(request.DryRun, request.Records.Count, 0, 0, 0, [], [], new UnmappedFields(0), issues);
             }
 
             var ids = new HashSet<Guid>();
@@ -107,12 +107,13 @@ public static class ImportPeople
             var unmapped = new UnmappedFields(dead);
             if (issues.Count != 0)
             {
-                return new Report(request.DryRun, request.Records.Count, 0, 0, 0, [], unmapped, issues);
+                return new Report(request.DryRun, request.Records.Count, 0, 0, 0, [], [], unmapped, issues);
             }
 
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
-            var existing = await unit.People.GetImportFingerprintsAsync(source!, ids, cancellationToken);
+            var existing = await unit.People.GetImportStatusesAsync(source!, ids, cancellationToken);
             var changed = new List<Guid>();
+            var deleted = new List<Guid>();
             var unchanged = 0;
             var newRecords = 0;
             var recordedAt = DateTimeOffset.UtcNow;
@@ -122,7 +123,11 @@ public static class ImportPeople
                 var fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(row)));
                 if (existing.TryGetValue(row.Id, out var stored))
                 {
-                    if (stored == fingerprint)
+                    if (stored.IsDeleted)
+                    {
+                        deleted.Add(row.Id);
+                    }
+                    else if (stored.Fingerprint == fingerprint)
                     {
                         unchanged++;
                     }
@@ -149,7 +154,7 @@ public static class ImportPeople
 
             return new Report(
                 request.DryRun, request.Records.Count, newRecords, request.DryRun ? 0 : newRecords,
-                unchanged, changed, unmapped, issues);
+                unchanged, changed, deleted, unmapped, issues);
         }
 
         private static PersonVersion MapVersion(SourcePerson row, DateTimeOffset recordedAt)

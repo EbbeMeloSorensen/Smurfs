@@ -38,6 +38,19 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
+    /// Soft deletes an Encyclopedia person while preserving its versions.
+    /// </summary>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new DeletePerson.Command(id), cancellationToken);
+        return result.IsSuccess ? NoContent() : NotFound();
+    }
+
+    /// <summary>
     /// Creates a person with an initial version and returns the new person identifier.
     /// </summary>
     [HttpPost]

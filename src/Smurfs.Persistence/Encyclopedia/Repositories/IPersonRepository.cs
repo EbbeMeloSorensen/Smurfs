@@ -3,7 +3,7 @@ using Smurfs.Domain.Encyclopedia;
 namespace Smurfs.Persistence.Encyclopedia.Repositories;
 
 /// <summary>
-/// Stages new Encyclopedia people with their initial versions.
+/// Manages Encyclopedia people and their import identities.
 /// </summary>
 public interface IPersonRepository
 {
@@ -13,9 +13,17 @@ public interface IPersonRepository
     Task AddAsync(PersonVersion initialVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads fingerprints for the supplied records from one import source.
+    /// Immediately persists an atomic soft delete and returns whether the identity exists.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, string>> GetImportFingerprintsAsync(
+    /// <remarks>
+    /// A repeated delete preserves the original timestamp. This operation does not commit staged changes.
+    /// </remarks>
+    Task<bool> SoftDeleteAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads import status for the supplied records from one source.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, PersonImportStatus>> GetImportStatusesAsync(
         string source, IEnumerable<Guid> sourceIds, CancellationToken cancellationToken);
 
     /// <summary>

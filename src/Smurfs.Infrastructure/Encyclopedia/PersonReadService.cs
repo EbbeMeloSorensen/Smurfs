@@ -81,7 +81,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     {
         var current = context.PersonVersions.AsNoTracking()
             .Where(version => version.SupersededAt == DateTimeOffset.MaxValue);
-        return current.Where(version => version.ArchiveId == current
+        return current.Where(version => version.Person.DeletedAt == null && version.ArchiveId == current
             .Where(candidate => candidate.PersonId == version.PersonId)
             .OrderByDescending(candidate => candidate.ValidFrom)
             .ThenByDescending(candidate => candidate.ArchiveId)
