@@ -20,7 +20,7 @@ export default observer(function NavBar() {
                     Smurfs
                 </Menu.Item>
                 <Menu.Item as={NavLink} to="/smurfs" name="Smurf Overview" />
-                <Menu.Item as={NavLink} to="/people" exact name="People" />
+                <Menu.Item as={NavLink} to="/people" name="People" />
                 <Menu.Item>
                     <Button
                         as={NavLink}

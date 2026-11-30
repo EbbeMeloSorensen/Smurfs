@@ -1,12 +1,14 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Switch } from "react-router-dom";
 import agent from "../../app/api/agent";
 import { PaginatedResult } from "../../app/models/pagination";
 import PeopleDashboard from "./PeopleDashboard";
+import PersonDetails from "./PersonDetails";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { People: { list: jest.fn() } }
+    default: { People: { list: jest.fn(), details: jest.fn() } }
 }));
 
 test("searches from the first page using the full-name filter and chosen ordering", async () => {
@@ -20,7 +22,7 @@ test("searches from the first page using the full-name filter and chosen orderin
         [{ id: "2", archiveId: "version-2", firstName: "Ada", surname: "Lovelace" }], pagination
     ));
 
-    render(<PeopleDashboard />);
+    render(<MemoryRouter><PeopleDashboard /></MemoryRouter>);
     expect(await screen.findByText("Grace Hopper")).toBeInTheDocument();
     expect(screen.getByText("No profile for this date")).toBeInTheDocument();
     expect(list.mock.calls[0][0].get("sorting")).toBe("name");
@@ -36,4 +38,46 @@ test("searches from the first page using the full-name filter and chosen orderin
     expect(params.get("sorting")).toBe("created");
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
     expect(screen.queryByText("Grace Hopper")).not.toBeInTheDocument();
+});
+
+test("opens a read-only person profile from the People list", async () => {
+    const list = agent.People.list as jest.MockedFunction<typeof agent.People.list>;
+    const details = agent.People.details as jest.MockedFunction<typeof agent.People.details>;
+    const summary = { id: "ada", archiveId: "version-1", firstName: "Ada", surname: "Lovelace" };
+    const pagination = { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 };
+    list.mockResolvedValueOnce(new PaginatedResult([summary], pagination));
+    details.mockResolvedValueOnce({
+        ...summary,
+        nickname: null,
+        category: "Mathematician",
+        description: "Wrote about the Analytical Engine.",
+        gender: null,
+        streetAddress: null,
+        postalCode: "0012",
+        city: null,
+        country: null,
+        phoneNumber: null,
+        emailAddress: null,
+        latestPossibleBirthDate: "1815-12-10",
+        earliestPossibleDeathDate: null,
+        validFrom: "1815-12-10",
+        validTo: "9999-12-31"
+    });
+
+    render(
+        <MemoryRouter initialEntries={["/people"]}>
+            <Switch>
+                <Route exact path="/people" component={PeopleDashboard} />
+                <Route exact path="/people/:id" component={PersonDetails} />
+            </Switch>
+        </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole("link", { name: "Ada Lovelace" }));
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
+    expect(details).toHaveBeenCalledWith("ada");
+    expect(screen.getByText("Mathematician")).toBeInTheDocument();
+    expect(screen.getByText("0012")).toBeInTheDocument();
+    expect(screen.getByText("Open-ended")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to People" })).toHaveAttribute("href", "/people");
+    expect(screen.queryByRole("button", { name: /edit|delete|update/i })).not.toBeInTheDocument();
 });

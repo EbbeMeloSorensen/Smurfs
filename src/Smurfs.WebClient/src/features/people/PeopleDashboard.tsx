@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import InfiniteScroll from "react-infinite-scroller";
+import { Link } from "react-router-dom";
 import { Button, Form, Grid, Header, List, Loader, Message } from "semantic-ui-react";
 import agent from "../../app/api/agent";
-import { PersonSummary } from "../../app/models/person";
+import { PersonSummary, personName } from "../../app/models/person";
 import { Pagination, PagingParams } from "../../app/models/pagination";
 
 type Sorting = "name" | "created";
@@ -74,10 +75,8 @@ export default function PeopleDashboard() {
                     <List divided>
                         {people.map(person => (
                             <List.Item key={person.id}>
-                                <List.Header>
-                                    {person.archiveId
-                                        ? `${person.firstName ?? ""} ${person.surname ?? ""}`.trim() || "Unnamed person"
-                                        : "No profile for this date"}
+                                <List.Header as={Link} to={`/people/${person.id}`}>
+                                    {person.archiveId ? personName(person) : "No profile for this date"}
                                 </List.Header>
                             </List.Item>
                         ))}

@@ -153,6 +153,10 @@ The API deletes relationship versions and identities, import references, and per
 
 The People tab opens the authenticated `/people` page. Enter a name substring and select **Name** or **Newest first**, then select **Search**. The WebClient uses the API temporal defaults, sends the name filter as `fullName`, and loads matching pages as the list scrolls. It labels rows without matching profile values. Search restarts at the first page.
 
+## WebClient person details
+
+Select a person in the People list or open `/people/{id}` directly. The WebClient calls `GET /api/people/{id}` and displays the selected recorded profile in a read-only table. It labels missing values as Unknown and displays validity dates without a time zone conversion.
+
 ## WebClient creation
 
 The Create Smurf button opens /smurfs/new. The form accepts a required nonblank name up to 20 characters, an integer health value (default zero), an optional birthday, infection status (Unknown, Yes, or No), and gender (Unknown, Male, or Female). It posts name, health, birthday, infected, and gender to the authenticated POST /api/smurfs endpoint. Unknown values are sent as null. Birthdays use midnight UTC for the selected calendar date. Successful submission returns to Smurf Overview and resets the list so its next load reads the saved catalog. Failed submission keeps the form values and shows an error. Submission is disabled while saving.
@@ -183,7 +187,7 @@ Select Name or Newest first and click Search. Both modes reset the loaded list t
 
 The API includes createdUtc in both list and detail DTOs as a UTC timestamp. Creation assigns it automatically; editing leaves it unchanged.
 
-The WebClient uses Smurf types, stores, components, and API methods directly. Canonical browser routes are /smurfs, /smurfs/new, /smurfs/{id}, and /smurfs/{id}/edit. Legacy person-detail URLs and the former create/manage URLs redirect to Smurf routes to preserve bookmarks. The People overview has its own route. The client keeps API timestamps as ISO strings and displays calendar birthdays without timezone conversion.
+The WebClient uses Smurf types, stores, components, and API methods directly. Canonical browser routes are /smurfs, /smurfs/new, /smurfs/{id}, and /smurfs/{id}/edit. The former create/manage URLs redirect to Smurf routes to preserve bookmarks. Encyclopedia uses `/people` for its overview and `/people/{id}` for details. The client keeps API timestamps as ISO strings and displays calendar birthdays without timezone conversion.
 
 
 ## Edit and delete request sequences

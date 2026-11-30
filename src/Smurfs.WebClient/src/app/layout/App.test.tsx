@@ -12,6 +12,7 @@ jest.mock("../stores/store", () => ({
 }));
 jest.mock("./NavBar", () => () => null);
 jest.mock("../../features/people/PeopleDashboard", () => () => "People");
+jest.mock("../../features/people/PersonDetails", () => () => "Person details");
 jest.mock("../common/modals/ModalContainer", () => () => null);
 jest.mock("react-toastify", () => ({ ToastContainer: () => null }));
 jest.mock("../../features/home/HomePage", () => () => "Home");
@@ -27,7 +28,7 @@ test.each([
     ["/smurfs/123", "/smurfs/123", "Smurf details"],
     ["/smurfs/123/edit", "/smurfs/123/edit", "Smurf form"],
     ["/people", "/people", "People"],
-    ["/people/123", "/smurfs/123", "Smurf details"],
+    ["/people/123", "/people/123", "Person details"],
     ["/manage/123", "/smurfs/123/edit", "Smurf form"],
     ["/createPerson", "/smurfs/new", "Smurf form"],
     ["/createSmurf", "/smurfs/new", "Smurf form"]
