@@ -366,6 +366,18 @@
       "automated": [
         "IT-036"
       ]
+    },
+    "FR-019": {
+      "classification": "Functionality",
+      "status": "Approved (request for person-scoped temporal relation reads)",
+      "method": "SQLite integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-read-person-relations"
+      ],
+      "automated": [
+        "IT-037"
+      ]
     }
   },
   "useCases": {
@@ -428,6 +440,10 @@
     ],
     "UC-015": [
       "FR-018",
+      "FR-010"
+    ],
+    "UC-016": [
+      "FR-019",
       "FR-010"
     ]
   },
@@ -711,6 +727,11 @@
       "title": "HTTP API person relation creation",
       "path": "behavioral/http-api.md",
       "anchor": "create-a-person-relation"
+    },
+    "api-read-person-relations": {
+      "title": "HTTP API person relation read",
+      "path": "behavioral/http-api.md",
+      "anchor": "read-a-persons-relations"
     }
   },
   "automated": {
@@ -923,6 +944,11 @@
       "title": "Create a person relation and reject invalid assertions",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/CreatePersonRelationTests.cs",
       "symbol": "CreatesFirstAssertionAndRejectsInvalidRelationships"
+    },
+    "IT-037": {
+      "title": "Read relations for either participant using both time coordinates",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PersonRelationReadTests.cs",
+      "symbol": "ReadsRelationsForEitherParticipantAtBothTimes"
     }
   }
 }

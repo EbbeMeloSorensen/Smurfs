@@ -9,7 +9,7 @@ using Smurfs.Persistence.EFCore.AppData;
 namespace Smurfs.Infrastructure.Encyclopedia;
 
 /// <summary>
-/// Projects Encyclopedia profiles from the shared AppData context without tracking.
+/// Projects Encyclopedia profiles and relationships from the shared AppData context without tracking.
 /// </summary>
 public sealed class PersonReadService(DataContext context) : IPersonReadService
 {
@@ -118,6 +118,36 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<PersonRelationDto>?> FindRelationsAsync(
+        Guid id, DateOnly validOn, DateTimeOffset knownAt, CancellationToken cancellationToken)
+    {
+        knownAt = knownAt.ToUniversalTime();
+        var knownPeople = VersionsKnownAt(knownAt).Select(version => version.PersonId);
+        if (!await knownPeople.ContainsAsync(id, cancellationToken))
+        {
+            return null;
+        }
+
+        var applicable = RelationVersionsKnownAt(knownAt)
+            .Where(version => (version.ValidFrom == null || version.ValidFrom <= validOn) &&
+                (version.ValidTo == null || version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo));
+
+        // Select the assertion first so a corrected participant cannot match an older overlapping assertion.
+        return await applicable.Where(version => version.ArchiveId == applicable
+                .Where(candidate => candidate.RelationId == version.RelationId)
+                .OrderByDescending(candidate => candidate.ValidFrom ?? DateOnly.MinValue)
+                .ThenByDescending(candidate => candidate.ArchiveId)
+                .Select(candidate => candidate.ArchiveId)
+                .FirstOrDefault())
+            .Where(version => (version.SubjectPersonId == id || version.ObjectPersonId == id) &&
+                knownPeople.Contains(version.SubjectPersonId) && knownPeople.Contains(version.ObjectPersonId))
+            .OrderBy(version => version.RelationId)
+            .Select(version => new PersonRelationDto(version.RelationId, version.ArchiveId, version.SubjectPersonId,
+                version.ObjectPersonId, version.Description, version.ValidFrom, version.ValidTo))
+            .ToListAsync(cancellationToken);
+    }
+
     private IQueryable<PersonVersion> SelectedVersions()
     {
         var current = context.PersonVersions.AsNoTracking()
@@ -131,7 +161,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         if (context.Database.IsSqlite())
         {
             // SQLite stores these UTC instants as sortable text and does not translate DateTimeOffset comparisons.
-            var utc = knownAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture);
+            var utc = FormatSqliteTimestamp(knownAt);
             return versions.Where(version =>
                 version.RecordedAt.ToString().CompareTo(utc) <= 0 &&
                 version.SupersededAt.ToString().CompareTo(utc) > 0 &&
@@ -142,6 +172,25 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             version.SupersededAt > knownAt &&
             (version.Person.DeletedAt == null || version.Person.DeletedAt > knownAt));
     }
+
+    private IQueryable<PersonRelationVersion> RelationVersionsKnownAt(DateTimeOffset knownAt)
+    {
+        var versions = context.PersonRelationVersions.AsNoTracking();
+        if (context.Database.IsSqlite())
+        {
+            var utc = FormatSqliteTimestamp(knownAt);
+            return versions.Where(version =>
+                version.RecordedAt.ToString().CompareTo(utc) <= 0 &&
+                version.SupersededAt.ToString().CompareTo(utc) > 0 &&
+                (version.Relation.DeletedAt == null || version.Relation.DeletedAt.Value.ToString().CompareTo(utc) > 0));
+        }
+
+        return versions.Where(version => version.RecordedAt <= knownAt && version.SupersededAt > knownAt &&
+            (version.Relation.DeletedAt == null || version.Relation.DeletedAt > knownAt));
+    }
+
+    private static string FormatSqliteTimestamp(DateTimeOffset knownAt) =>
+        knownAt.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture);
 
     private static IQueryable<PersonVersion> SelectOneVersionPerPerson(
         IQueryable<PersonVersion> versions, IQueryable<PersonVersion> candidates)

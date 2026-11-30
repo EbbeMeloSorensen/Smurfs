@@ -38,6 +38,22 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
+    /// Returns relation assertions for a person as either subject or object.
+    /// </summary>
+    [HttpGet("{id:guid}/relations")]
+    [ProducesResponseType<IReadOnlyList<PersonRelationDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<PersonRelationDto>>> GetRelations(
+        Guid id, [FromQuery] DateOnly? validOn, [FromQuery] DateTimeOffset? knownAt,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new ListPersonRelations.Query(id, validOn, knownAt), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : NotFound();
+    }
+
+    /// <summary>
     /// Soft deletes an Encyclopedia person while preserving its versions.
     /// </summary>
     [HttpDelete("{id:guid}")]

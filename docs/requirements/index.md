@@ -80,6 +80,10 @@ An authenticated API caller can permanently remove all Encyclopedia rows in one 
 
 An authenticated API caller can record a directional relation between two active Encyclopedia people with optional validity dates. The API saves a stable identity and its first recorded assertion in one transaction.
 
+### FR-019 Read a person's relations
+
+An authenticated API caller can retrieve relations for a person as either participant at independent valid and knowledge times. The result preserves direction and known validity boundaries and includes each matching relation once.
+
 ## Non-functional requirements
 
 ### Reliability

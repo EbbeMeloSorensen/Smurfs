@@ -3,7 +3,7 @@ using Smurfs.Application.Core;
 namespace Smurfs.Application.Encyclopedia;
 
 /// <summary>
-/// Reads Encyclopedia profiles independently of write sessions.
+/// Reads Encyclopedia profiles and relationships independently of write sessions.
 /// </summary>
 public interface IPersonReadService
 {
@@ -18,4 +18,10 @@ public interface IPersonReadService
     /// Finds the selected profile for a person, or returns null if it is unavailable.
     /// </summary>
     Task<PersonDto?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads relations for either participant, or returns null if the person is absent at the knowledge instant.
+    /// </summary>
+    Task<IReadOnlyList<PersonRelationDto>?> FindRelationsAsync(
+        Guid id, DateOnly validOn, DateTimeOffset knownAt, CancellationToken cancellationToken);
 }

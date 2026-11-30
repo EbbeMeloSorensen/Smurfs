@@ -125,6 +125,20 @@ The server requires two distinct active people, a nonblank description, and a fi
 
 [PlantUML source](diagrams/api-create-person-relation.puml)
 
+## Read a person's relations
+
+For [UC-016](../requirements/use-cases.md#uc-016-read-a-persons-relations), send an authenticated `GET /api/people/{id}/relations` using the local person ID. For example, `GET /api/people/{id}/relations?validOn=1975-01-01` asks what is known now about relations on that date. `validOn` defaults to today's UTC date and `knownAt` defaults to the current instant. The two parameters are independent.
+
+The query selects the assertion visible at `knownAt` whose validity interval includes `validOn`. The start is inclusive and a finite end is exclusive. Unknown boundaries leave the relation eligible when the known boundaries allow it. The response preserves null dates and the open-end value `9999-12-31`. If applicable versions overlap, the latest validity start wins, with descending archive ID breaking ties. The selected assertion can match the requested person as subject or object.
+
+The API returns a flat array with `id`, `archiveId`, `subjectPersonId`, `objectPersonId`, `description`, `validFrom`, and `validTo`, ordered by relation ID. Each relation appears once in its stored direction. The relation and both people must be visible at `knownAt`. A participant's lifespan does not restrict the validity of the relation.
+
+An unknown person or one hidden at `knownAt` returns `404`. A visible person with no matching relations returns `200 OK` with an empty array.
+
+![Encyclopedia relation read sequence](../_generated/diagrams/behavioral/diagrams/api-read-person-relations.svg)
+
+[PlantUML source](diagrams/api-read-person-relations.puml)
+
 ## Clear Encyclopedia
 
 For [UC-014](../requirements/use-cases.md#uc-014-clear-encyclopedia), send an authenticated `DELETE /api/encyclopedia` with an empty body. This permanently deletes all Encyclopedia people, including soft-deleted identities, all person versions, including superseded versions, all relationships and their versions, and all import references. This route uses the API's current authentication policy.

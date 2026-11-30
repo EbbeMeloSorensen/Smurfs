@@ -1,0 +1,21 @@
+@startuml
+title HTTP API - Read a person's relations
+actor Caller
+participant PeopleController as API
+participant "ListPersonRelations.Handler" as Handler
+participant PersonReadService as Read
+Caller -> API : Authenticated GET /api/people/{id}/relations
+API -> Handler : Person ID and optional time parameters
+Handler -> Handler : Resolve current UTC defaults
+Handler -> Read : Find relations at the requested times
+alt person visible at knownAt
+  Read -> Read : Select valid assertions and check both participants
+  Read --> Handler : Relations or empty list
+  Handler --> API : Success
+  API --> Caller : 200 with flat relation array
+else person absent at knownAt
+  Read --> Handler : Missing person
+  Handler --> API : Not found
+  API --> Caller : 404
+end
+@enduml

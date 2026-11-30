@@ -134,3 +134,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit the subject, object, description, and known validity dates. The API saves the relation identity and its first version and returns their IDs.
 - **Exceptions** — Invalid participants, a blank description, or an invalid date range prevent creation.
 - **Requirements** — See the [UC-015 mapping](../_generated/traceability.md#uc-015).
+
+## UC-016 Read a person's relations
+
+- **Actor and goal** — An authenticated API caller views a person's relations at a selected date and recording instant.
+- **Scenario** — Supply the person ID and optionally either time parameter. The API selects relations involving that person and returns their assertions.
+- **Exceptions** — An unknown or hidden identity returns not found. A visible person with no matching relations returns an empty list.
+- **Requirements** — See the [UC-016 mapping](../_generated/traceability.md#uc-016).
