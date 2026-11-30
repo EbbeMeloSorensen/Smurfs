@@ -48,7 +48,19 @@ public sealed class ClearEncyclopediaTests
             ValidFrom = old.ValidFrom,
             FirstName = "Ada"
         });
-        context.People.Add(new Person { CreatedAt = now });
+        var other = new Person { CreatedAt = now };
+        context.People.Add(other);
+        var relation = new PersonRelation { CreatedAt = now };
+        var assertion = new PersonRelationVersion(relation)
+        {
+            SubjectPersonId = old.PersonId,
+            ObjectPersonId = other.Id,
+            Description = "is a parent of",
+            RecordedAt = now
+        };
+        context.PersonRelationVersions.Add(assertion);
+        context.Entry(assertion).Property(version => version.SupersededAt).CurrentValue = now;
+        context.Entry(relation).Property(identity => identity.DeletedAt).CurrentValue = now;
 
         var village = new Village { Name = "Village" };
         village.Smurfs.Add(new SmurfEntity { Name = "Smurf", Pet = new Pet { Name = "Pet" } });
@@ -67,18 +79,22 @@ public sealed class ClearEncyclopediaTests
         await Assert.ThrowsAsync<SqliteException>(() => handler.Handle(new(), ct));
         Assert.Equal(2, await context.People.CountAsync(ct));
         Assert.Equal(2, await context.PersonVersions.CountAsync(ct));
+        Assert.Single(await context.PersonRelations.ToListAsync(ct));
+        Assert.Single(await context.PersonRelationVersions.ToListAsync(ct));
         var preview = await importer.Handle(new("legacy", true, [source]), ct);
         Assert.Equal(source.Id, Assert.Single(preview.DeletedSourceIds));
 
         await context.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectPeopleDelete", ct);
-        Assert.Equal(new EncyclopediaClearResult(2, 2, 1), await handler.Handle(new(), ct));
+        Assert.Equal(new EncyclopediaClearResult(2, 2, 1, 1, 1), await handler.Handle(new(), ct));
         Assert.Empty(await context.People.ToListAsync(ct));
         Assert.Empty(await context.PersonVersions.ToListAsync(ct));
+        Assert.Empty(await context.PersonRelations.ToListAsync(ct));
+        Assert.Empty(await context.PersonRelationVersions.ToListAsync(ct));
         Assert.Equal(1, await context.Smurfs.CountAsync(ct));
         Assert.Equal(1, await context.Villages.CountAsync(ct));
         Assert.Equal(1, await context.Pets.CountAsync(ct));
         Assert.Equal(migrations, await context.Database.GetAppliedMigrationsAsync(ct));
-        Assert.Equal(new EncyclopediaClearResult(0, 0, 0), await handler.Handle(new(), ct));
+        Assert.Equal(new EncyclopediaClearResult(0, 0, 0, 0, 0), await handler.Handle(new(), ct));
         Assert.Equal(1, (await importer.Handle(new("legacy", false, [source]), ct)).Imported);
     }
 }

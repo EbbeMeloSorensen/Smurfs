@@ -39,6 +39,65 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.ToTable("People");
                 });
 
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonRelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PersonRelations");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonRelationVersion", b =>
+                {
+                    b.Property<Guid>("ArchiveId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ObjectPersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SubjectPersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("SupersededAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("date");
+
+                    b.HasKey("ArchiveId");
+
+                    b.HasIndex("ObjectPersonId");
+
+                    b.HasIndex("RelationId");
+
+                    b.HasIndex("SubjectPersonId");
+
+                    b.ToTable("PersonRelationVersions");
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonVersion", b =>
                 {
                     b.Property<Guid>("ArchiveId")
@@ -202,6 +261,33 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.HasIndex("PersonId");
 
                     b.ToTable("PersonImportReferences", (string)null);
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonRelationVersion", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Person", "ObjectPerson")
+                        .WithMany()
+                        .HasForeignKey("ObjectPersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.PersonRelation", "Relation")
+                        .WithMany()
+                        .HasForeignKey("RelationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Person", "SubjectPerson")
+                        .WithMany()
+                        .HasForeignKey("SubjectPersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ObjectPerson");
+
+                    b.Navigation("Relation");
+
+                    b.Navigation("SubjectPerson");
                 });
 
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonVersion", b =>

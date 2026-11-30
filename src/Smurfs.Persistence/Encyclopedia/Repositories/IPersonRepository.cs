@@ -13,6 +13,16 @@ public interface IPersonRepository
     Task AddAsync(PersonVersion initialVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Checks whether the two participant identities both exist and are active.
+    /// </summary>
+    Task<bool> AreActiveAsync(Guid subjectPersonId, Guid objectPersonId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stages a relationship and its first assertion for the same commit.
+    /// </summary>
+    Task AddRelationAsync(PersonRelationVersion initialVersion, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Immediately persists an atomic soft delete and returns whether the identity exists.
     /// </summary>
     /// <remarks>
@@ -21,7 +31,7 @@ public interface IPersonRepository
     Task<bool> SoftDeleteAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Permanently clears people, all versions, and import references in one transaction.
+    /// Permanently clears people, relationships, their versions, and import references in one transaction.
     /// </summary>
     /// <remarks>
     /// Commits only the bulk deletes. Staged changes are outside this operation.

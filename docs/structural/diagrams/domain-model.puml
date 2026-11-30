@@ -52,4 +52,18 @@ class PersonVersion {
   +EarliestPossibleDeathDate : DateOnly?
 }
 PersonVersion "0..*" --> "1" Person : Person
+class PersonRelation {
+  +CreatedAt : DateTimeOffset
+  +DeletedAt : DateTimeOffset?
+}
+class PersonRelationVersion {
+  +Description : string
+  +ValidFrom : DateOnly?
+  +ValidTo : DateOnly?
+  +RecordedAt : DateTimeOffset
+  +SupersededAt : DateTimeOffset
+}
+PersonRelationVersion "0..*" --> "1" PersonRelation : Relation
+PersonRelationVersion "0..*" --> "1" Person : SubjectPerson
+PersonRelationVersion "0..*" --> "1" Person : ObjectPerson
 @enduml

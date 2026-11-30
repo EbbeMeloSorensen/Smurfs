@@ -34,6 +34,65 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                     b.ToTable("People");
                 });
 
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonRelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PersonRelations");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonRelationVersion", b =>
+                {
+                    b.Property<Guid>("ArchiveId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ObjectPersonId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SubjectPersonId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("SupersededAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ArchiveId");
+
+                    b.HasIndex("ObjectPersonId");
+
+                    b.HasIndex("RelationId");
+
+                    b.HasIndex("SubjectPersonId");
+
+                    b.ToTable("PersonRelationVersions");
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonVersion", b =>
                 {
                     b.Property<Guid>("ArchiveId")
@@ -197,6 +256,33 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                     b.HasIndex("PersonId");
 
                     b.ToTable("PersonImportReferences", (string)null);
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonRelationVersion", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Person", "ObjectPerson")
+                        .WithMany()
+                        .HasForeignKey("ObjectPersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.PersonRelation", "Relation")
+                        .WithMany()
+                        .HasForeignKey("RelationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Person", "SubjectPerson")
+                        .WithMany()
+                        .HasForeignKey("SubjectPersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ObjectPerson");
+
+                    b.Navigation("Relation");
+
+                    b.Navigation("SubjectPerson");
                 });
 
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonVersion", b =>

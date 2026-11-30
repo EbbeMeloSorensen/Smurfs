@@ -76,6 +76,10 @@ An authenticated API caller can supply a valid date and knowledge instant indepe
 
 An authenticated API caller can permanently remove all Encyclopedia rows in one operation, including archived versions and soft-deleted people. A failed clear preserves all rows. Other AppData models, Identity, and migration history remain available.
 
+### FR-018 Create a person relation
+
+An authenticated API caller can record a directional relation between two active Encyclopedia people with optional validity dates. The API saves a stable identity and its first recorded assertion in one transaction.
+
 ## Non-functional requirements
 
 ### Reliability

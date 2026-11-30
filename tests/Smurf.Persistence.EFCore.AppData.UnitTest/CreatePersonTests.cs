@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +13,22 @@ namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 /// </summary>
 public sealed class CreatePersonTests
 {
+    /// <summary>
+    /// Rejects a relation request posted to the person creation route.
+    /// </summary>
+    [Fact]
+    public void CreatePerson_RejectsRelationFields()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        const string body = """
+            {"validFrom":"2000-01-01","description":"is a parent of",
+             "subjectPersonId":"00000000-0000-0000-0000-000000000001",
+             "objectPersonId":"00000000-0000-0000-0000-000000000002"}
+            """;
+        var error = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<CreatePerson.Command>(body, options));
+        Assert.Equal("$.subjectPersonId", error.Path);
+    }
+
     /// <summary>
     /// Creates a linked pair and rejects an invalid date range without inserting rows.
     /// </summary>

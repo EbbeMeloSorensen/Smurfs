@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MediatR;
 using Smurfs.Application.Core;
 using Smurfs.Domain.Encyclopedia;
@@ -13,6 +14,7 @@ public static class CreatePerson
     /// <summary>
     /// Supplies initial person details and returns the identifier after commit.
     /// </summary>
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed class Command : IRequest<Result<Guid>>
     {
         /// <summary>

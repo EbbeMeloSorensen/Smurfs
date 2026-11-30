@@ -68,6 +68,21 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
+    /// Creates a relationship and its first assertion between two active people.
+    /// </summary>
+    [HttpPost("relations")]
+    [ProducesResponseType<CreatePersonRelation.CreatedRelation>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<CreatePersonRelation.CreatedRelation>> CreateRelation(
+        [FromBody] CreatePersonRelation.Request request,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(request, cancellationToken);
+        return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : BadRequest(result.Error);
+    }
+
+    /// <summary>
     /// Previews or imports a JSON array of legacy Encyclopedia people.
     /// </summary>
     [HttpPost("import")]

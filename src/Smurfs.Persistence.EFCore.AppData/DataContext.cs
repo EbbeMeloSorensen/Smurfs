@@ -40,6 +40,16 @@ public abstract class DataContext : DbContext
     public DbSet<PersonVersion> PersonVersions { get; set; }
 
     /// <summary>
+    /// Gets or sets the Encyclopedia relationship identities.
+    /// </summary>
+    public DbSet<PersonRelation> PersonRelations { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recorded versions of Encyclopedia relationships.
+    /// </summary>
+    public DbSet<PersonRelationVersion> PersonRelationVersions { get; set; }
+
+    /// <summary>
     /// Creates a context with caller-supplied provider and options.
     /// </summary>
     /// <param name="options">
@@ -64,6 +74,7 @@ public abstract class DataContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new SmurfConfiguration());
         modelBuilder.ApplyConfiguration(new PersonVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonRelationVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PersonImportReferenceConfiguration());
     }
 

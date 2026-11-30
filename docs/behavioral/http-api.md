@@ -32,7 +32,7 @@ For [UC-008](../requirements/use-cases.md#uc-008-create-an-encyclopedia-person),
 
 `validFrom` is required. `validTo` defaults to `9999-12-31`. Dates use `YYYY-MM-DD`. The optional fields are `firstName`, `surname`, `nickname`, `gender` (`Male`, `Female`, or `Other`), `streetAddress`, `postalCode`, `city`, `country`, `phoneNumber`, `emailAddress`, `latestPossibleBirthDate`, `earliestPossibleDeathDate`, `category`, and `description`. The server assigns the IDs and uses one UTC timestamp for creation and recording. The initial version is current and uses the domain's maximum-value supersession sentinel.
 
-An unauthenticated request returns `401`. An invalid body or an end date before the start date returns `400` without creating a record.
+An unauthenticated request returns `401`. An invalid body, an unexpected JSON property, or an end date before the start date returns `400` without creating a record.
 
 ![Create an Encyclopedia person sequence](../_generated/diagrams/behavioral/diagrams/api-create-person.svg)
 
@@ -103,11 +103,33 @@ The API uses a single conditional database update to set the person's UTC `Delet
 
 [PlantUML source](diagrams/api-delete-person.puml)
 
+## Create a person relation
+
+For [UC-015](../requirements/use-cases.md#uc-015-create-a-person-relation), send an authenticated `POST /api/people/relations` using local person IDs.
+
+```json
+{
+  "subjectPersonId": "00000000-0000-0000-0000-000000000001",
+  "objectPersonId": "00000000-0000-0000-0000-000000000002",
+  "description": "is a biological parent of",
+  "validFrom": "1960-01-01",
+  "validTo": "9999-12-31"
+}
+```
+
+The inclusive start and exclusive end use calendar dates. Omit a date or send null when it is unknown. Use `9999-12-31` as the end for an open-ended assertion. For a biological parent relation, the child's known birth date is the conventional start and the end is open. For a marriage with known dates, supply its start and end.
+
+The server requires two distinct active people, a nonblank description, and a finite end after the start when both dates are supplied. It assigns the ID and archive ID, sets the relation creation and version recording timestamps to the same UTC instant, and saves both rows together. The successful response is `201 Created` with `id` and `archiveId`. Invalid assertions return `400`.
+
+![Encyclopedia relation creation sequence](../_generated/diagrams/behavioral/diagrams/api-create-person-relation.svg)
+
+[PlantUML source](diagrams/api-create-person-relation.puml)
+
 ## Clear Encyclopedia
 
-For [UC-014](../requirements/use-cases.md#uc-014-clear-encyclopedia), send an authenticated `DELETE /api/encyclopedia` with an empty body. This permanently deletes all Encyclopedia people, including soft-deleted identities, all person versions, including superseded versions, and all import references. This route uses the API's current authentication policy.
+For [UC-014](../requirements/use-cases.md#uc-014-clear-encyclopedia), send an authenticated `DELETE /api/encyclopedia` with an empty body. This permanently deletes all Encyclopedia people, including soft-deleted identities, all person versions, including superseded versions, all relationships and their versions, and all import references. This route uses the API's current authentication policy.
 
-The API deletes import references and versions before people in one transaction. A failed operation rolls back the deletes. On success, the API returns `200 OK` with per-table counts such as `{"people":2,"personVersions":3,"personImportReferences":2}`. An already empty Encyclopedia returns zero for each count. VillageLife, Identity, and migration history are preserved. The same source records can be imported again after a clear.
+The API deletes relationship versions and identities, import references, and person versions before deleting people in one transaction. A failed operation rolls back the deletes. On success, the API returns `200 OK` with per-table counts such as `{"people":2,"personVersions":3,"personImportReferences":2,"personRelations":1,"personRelationVersions":1}`. An already empty Encyclopedia returns zero for each count. VillageLife, Identity, and migration history are preserved. The same source records can be imported again after a clear.
 
 ![Encyclopedia clear sequence](../_generated/diagrams/behavioral/diagrams/api-clear-encyclopedia.svg)
 

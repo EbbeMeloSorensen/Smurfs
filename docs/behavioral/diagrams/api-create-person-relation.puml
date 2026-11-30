@@ -1,0 +1,21 @@
+@startuml
+title HTTP API - Create a person relation
+actor Caller
+participant PeopleController as API
+participant "CreatePersonRelation.Handler" as Handler
+participant "AppData unit of work" as Work
+Caller -> API : Authenticated POST /api/people/relations
+API -> Handler : Dispatch assertion
+Handler -> Handler : Validate IDs, description, and dates
+Handler -> Work : Check both people are active
+alt valid assertion
+  Handler -> Work : Stage relation and version
+  Handler -> Work : Commit
+  Work --> Handler : Saved
+  Handler --> API : Relation and archive IDs
+  API --> Caller : 201 Created
+else invalid assertion
+  Handler --> API : Validation failure
+  API --> Caller : 400
+end
+@enduml

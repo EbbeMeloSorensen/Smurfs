@@ -127,3 +127,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Send the clear request. The API commits removal of people, versions, and import references and returns per-table counts.
 - **Exceptions** — A database failure rolls back the operation. Clearing an empty dataset succeeds with zero counts.
 - **Requirements** — See the [UC-014 mapping](../_generated/traceability.md#uc-014).
+
+## UC-015 Create a person relation
+
+- **Actor and goal** — An authenticated API caller records a relation between two people.
+- **Scenario** — Submit the subject, object, description, and known validity dates. The API saves the relation identity and its first version and returns their IDs.
+- **Exceptions** — Invalid participants, a blank description, or an invalid date range prevent creation.
+- **Requirements** — See the [UC-015 mapping](../_generated/traceability.md#uc-015).

@@ -79,4 +79,23 @@ entity "PersonImportReferences" as ImportReferences {
   * Fingerprint : string
 }
 ImportReferences "0..*" --> "1" PeopleTable : PersonId (Restrict)
+entity "PersonRelations" as RelationsTable {
+  * Id : Guid <<PK>>
+  * CreatedAt : DateTimeOffset
+  DeletedAt : DateTimeOffset?
+}
+entity "PersonRelationVersions" as RelationVersionsTable {
+  * ArchiveId : Guid <<PK>>
+  * RelationId : Guid <<FK, indexed>>
+  * SubjectPersonId : Guid <<FK, indexed>>
+  * ObjectPersonId : Guid <<FK, indexed>>
+  * Description : string
+  ValidFrom : DateOnly?
+  ValidTo : DateOnly?
+  * RecordedAt : DateTimeOffset
+  * SupersededAt : DateTimeOffset
+}
+RelationVersionsTable "0..*" --> "1" RelationsTable : RelationId (Restrict)
+RelationVersionsTable "0..*" --> "1" PeopleTable : SubjectPersonId (Restrict)
+RelationVersionsTable "0..*" --> "1" PeopleTable : ObjectPersonId (Restrict)
 @enduml

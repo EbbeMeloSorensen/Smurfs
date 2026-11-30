@@ -9,7 +9,7 @@ Caller -> API : Authenticated DELETE /api/encyclopedia
 API -> Handler : Dispatch clear command
 Handler -> Repo : ClearAsync
 Repo -> DB : Begin transaction
-Repo -> DB : Delete import references, versions, and people
+Repo -> DB : Delete relation versions and identities, import references, person versions and people
 alt all deletes succeed
   Repo -> DB : Commit
   Repo --> Handler : Counts

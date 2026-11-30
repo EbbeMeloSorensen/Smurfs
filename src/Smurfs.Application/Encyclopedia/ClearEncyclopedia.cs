@@ -10,7 +10,7 @@ namespace Smurfs.Application.Encyclopedia;
 public static class ClearEncyclopedia
 {
     /// <summary>
-    /// Requests permanent removal of all people, versions, and import references.
+    /// Requests permanent removal of people, relationships, their versions, and import references.
     /// </summary>
     public sealed record Command : IRequest<EncyclopediaClearResult>;
 

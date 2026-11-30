@@ -10,7 +10,7 @@ namespace Smurfs.API.Controllers;
 public sealed class EncyclopediaController : BaseApiController
 {
     /// <summary>
-    /// Permanently clears Encyclopedia people, versions, and import references.
+    /// Permanently clears Encyclopedia people, relationships, their versions, and import references.
     /// </summary>
     [HttpDelete]
     [ProducesResponseType<EncyclopediaClearResult>(StatusCodes.Status200OK)]

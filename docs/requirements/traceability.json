@@ -354,6 +354,18 @@
       "automated": [
         "IT-035"
       ]
+    },
+    "FR-018": {
+      "classification": "Functionality",
+      "status": "Approved (request for API person relation creation)",
+      "method": "SQLite integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": [
+        "api-create-person-relation"
+      ],
+      "automated": [
+        "IT-036"
+      ]
     }
   },
   "useCases": {
@@ -412,6 +424,10 @@
     ],
     "UC-014": [
       "FR-017",
+      "FR-010"
+    ],
+    "UC-015": [
+      "FR-018",
       "FR-010"
     ]
   },
@@ -690,6 +706,11 @@
       "title": "HTTP API Encyclopedia clear",
       "path": "behavioral/http-api.md",
       "anchor": "clear-encyclopedia"
+    },
+    "api-create-person-relation": {
+      "title": "HTTP API person relation creation",
+      "path": "behavioral/http-api.md",
+      "anchor": "create-a-person-relation"
     }
   },
   "automated": {
@@ -897,6 +918,11 @@
       "title": "Clear only Encyclopedia and roll back on failure",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ClearEncyclopediaTests.cs",
       "symbol": "ClearsOnlyEncyclopediaAndRollsBackOnFailure"
+    },
+    "IT-036": {
+      "title": "Create a person relation and reject invalid assertions",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/CreatePersonRelationTests.cs",
+      "symbol": "CreatesFirstAssertionAndRejectsInvalidRelationships"
     }
   }
 }

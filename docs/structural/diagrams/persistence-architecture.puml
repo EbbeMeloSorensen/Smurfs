@@ -34,6 +34,7 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class SmurfRepository
   class PersonRepository
   class PersonVersionConfiguration
+  class PersonRelationVersionConfiguration
   class PersonImportReferenceConfiguration
   class PersonImportReference
   class UnitOfWork <<sealed>>
@@ -44,6 +45,8 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
     +Pets : DbSet<Pet> {get; set;}
     +People : DbSet<Person> {get; set;}
     +PersonVersions : DbSet<PersonVersion> {get; set;}
+    +PersonRelations : DbSet<PersonRelation> {get; set;}
+    +PersonRelationVersions : DbSet<PersonRelationVersion> {get; set;}
     {static} +Configure(modelBuilder) : void
     #OnModelCreating(modelBuilder) : void
   }
@@ -68,6 +71,8 @@ component "Smurfs.Domain" as Domain {
   class Pet
   class Person
   class PersonVersion
+  class PersonRelation
+  class PersonRelationVersion
 }
 
 ' Invisible layout constraints only; these are not assembly references.
@@ -100,6 +105,12 @@ PersonRepository --> DataContext : stages in
 PersonVersionConfiguration ..> PersonVersion : configures
 PersonVersionConfiguration ..> Person : configures principal
 DataContext ..> PersonVersionConfiguration : applies
+DataContext ..> PersonRelationVersionConfiguration : applies
+DataContext .up.> PersonRelation : entity set
+DataContext .up.> PersonRelationVersion : entity set
+IPersonRepository ..> PersonRelationVersion : stages initial assertion
+PersonRepository ..> PersonRelationVersion : stages initial assertion
+PersonRelationVersionConfiguration ..> PersonRelationVersion : configures
 DataContext ..> PersonImportReferenceConfiguration : applies
 PersonRepository ..> PersonImportReference : reads and stages
 PersonImportReferenceConfiguration ..> PersonImportReference : configures
