@@ -17,7 +17,8 @@ public interface IPersonReadService
     /// <summary>
     /// Finds the selected profile for a person, or returns null if it is unavailable.
     /// </summary>
-    Task<PersonDto?> FindAsync(Guid id, CancellationToken cancellationToken);
+    Task<PersonDto?> FindAsync(Guid id, CancellationToken cancellationToken,
+        DateOnly? validOn = null, DateTimeOffset? knownAt = null);
 
     /// <summary>
     /// Reads relations for either participant, or returns null if the person is absent at the knowledge instant.

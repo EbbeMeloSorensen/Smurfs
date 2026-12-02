@@ -111,11 +111,18 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     }
 
     /// <inheritdoc />
-    public Task<PersonDto?> FindAsync(Guid id, CancellationToken cancellationToken)
+    public Task<PersonDto?> FindAsync(Guid id, CancellationToken cancellationToken,
+        DateOnly? validOn = null, DateTimeOffset? knownAt = null)
     {
-        return SelectedVersions().Where(version => version.PersonId == id)
+        var now = DateTimeOffset.UtcNow;
+        var date = validOn ?? DateOnly.FromDateTime(now.UtcDateTime);
+        return VersionsKnownAt((knownAt ?? now).ToUniversalTime())
+            .Where(version => version.PersonId == id && version.ValidFrom <= date &&
+                (version.ValidTo == DateOnly.MaxValue || date < version.ValidTo))
+            .OrderByDescending(version => version.ValidFrom)
+            .ThenByDescending(version => version.ArchiveId)
             .Select(ToPerson)
-            .SingleOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -146,13 +153,6 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             .Select(version => new PersonRelationDto(version.RelationId, version.ArchiveId, version.SubjectPersonId,
                 version.ObjectPersonId, version.Description, version.ValidFrom, version.ValidTo))
             .ToListAsync(cancellationToken);
-    }
-
-    private IQueryable<PersonVersion> SelectedVersions()
-    {
-        var current = context.PersonVersions.AsNoTracking()
-            .Where(version => version.SupersededAt == DateTimeOffset.MaxValue);
-        return SelectOneVersionPerPerson(current.Where(version => version.Person.DeletedAt == null), current);
     }
 
     private IQueryable<PersonVersion> VersionsKnownAt(DateTimeOffset knownAt)

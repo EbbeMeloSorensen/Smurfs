@@ -11,7 +11,7 @@ public static class PersonDetails
     /// <summary>
     /// Identifies the person to retrieve.
     /// </summary>
-    public sealed record Query(Guid Id) : IRequest<Result<PersonDto>>;
+    public sealed record Query(Guid Id, DateOnly? ValidOn = null, DateTimeOffset? KnownAt = null) : IRequest<Result<PersonDto>>;
 
     /// <summary>
     /// Retrieves the selected profile or reports that it is unavailable.
@@ -21,7 +21,7 @@ public static class PersonDetails
         /// <inheritdoc />
         public async Task<Result<PersonDto>> Handle(Query request, CancellationToken cancellationToken)
         {
-            var person = await people.FindAsync(request.Id, cancellationToken);
+            var person = await people.FindAsync(request.Id, cancellationToken, request.ValidOn, request.KnownAt);
             return person is null
                 ? Result<PersonDto>.Failure("Person not found.")
                 : Result<PersonDto>.Success(person);

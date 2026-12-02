@@ -62,4 +62,31 @@ public class PersonVersion
     public DateOnly? LatestPossibleBirthDate { get; init; }
 
     public DateOnly? EarliestPossibleDeathDate { get; init; }
+
+    /// <summary>
+    /// Copies these profile values to a freshly recorded interval for the same person.
+    /// </summary>
+    public PersonVersion CopyForInterval(DateTimeOffset recordedAt, DateOnly validFrom, DateOnly validTo)
+    {
+        return new PersonVersion(Person)
+        {
+            RecordedAt = recordedAt,
+            ValidFrom = validFrom,
+            ValidTo = validTo,
+            FirstName = FirstName,
+            Surname = Surname,
+            Nickname = Nickname,
+            Category = Category,
+            Description = Description,
+            Gender = Gender,
+            StreetAddress = StreetAddress,
+            PostalCode = PostalCode,
+            City = City,
+            Country = Country,
+            PhoneNumber = PhoneNumber,
+            EmailAddress = EmailAddress,
+            LatestPossibleBirthDate = LatestPossibleBirthDate,
+            EarliestPossibleDeathDate = EarliestPossibleDeathDate
+        };
+    }
 }

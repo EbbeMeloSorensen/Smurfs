@@ -85,7 +85,7 @@ public sealed class PersonReadServiceTests
         Assert.Empty(beyondEnd);
         Assert.Equal(2, beyondEnd.TotalCount);
 
-        var detail = await service.FindAsync(ada.Id, ct);
+        var detail = await service.FindAsync(ada.Id, ct, validOn, now);
         Assert.NotNull(detail);
         Assert.Equal(winner.ArchiveId, detail.ArchiveId);
         Assert.Equal(winner.ValidTo, detail.ValidTo);

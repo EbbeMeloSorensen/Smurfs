@@ -12,6 +12,41 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         await context.PersonVersions.AddAsync(initialVersion, cancellationToken);
     }
 
+    public Task<bool> IsActiveAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return context.People.AnyAsync(person => person.Id == id && person.DeletedAt == null, cancellationToken);
+    }
+
+    public Task<PersonVersion?> FindLatestVersionAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return context.PersonVersions.Include(version => version.Person)
+            .Where(version => version.PersonId == id && version.Person.DeletedAt == null &&
+                version.SupersededAt == DateTimeOffset.MaxValue)
+            .OrderByDescending(version => version.ValidFrom)
+            .ThenByDescending(version => version.ArchiveId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<bool> ReplaceVersionAsync(Guid expectedArchiveId, PersonVersion replacement, PersonVersion prefix,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var changed = await context.PersonVersions.Where(version => version.ArchiveId == expectedArchiveId &&
+                version.PersonId == replacement.PersonId && version.Person.DeletedAt == null &&
+                version.SupersededAt == DateTimeOffset.MaxValue)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(version => version.SupersededAt, replacement.RecordedAt),
+                cancellationToken);
+        if (changed == 0)
+        {
+            return false;
+        }
+
+        context.PersonVersions.AddRange(prefix, replacement);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<bool> AreActiveAsync(Guid subjectPersonId, Guid objectPersonId, CancellationToken cancellationToken)
     {
         return await context.People.CountAsync(person => person.DeletedAt == null &&

@@ -65,7 +65,7 @@ Authenticated callers can use `GET /api/people` to [list people](../requirements
 
 The list returns a JSON array and the same `Pagination` header as the Smurf list. Send `pageNumber` and `pageSize` for a one-based page. `name` matches a case-insensitive literal substring of the full name or nickname. `fullName` takes precedence and uses only the first name followed by a space and the surname. `sorting=name` (default) orders by surname and first name. `sorting=created` orders newest first. Both use the person ID to resolve ties. Invalid paging or sorting returns `400`. A page past the last result is empty.
 
-The list is temporal, as described below. Detail lookup selects the unsuperseded version with the greatest `validFrom` for the requested person, with descending archive ID breaking ties. A deleted person, missing profile, or unknown person ID returns `404` for a detail request.
+The list is temporal, as described below. Detail lookup accepts optional `validOn` and `knownAt` with the same defaults as the list. It selects the version covering both times, using the latest validity start and then descending archive ID for overlaps. A deleted person, missing profile, or unknown person ID returns `404` at the requested times.
 
 ![Encyclopedia read sequence](../_generated/diagrams/behavioral/diagrams/api-read-people.svg)
 
@@ -102,6 +102,18 @@ The API uses a single conditional database update to set the person's UTC `Delet
 ![Encyclopedia person deletion sequence](../_generated/diagrams/behavioral/diagrams/api-delete-person.svg)
 
 [PlantUML source](diagrams/api-delete-person.puml)
+
+## Schedule a prospective person update
+
+For [UC-017](../requirements/use-cases.md#uc-017-schedule-a-prospective-person-update), fetch the latest non-superseded version with `GET /api/people/{id}?validOn=YYYY-MM-DD`, using a date inside that version, and read its `archiveId`. Send an authenticated `POST /api/people/{id}/versions` with `expectedArchiveId`, `validFrom`, and the complete replacement profile. It accepts the same profile fields as person creation. Omitted or null profile fields are cleared. The server derives the end date from the version being replaced.
+
+The effective date can be in the past. It must be strictly after the greatest `ValidFrom` among non-superseded versions, including any future-scheduled version, and before that version's `ValidTo`. In one transaction, the API closes the latest version's recording interval and inserts the replacement and a copy of the previous profile up to the effective date. The response is `201 Created` with the person `id` and replacement `archiveId`.
+
+Invalid input or a validity gap returns `400`. A missing or deleted person returns `404`. A stale archive ID returns `409`. Historical reads with a `knownAt` before the write still see the original interval.
+
+![Prospective person update sequence](../_generated/diagrams/behavioral/diagrams/api-prospective-person-update.svg)
+
+[PlantUML source](diagrams/api-prospective-person-update.puml)
 
 ## Create a person relation
 

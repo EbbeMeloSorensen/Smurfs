@@ -141,3 +141,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Supply the person ID and optionally either time parameter. The API selects relations involving that person and returns their assertions.
 - **Exceptions** — An unknown or hidden identity returns not found. A visible person with no matching relations returns an empty list.
 - **Requirements** — See the [UC-016 mapping](../_generated/traceability.md#uc-016).
+
+## UC-017 Schedule a prospective person update
+
+- **Actor and goal** — An authenticated API caller records profile values that take effect strictly inside the latest non-superseded version's validity interval.
+- **Scenario** — Submit the effective date, the expected version archive ID, and the complete replacement profile. The API records the change while preserving prior knowledge and earlier validity intervals.
+- **Exceptions** — An invalid effective date, gap, missing identity, or stale archive ID leaves the stored versions unchanged.
+- **Requirements** — See the [UC-017 mapping](../_generated/traceability.md#uc-017).

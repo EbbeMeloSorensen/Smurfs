@@ -31,9 +31,11 @@ public sealed class PeopleController : BaseApiController
     [ProducesResponseType<PersonDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PersonDto>> GetPerson(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<PersonDto>> GetPerson(
+        Guid id, [FromQuery] DateOnly? validOn, [FromQuery] DateTimeOffset? knownAt,
+        CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(new PersonDetails.Query(id), cancellationToken);
+        var result = await Mediator.Send(new PersonDetails.Query(id, validOn, knownAt), cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : NotFound();
     }
 
@@ -81,6 +83,32 @@ public sealed class PeopleController : BaseApiController
         return result.IsSuccess
             ? CreatedAtAction(nameof(GetPerson), new { id = result.Value }, new CreatedPerson(result.Value))
             : BadRequest(result.Error);
+    }
+
+    /// <summary>
+    /// Schedules a replacement profile for an existing person.
+    /// </summary>
+    [HttpPost("{id:guid}/versions")]
+    [ProducesResponseType<ProspectivePersonUpdate.CreatedVersion>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ProspectivePersonUpdate.CreatedVersion>> CreateVersion(Guid id,
+        [FromBody] ProspectivePersonUpdate.ProfileRequest profile, CancellationToken cancellationToken)
+    {
+        var outcome = await Mediator.Send(new ProspectivePersonUpdate.Command(id, profile), cancellationToken);
+        if (outcome.Version is { } version)
+        {
+            return StatusCode(StatusCodes.Status201Created, version);
+        }
+
+        if (outcome.MissingPerson)
+        {
+            return NotFound();
+        }
+
+        return outcome.Conflict ? Conflict(outcome.Error) : BadRequest(outcome.Error);
     }
 
     /// <summary>

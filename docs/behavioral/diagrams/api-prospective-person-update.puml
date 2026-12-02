@@ -1,0 +1,20 @@
+@startuml
+title HTTP API - Schedule a prospective person update
+actor Caller
+participant PeopleController as API
+participant "ProspectivePersonUpdate.Handler" as Handler
+participant PersonRepository as Repo
+Caller -> API : POST /api/people/{id}/versions
+API -> Handler : Dispatch date, archive ID and replacement profile
+Handler -> Repo : Find latest non-superseded version
+alt expected latest version strictly contains the date
+  Handler -> Handler : Build replacement and preserved prefix
+  Handler -> Repo : Conditionally supersede and commit new versions
+  Repo --> Handler : Commit outcome
+  Handler --> API : Saved version or conflict
+  API --> Caller : 201 or 409
+else invalid date, missing person, or stale version
+  Handler --> API : Rejection
+  API --> Caller : 400, 404, or 409
+end
+@enduml

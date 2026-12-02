@@ -13,6 +13,22 @@ public interface IPersonRepository
     Task AddAsync(PersonVersion initialVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Checks whether the person identity exists and is active.
+    /// </summary>
+    Task<bool> IsActiveAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds the non-superseded profile with the latest validity start for an active person.
+    /// </summary>
+    Task<PersonVersion?> FindLatestVersionAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Atomically supersedes the expected assertion and commits its replacement and preserved prefix.
+    /// </summary>
+    Task<bool> ReplaceVersionAsync(Guid expectedArchiveId, PersonVersion replacement, PersonVersion prefix,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Checks whether the two participant identities both exist and are active.
     /// </summary>
     Task<bool> AreActiveAsync(Guid subjectPersonId, Guid objectPersonId, CancellationToken cancellationToken);

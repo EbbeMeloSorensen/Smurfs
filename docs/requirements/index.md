@@ -84,6 +84,10 @@ An authenticated API caller can record a directional relation between two active
 
 An authenticated API caller can retrieve relations for a person as either participant at independent valid and knowledge times. The result preserves direction and known validity boundaries and includes each matching relation once.
 
+### FR-020 Schedule a prospective person update
+
+An authenticated API caller can schedule a replacement profile strictly inside the person's latest non-superseded validity interval, including on an effective date in the past. Historical knowledge snapshots and unaffected validity intervals are preserved. A stale archive ID cannot overwrite a more recent assertion.
+
 ## Non-functional requirements
 
 ### Reliability
