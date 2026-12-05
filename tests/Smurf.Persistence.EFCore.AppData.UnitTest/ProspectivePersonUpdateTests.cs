@@ -114,5 +114,24 @@ public sealed class ProspectivePersonUpdateTests
         Assert.NotNull(atStart.Error);
         Assert.Equal(4, await context.PersonVersions.CountAsync(ct));
         Assert.Equal("New", (await reads.FindAsync(person.Id, ct, effective))?.City);
+
+        var timeline = await reads.FindVersionsAsync(person.Id, ct);
+        Assert.NotNull(timeline);
+        Assert.Equal(new[] { original.ArchiveId, prefix!.ArchiveId, outcome.Version.ArchiveId },
+            timeline.Select(version => version.ArchiveId));
+        Assert.Equal(new[] { original.ValidFrom, latestStart, effective },
+            timeline.Select(version => version.ValidFrom!.Value));
+        Assert.Equal(before, timeline[0].RecordedAt);
+        Assert.Equal(replacement?.RecordedAt, timeline[2].RecordedAt);
+        Assert.Equal("Latest nickname", timeline[1].Nickname);
+        Assert.Null(await reads.FindVersionsAsync(Guid.NewGuid(), ct));
+        await context.People.Where(row => row.Id == person.Id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.DeletedAt, DateTimeOffset.UtcNow), ct);
+        Assert.Null(await reads.FindVersionsAsync(person.Id, ct));
+
+        var empty = new Person { CreatedAt = before };
+        context.People.Add(empty);
+        await context.SaveChangesAsync(ct);
+        Assert.Empty((await reads.FindVersionsAsync(empty.Id, ct))!);
     }
 }

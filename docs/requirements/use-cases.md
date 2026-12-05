@@ -155,3 +155,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit a complete profile with inclusive start and exclusive end dates. The API replaces covered versions, preserves uncovered profile intervals, and applies corrected lifespan bounds across the timeline.
 - **Exceptions** — A detached interval, invalid lifespan bound, missing identity, or concurrent timeline change prevents the correction.
 - **Requirements** — See the [UC-018 mapping](../_generated/traceability.md#uc-018).
+
+## UC-019 List current person versions
+
+- **Actor and goal** — An authenticated API caller reviews the current recorded timeline for one person.
+- **Scenario** — Supply the person ID and receive every non-superseded profile ordered by validity start.
+- **Exceptions** — A missing or deleted person returns a not-found response.
+- **Requirements** — See the [UC-019 mapping](../_generated/traceability.md#uc-019).

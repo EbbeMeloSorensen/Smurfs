@@ -1,0 +1,17 @@
+@startuml
+title HTTP API - List current person versions
+actor Caller
+participant PeopleController as API
+participant "ListPersonVersions.Handler" as Handler
+participant PersonReadService as Read
+Caller -> API : GET /api/people/{id}/versions
+API -> Handler : Dispatch person ID
+Handler -> Read : Read ordered non-superseded versions
+Read --> Handler : Timeline or missing person
+Handler --> API : Query outcome
+alt active person
+  API --> Caller : 200 and version array
+else missing or deleted person
+  API --> Caller : 404
+end
+@enduml

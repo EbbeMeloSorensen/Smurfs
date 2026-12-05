@@ -126,6 +126,27 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<PersonDto>?> FindVersionsAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var versions = await context.PersonVersions.AsNoTracking()
+            .Where(version => version.PersonId == id && version.Person.DeletedAt == null &&
+                version.SupersededAt == DateTimeOffset.MaxValue)
+            .OrderBy(version => version.ValidFrom)
+            .ThenByDescending(version => version.ArchiveId)
+            .Select(ToPerson)
+            .ToListAsync(cancellationToken);
+
+        if (versions.Count > 0)
+        {
+            return versions;
+        }
+
+        return await context.People.AnyAsync(person => person.Id == id && person.DeletedAt == null, cancellationToken)
+            ? versions
+            : null;
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<PersonRelationDto>?> FindRelationsAsync(
         Guid id, DateOnly validOn, DateTimeOffset knownAt, CancellationToken cancellationToken)
     {

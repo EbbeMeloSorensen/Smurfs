@@ -92,6 +92,10 @@ An authenticated API caller can schedule a replacement profile strictly inside t
 
 An authenticated API caller can replace a person's profile over a validity interval without introducing a gap. Lifespan bounds apply to every current version, and earlier recording snapshots remain queryable.
 
+### FR-022 List current person versions
+
+An authenticated API caller can retrieve the non-superseded timeline for an active person in ascending validity-start order, including each version's profile, archive ID and recording timestamp.
+
 ## Non-functional requirements
 
 ### Reliability

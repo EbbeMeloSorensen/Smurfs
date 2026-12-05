@@ -398,6 +398,14 @@
       "implementation": "Implemented in the authenticated HTTP API",
       "design": ["api-retroactive-person-update"],
       "automated": ["IT-039"]
+    },
+    "FR-022": {
+      "classification": "Functionality",
+      "status": "Approved (request to list current person versions)",
+      "method": "SQLite integration verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-list-person-versions"],
+      "automated": ["IT-038"]
     }
   },
   "useCases": {
@@ -470,7 +478,8 @@
       "FR-020",
       "FR-010"
     ],
-    "UC-018": ["FR-021"]
+    "UC-018": ["FR-021"],
+    "UC-019": ["FR-022"]
   },
   "acceptance": {
     "AT-001": {
@@ -767,6 +776,11 @@
       "title": "HTTP API retroactive person update",
       "path": "behavioral/http-api.md",
       "anchor": "correct-a-person-profile-retroactively"
+    },
+    "api-list-person-versions": {
+      "title": "HTTP API current person versions",
+      "path": "behavioral/http-api.md",
+      "anchor": "list-a-persons-current-versions"
     }
   },
   "automated": {
@@ -986,7 +1000,7 @@
       "symbol": "ReadsRelationsForEitherParticipantAtBothTimes"
     },
     "IT-038": {
-      "title": "Preserve history while scheduling a profile update",
+      "title": "Preserve history while scheduling an update and list the current timeline",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ProspectivePersonUpdateTests.cs",
       "symbol": "SplitsOnlyTheLatestVersionAndPreservesHistory"
     },

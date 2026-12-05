@@ -103,9 +103,19 @@ The API uses a single conditional database update to set the person's UTC `Delet
 
 [PlantUML source](diagrams/api-delete-person.puml)
 
+## List a person's current versions
+
+For [UC-019](../requirements/use-cases.md#uc-019-list-current-person-versions), send an authenticated `GET /api/people/{id}/versions`. The response is a JSON array with every non-superseded version, ordered by `validFrom` ascending and then by descending `archiveId` for ties. It includes past, currently applicable, and future-scheduled versions. Each item uses the person detail fields, including `archiveId`, `recordedAt`, `validFrom`, and `validTo`.
+
+An active person with no versions returns an empty array. A missing or deleted person returns `404`.
+
+![Current person versions sequence](../_generated/diagrams/behavioral/diagrams/api-list-person-versions.svg)
+
+[PlantUML source](diagrams/api-list-person-versions.puml)
+
 ## Schedule a prospective person update
 
-For [UC-017](../requirements/use-cases.md#uc-017-schedule-a-prospective-person-update), fetch the latest non-superseded version with `GET /api/people/{id}?validOn=YYYY-MM-DD`, using a date inside that version, and read its `archiveId`. Send an authenticated `POST /api/people/{id}/versions` with `expectedArchiveId`, `validFrom`, and the complete replacement profile. It accepts the same profile fields as person creation. Omitted or null profile fields are cleared, with the exception of the two lifespan bounds, which are inherited. To change either lifespan bound, use a retroactive update. The server derives the end date from the version being replaced.
+For [UC-017](../requirements/use-cases.md#uc-017-schedule-a-prospective-person-update), fetch the current timeline with `GET /api/people/{id}/versions` and read the `archiveId` of the version with the greatest `validFrom`. Send an authenticated `POST /api/people/{id}/versions` with `expectedArchiveId`, `validFrom`, and the complete replacement profile. It accepts the same profile fields as person creation. Omitted or null profile fields are cleared, with the exception of the two lifespan bounds, which are inherited. To change either lifespan bound, use a retroactive update. The server derives the end date from the version being replaced.
 
 The effective date can be in the past. It must be strictly after the greatest `ValidFrom` among non-superseded versions, including any future-scheduled version, and before that version's `ValidTo`. In one transaction, the API closes the latest version's recording interval and inserts the replacement and a copy of the previous profile up to the effective date. The response is `201 Created` with the person `id` and replacement `archiveId`.
 

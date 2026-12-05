@@ -20,6 +20,7 @@ rectangle "Smurfs" {
   usecase "UC-016\nRead a person's relations" as ReadPersonRelations
   usecase "UC-017\nSchedule a prospective person update" as SchedulePersonUpdate
   usecase "UC-018\nCorrect a person profile retroactively" as CorrectPersonProfile
+  usecase "UC-019\nList current person versions" as ListPersonVersions
 }
 Operator -- Initialize
 Operator -- Create
@@ -39,4 +40,5 @@ Operator -- CreatePersonRelation
 Operator -- ReadPersonRelations
 Operator -- SchedulePersonUpdate
 Operator -- CorrectPersonProfile
+Operator -- ListPersonVersions
 @enduml

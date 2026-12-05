@@ -86,6 +86,20 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
+    /// Returns every non-superseded profile version for an active person.
+    /// </summary>
+    [HttpGet("{id:guid}/versions")]
+    [ProducesResponseType<IReadOnlyList<PersonDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<PersonDto>>> GetVersions(Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new ListPersonVersions.Query(id), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : NotFound();
+    }
+
+    /// <summary>
     /// Schedules a replacement profile for an existing person.
     /// </summary>
     [HttpPost("{id:guid}/versions")]
