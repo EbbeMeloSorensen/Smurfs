@@ -19,11 +19,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
 
     public Task<PersonVersion?> FindLatestVersionAsync(Guid id, CancellationToken cancellationToken)
     {
-        return context.PersonVersions.Include(version => version.Person)
-            .Where(version => version.PersonId == id && version.Person.DeletedAt == null &&
-                version.SupersededAt == DateTimeOffset.MaxValue)
-            .OrderByDescending(version => version.ValidFrom)
-            .ThenByDescending(version => version.ArchiveId)
+        return LatestFirst(id).Include(version => version.Person)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -31,9 +27,19 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        var changed = await context.PersonVersions.Where(version => version.ArchiveId == expectedArchiveId &&
-                version.PersonId == replacement.PersonId && version.Person.DeletedAt == null &&
-                version.SupersededAt == DateTimeOffset.MaxValue)
+        if (!await LockActivePersonAsync(replacement.PersonId, cancellationToken))
+        {
+            return false;
+        }
+
+        var latestArchiveId = await LatestFirst(replacement.PersonId).Select(version => version.ArchiveId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (latestArchiveId != expectedArchiveId)
+        {
+            return false;
+        }
+
+        var changed = await CurrentVersions(replacement.PersonId).Where(version => version.ArchiveId == expectedArchiveId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(version => version.SupersededAt, replacement.RecordedAt),
                 cancellationToken);
         if (changed == 0)
@@ -42,6 +48,42 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         }
 
         context.PersonVersions.AddRange(prefix, replacement);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<PersonVersion>> ListCurrentVersionsAsync(Guid id,
+        CancellationToken cancellationToken)
+    {
+        return await CurrentVersions(id).Include(version => version.Person).ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> CorrectTimelineAsync(Guid id, IReadOnlyCollection<Guid> expectedArchiveIds,
+        IReadOnlyCollection<Guid> supersededArchiveIds, IReadOnlyCollection<PersonVersion> additions,
+        DateTimeOffset recordedAt, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await LockActivePersonAsync(id, cancellationToken))
+        {
+            return false;
+        }
+
+        var current = CurrentVersions(id);
+        var actualArchiveIds = await current.Select(version => version.ArchiveId).ToListAsync(cancellationToken);
+        if (!expectedArchiveIds.ToHashSet().SetEquals(actualArchiveIds))
+        {
+            return false;
+        }
+
+        if (supersededArchiveIds.Count > 0)
+        {
+            await current.Where(version => supersededArchiveIds.Contains(version.ArchiveId))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(version => version.SupersededAt, recordedAt),
+                    cancellationToken);
+        }
+
+        context.PersonVersions.AddRange(additions);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
@@ -104,5 +146,25 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
     {
         await AddAsync(initialVersion, cancellationToken);
         context.Add(new PersonImportReference(source, sourceId, initialVersion.PersonId, fingerprint));
+    }
+
+    private IQueryable<PersonVersion> CurrentVersions(Guid id)
+    {
+        return context.PersonVersions.Where(version => version.PersonId == id && version.Person.DeletedAt == null &&
+            version.SupersededAt == DateTimeOffset.MaxValue);
+    }
+
+    private IOrderedQueryable<PersonVersion> LatestFirst(Guid id)
+    {
+        return CurrentVersions(id).OrderByDescending(version => version.ValidFrom)
+            .ThenByDescending(version => version.ArchiveId);
+    }
+
+    private async Task<bool> LockActivePersonAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Acquire the identity's write lock before checking or changing its timeline.
+        return await context.People.Where(person => person.Id == id && person.DeletedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(person => person.DeletedAt, person => person.DeletedAt),
+                cancellationToken) == 1;
     }
 }

@@ -1,0 +1,22 @@
+@startuml
+title HTTP API - Correct a person profile retroactively
+actor Caller
+participant PeopleController as API
+participant "RetroactivePersonUpdate.Handler" as Handler
+participant PersonRepository as Repo
+Caller -> API : POST /api/people/{id}/versions/retroactive
+API -> Handler : Dispatch validity interval and corrected profile
+Handler -> Repo : Read current timeline
+Repo --> Handler : Current versions
+Handler -> Handler : Validate coverage and lifespan bounds
+alt correction is valid
+  Handler -> Handler : Plan supersessions and surviving intervals
+  Handler -> Repo : Commit correction if timeline still matches
+  Repo --> Handler : Commit outcome
+  Handler --> API : Created archive ID or conflict
+  API --> Caller : 201 or 409
+else invalid correction or missing person
+  Handler --> API : Rejection
+  API --> Caller : 400 or 404
+end
+@enduml

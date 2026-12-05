@@ -85,8 +85,15 @@ public static class ProspectivePersonUpdate
                 return new Outcome(Error: "ValidFrom must be before the latest version's ValidTo.");
             }
 
+            if ((profile.LatestPossibleBirthDate is { } birth && birth != current.LatestPossibleBirthDate) ||
+                (profile.EarliestPossibleDeathDate is { } death && death != current.EarliestPossibleDeathDate))
+            {
+                return new Outcome(Error: "Use a retroactive update to change the person's lifespan bounds.");
+            }
+
             var now = DateTimeOffset.UtcNow;
-            var replacement = profile.ToVersion(current.Person, now, profile.ValidFrom, current.ValidTo);
+            var replacement = profile.ToVersion(current.Person, now, profile.ValidFrom, current.ValidTo,
+                current.LatestPossibleBirthDate, current.EarliestPossibleDeathDate);
             var prefix = current.CopyForInterval(now, current.ValidFrom, profile.ValidFrom);
             if (!await unit.People.ReplaceVersionAsync(current.ArchiveId, replacement, prefix, cancellationToken))
             {

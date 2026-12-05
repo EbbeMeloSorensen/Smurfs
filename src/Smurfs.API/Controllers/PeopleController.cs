@@ -112,6 +112,32 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
+    /// Corrects a profile interval and lifespan bounds for an existing person.
+    /// </summary>
+    [HttpPost("{id:guid}/versions/retroactive")]
+    [ProducesResponseType<ProspectivePersonUpdate.CreatedVersion>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ProspectivePersonUpdate.CreatedVersion>> CorrectVersion(Guid id,
+        [FromBody] RetroactivePersonUpdate.CorrectionRequest profile, CancellationToken cancellationToken)
+    {
+        var outcome = await Mediator.Send(new RetroactivePersonUpdate.Command(id, profile), cancellationToken);
+        if (outcome.ArchiveId is { } archiveId)
+        {
+            return StatusCode(StatusCodes.Status201Created, new ProspectivePersonUpdate.CreatedVersion(id, archiveId));
+        }
+
+        if (outcome.MissingPerson)
+        {
+            return NotFound();
+        }
+
+        return outcome.Conflict ? Conflict(outcome.Error) : BadRequest(outcome.Error);
+    }
+
+    /// <summary>
     /// Creates a relationship and its first assertion between two active people.
     /// </summary>
     [HttpPost("relations")]

@@ -29,6 +29,18 @@ public interface IPersonRepository
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Lists the non-superseded profiles for an active person.
+    /// </summary>
+    Task<IReadOnlyList<PersonVersion>> ListCurrentVersionsAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Commits a correction only if the active timeline still matches the expected archive IDs.
+    /// </summary>
+    Task<bool> CorrectTimelineAsync(Guid id, IReadOnlyCollection<Guid> expectedArchiveIds,
+        IReadOnlyCollection<Guid> supersededArchiveIds, IReadOnlyCollection<PersonVersion> additions,
+        DateTimeOffset recordedAt, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Checks whether the two participant identities both exist and are active.
     /// </summary>
     Task<bool> AreActiveAsync(Guid subjectPersonId, Guid objectPersonId, CancellationToken cancellationToken);

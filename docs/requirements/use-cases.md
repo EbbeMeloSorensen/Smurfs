@@ -148,3 +148,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit the effective date, the expected version archive ID, and the complete replacement profile. The API records the change while preserving prior knowledge and earlier validity intervals.
 - **Exceptions** — An invalid effective date, gap, missing identity, or stale archive ID leaves the stored versions unchanged.
 - **Requirements** — See the [UC-017 mapping](../_generated/traceability.md#uc-017).
+
+## UC-018 Correct a person profile retroactively
+
+- **Actor and goal** — An authenticated API caller corrects an existing person's profile history.
+- **Scenario** — Submit a complete profile with inclusive start and exclusive end dates. The API replaces covered versions, preserves uncovered profile intervals, and applies corrected lifespan bounds across the timeline.
+- **Exceptions** — A detached interval, invalid lifespan bound, missing identity, or concurrent timeline change prevents the correction.
+- **Requirements** — See the [UC-018 mapping](../_generated/traceability.md#uc-018).

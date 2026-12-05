@@ -105,7 +105,7 @@ The API uses a single conditional database update to set the person's UTC `Delet
 
 ## Schedule a prospective person update
 
-For [UC-017](../requirements/use-cases.md#uc-017-schedule-a-prospective-person-update), fetch the latest non-superseded version with `GET /api/people/{id}?validOn=YYYY-MM-DD`, using a date inside that version, and read its `archiveId`. Send an authenticated `POST /api/people/{id}/versions` with `expectedArchiveId`, `validFrom`, and the complete replacement profile. It accepts the same profile fields as person creation. Omitted or null profile fields are cleared. The server derives the end date from the version being replaced.
+For [UC-017](../requirements/use-cases.md#uc-017-schedule-a-prospective-person-update), fetch the latest non-superseded version with `GET /api/people/{id}?validOn=YYYY-MM-DD`, using a date inside that version, and read its `archiveId`. Send an authenticated `POST /api/people/{id}/versions` with `expectedArchiveId`, `validFrom`, and the complete replacement profile. It accepts the same profile fields as person creation. Omitted or null profile fields are cleared, with the exception of the two lifespan bounds, which are inherited. To change either lifespan bound, use a retroactive update. The server derives the end date from the version being replaced.
 
 The effective date can be in the past. It must be strictly after the greatest `ValidFrom` among non-superseded versions, including any future-scheduled version, and before that version's `ValidTo`. In one transaction, the API closes the latest version's recording interval and inserts the replacement and a copy of the previous profile up to the effective date. The response is `201 Created` with the person `id` and replacement `archiveId`.
 
@@ -114,6 +114,20 @@ Invalid input or a validity gap returns `400`. A missing or deleted person retur
 ![Prospective person update sequence](../_generated/diagrams/behavioral/diagrams/api-prospective-person-update.svg)
 
 [PlantUML source](diagrams/api-prospective-person-update.puml)
+
+## Correct a person profile retroactively
+
+For [UC-018](../requirements/use-cases.md#uc-018-correct-a-person-profile-retroactively), send an authenticated `POST /api/people/{id}/versions/retroactive` with `validFrom`, `validTo`, and the complete replacement profile. The start is inclusive and the end is exclusive. Use `9999-12-31` for an open end. A successful response is `201 Created` with the person `id` and correction `archiveId`.
+
+The correction supersedes overlapping versions and preserves any portions outside its interval. The interval must overlap or touch the existing timeline. It can fill a gap or extend the recorded lifespan without introducing a detached interval.
+
+The supplied `latestPossibleBirthDate` and `earliestPossibleDeathDate` apply across the person's timeline. An omitted or null bound is recorded as unknown. If a bound changes, the API re-records the other current versions with that bound while preserving their profile values and valid dates. A known birth bound must fall within the resulting possible lifespan. The earliest possible death date may equal a finite lifespan end. The bounds can leave the person with no period of definite life.
+
+The entire correction uses a single recording timestamp in one transaction. Earlier `knownAt` queries still see the previous timeline. Invalid intervals or lifespan bounds return `400`. A missing or deleted person returns `404`. A concurrent timeline change can return `409`.
+
+![Retroactive person update sequence](../_generated/diagrams/behavioral/diagrams/api-retroactive-person-update.svg)
+
+[PlantUML source](diagrams/api-retroactive-person-update.puml)
 
 ## Create a person relation
 

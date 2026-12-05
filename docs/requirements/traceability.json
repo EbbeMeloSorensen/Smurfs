@@ -390,6 +390,14 @@
       "automated": [
         "IT-038"
       ]
+    },
+    "FR-021": {
+      "classification": "Functionality",
+      "status": "Approved (request for retroactive person updates)",
+      "method": "SQLite integration verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-retroactive-person-update"],
+      "automated": ["IT-039"]
     }
   },
   "useCases": {
@@ -461,7 +469,8 @@
     "UC-017": [
       "FR-020",
       "FR-010"
-    ]
+    ],
+    "UC-018": ["FR-021"]
   },
   "acceptance": {
     "AT-001": {
@@ -753,6 +762,11 @@
       "title": "HTTP API prospective person update",
       "path": "behavioral/http-api.md",
       "anchor": "schedule-a-prospective-person-update"
+    },
+    "api-retroactive-person-update": {
+      "title": "HTTP API retroactive person update",
+      "path": "behavioral/http-api.md",
+      "anchor": "correct-a-person-profile-retroactively"
     }
   },
   "automated": {
@@ -975,6 +989,11 @@
       "title": "Preserve history while scheduling a profile update",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ProspectivePersonUpdateTests.cs",
       "symbol": "SplitsOnlyTheLatestVersionAndPreservesHistory"
+    },
+    "IT-039": {
+      "title": "Correct validity intervals and lifespan bounds while preserving historical knowledge",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/RetroactivePersonUpdateTests.cs",
+      "symbol": "CorrectsIntervalsAndBoundsInOneRecordingSnapshot"
     }
   }
 }

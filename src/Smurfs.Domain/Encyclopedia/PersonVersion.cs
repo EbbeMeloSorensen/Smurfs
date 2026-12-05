@@ -68,6 +68,15 @@ public class PersonVersion
     /// </summary>
     public PersonVersion CopyForInterval(DateTimeOffset recordedAt, DateOnly validFrom, DateOnly validTo)
     {
+        return CopyForInterval(recordedAt, validFrom, validTo, LatestPossibleBirthDate, EarliestPossibleDeathDate);
+    }
+
+    /// <summary>
+    /// Copies these profile values to a fresh interval with the supplied lifespan bounds.
+    /// </summary>
+    public PersonVersion CopyForInterval(DateTimeOffset recordedAt, DateOnly validFrom, DateOnly validTo,
+        DateOnly? latestPossibleBirthDate, DateOnly? earliestPossibleDeathDate)
+    {
         return new PersonVersion(Person)
         {
             RecordedAt = recordedAt,
@@ -85,8 +94,8 @@ public class PersonVersion
             Country = Country,
             PhoneNumber = PhoneNumber,
             EmailAddress = EmailAddress,
-            LatestPossibleBirthDate = LatestPossibleBirthDate,
-            EarliestPossibleDeathDate = EarliestPossibleDeathDate
+            LatestPossibleBirthDate = latestPossibleBirthDate,
+            EarliestPossibleDeathDate = earliestPossibleDeathDate
         };
     }
 }

@@ -99,8 +99,8 @@ IUnitOfWork <|.. UnitOfWork
 IUnitOfWorkFactory <|.. UnitOfWorkFactory
 IUnitOfWork --> IPersonRepository : exposes
 IPersonRepository <|.. PersonRepository
-IPersonRepository ..> PersonVersion : stages initial version
-PersonRepository ..> PersonVersion : stages initial version
+IPersonRepository ..> PersonVersion : manages timeline
+PersonRepository ..> PersonVersion : manages timeline
 PersonRepository --> DataContext : stages in
 PersonVersionConfiguration ..> PersonVersion : configures
 PersonVersionConfiguration ..> Person : configures principal

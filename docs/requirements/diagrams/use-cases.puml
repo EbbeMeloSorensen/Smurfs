@@ -19,6 +19,7 @@ rectangle "Smurfs" {
   usecase "UC-015\nCreate a person relation" as CreatePersonRelation
   usecase "UC-016\nRead a person's relations" as ReadPersonRelations
   usecase "UC-017\nSchedule a prospective person update" as SchedulePersonUpdate
+  usecase "UC-018\nCorrect a person profile retroactively" as CorrectPersonProfile
 }
 Operator -- Initialize
 Operator -- Create
@@ -37,4 +38,5 @@ Operator -- ClearEncyclopedia
 Operator -- CreatePersonRelation
 Operator -- ReadPersonRelations
 Operator -- SchedulePersonUpdate
+Operator -- CorrectPersonProfile
 @enduml

@@ -79,6 +79,12 @@ public abstract class PersonProfile
 
     internal PersonVersion ToVersion(Person person, DateTimeOffset recordedAt, DateOnly validFrom, DateOnly validTo)
     {
+        return ToVersion(person, recordedAt, validFrom, validTo, LatestPossibleBirthDate, EarliestPossibleDeathDate);
+    }
+
+    internal PersonVersion ToVersion(Person person, DateTimeOffset recordedAt, DateOnly validFrom, DateOnly validTo,
+        DateOnly? latestPossibleBirthDate, DateOnly? earliestPossibleDeathDate)
+    {
         return new PersonVersion(person)
         {
             RecordedAt = recordedAt,
@@ -96,8 +102,8 @@ public abstract class PersonProfile
             Country = Country,
             PhoneNumber = PhoneNumber,
             EmailAddress = EmailAddress,
-            LatestPossibleBirthDate = LatestPossibleBirthDate,
-            EarliestPossibleDeathDate = EarliestPossibleDeathDate
+            LatestPossibleBirthDate = latestPossibleBirthDate,
+            EarliestPossibleDeathDate = earliestPossibleDeathDate
         };
     }
 }
