@@ -1,36 +1,29 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Header, Message, Segment, Table } from "semantic-ui-react";
+import { Form, Header, Loader, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
-import LoadingComponent from "../../app/layout/LoadingComponents";
 import { Person, personName } from "../../app/models/person";
 
 export default function PersonDetails() {
     const { id } = useParams<{ id: string }>();
-    const [result, setResult] = useState<{ id: string; person: Person | null }>();
+    const [validOn, setValidOn] = useState(() => new Date().toISOString().slice(0, 10));
+    const [result, setResult] = useState<{ id: string; validOn: string; person: Person | null; failed?: boolean }>();
 
     useEffect(() => {
+        if (!validOn) return;
+
         let active = true;
-        agent.People.details(id).then(person => {
-            if (active) setResult({ id, person });
+        agent.People.details(id, validOn).then(person => {
+            if (active) setResult({ id, validOn, person });
         }).catch(() => {
-            if (active) setResult({ id, person: null });
+            if (active) setResult({ id, validOn, person: null, failed: true });
         });
         return () => { active = false; };
-    }, [id]);
+    }, [id, validOn]);
 
-    if (result?.id !== id) return <LoadingComponent content="Loading person..." />;
-    const person = result.person;
-    if (!person) {
-        return (
-            <Message negative>
-                <p>Unable to load this person.</p>
-                <Link to="/people">Back to People</Link>
-            </Message>
-        );
-    }
-
-    const fields = [
+    const selected = result?.id === id && result.validOn === validOn ? result : undefined;
+    const person = selected?.person;
+    const fields = person ? [
         ["First name", person.firstName],
         ["Surname", person.surname],
         ["Nickname", person.nickname],
@@ -47,28 +40,46 @@ export default function PersonDetails() {
         ["Earliest possible death date", person.earliestPossibleDeathDate],
         ["Valid from", person.validFrom],
         ["Valid to", person.validTo === "9999-12-31" ? "Open-ended" : person.validTo]
-    ];
+    ] : [];
 
     return (
         <>
             <Segment.Group>
                 <Segment>
-                    <Header as="h1">{personName(person)}</Header>
+                    <Header as="h1">{person ? personName(person) : "Person details"}</Header>
                     <Link to="/people">Back to People</Link>
                 </Segment>
+                <Segment>
+                    <Form as="div">
+                        <Form.Field>
+                            <label htmlFor="person-valid-on">Valid on</label>
+                            <input id="person-valid-on" type="date" min="0001-01-01" max="9999-12-31"
+                                value={validOn} onChange={event => {
+                                    setValidOn(event.target.value);
+                                    setResult(undefined);
+                                }} />
+                        </Form.Field>
+                    </Form>
+                </Segment>
             </Segment.Group>
-            <Table definition>
-                <Table.Body>
-                    {fields.map(([label, value]) => (
-                        <Table.Row key={label}>
-                            <Table.Cell as="th" scope="row">{label}</Table.Cell>
-                            <Table.Cell style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                                {value?.trim() ? value : "Unknown"}
-                            </Table.Cell>
-                        </Table.Row>
-                    ))}
-                </Table.Body>
-            </Table>
+            {!validOn && <Message info content="Choose a date to view the person's profile." />}
+            {validOn && !selected && <Loader active inline="centered" role="status" content="Loading person..." />}
+            {selected?.failed && <Message negative content="Unable to load this person." />}
+            {selected && !selected.failed && !person && <Message info content="No profile for this date." />}
+            {person && (
+                <Table definition>
+                    <Table.Body>
+                        {fields.map(([label, value]) => (
+                            <Table.Row key={label}>
+                                <Table.Cell as="th" scope="row">{label}</Table.Cell>
+                                <Table.Cell style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                                    {value?.trim() ? value : "Unknown"}
+                                </Table.Cell>
+                            </Table.Row>
+                        ))}
+                    </Table.Body>
+                </Table>
+            )}
         </>
     );
 }

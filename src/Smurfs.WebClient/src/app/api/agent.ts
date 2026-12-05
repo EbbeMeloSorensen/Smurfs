@@ -94,7 +94,11 @@ const Smurfs = {
 const People = {
     list: (params: URLSearchParams) =>
         axios.get<PaginatedResult<PersonSummary[]>>('/people', { params }).then(responseBody),
-    details: (id: string) => requests.get<Person>('/people/' + id)
+    details: (id: string, validOn: string) =>
+        axios.get<Person>('/people/' + id, {
+            params: { validOn },
+            validateStatus: status => (status >= 200 && status < 300) || status === 404
+        }).then(response => response.status === 404 ? null : response.data)
 };
 
 const Account = {

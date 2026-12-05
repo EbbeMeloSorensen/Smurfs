@@ -334,13 +334,15 @@
     "FR-016": {
       "classification": "Functionality",
       "status": "Approved (request to implement as-of lifespan reads)",
-      "method": "SQLite query integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
+      "method": "SQLite query integration, HTTP verification, and WebClient component testing",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient person details",
       "design": [
-        "api-people-as-of"
+        "api-people-as-of",
+        "webclient-person-details"
       ],
       "automated": [
-        "IT-034"
+        "IT-034",
+        "WT-040"
       ]
     },
     "FR-017": {
@@ -682,6 +684,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "webclient-smurf-details"
     },
+    "webclient-person-details": {
+      "title": "WebClient person details as of a valid date",
+      "path": "behavioral/http-api.md",
+      "anchor": "webclient-person-details"
+    },
     "api-filters": {
       "title": "Filtering",
       "path": "behavioral/http-api.md",
@@ -1008,6 +1015,11 @@
       "title": "Correct validity intervals and lifespan bounds while preserving historical knowledge",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/RetroactivePersonUpdateTests.cs",
       "symbol": "CorrectsIntervalsAndBoundsInOneRecordingSnapshot"
+    },
+    "WT-040": {
+      "title": "Select another valid date and recover from a date without a profile",
+      "file": "src/Smurfs.WebClient/src/features/people/PeopleDashboard.test.tsx",
+      "symbol": "opens a read-only person profile and changes its valid date"
     }
   }
 }

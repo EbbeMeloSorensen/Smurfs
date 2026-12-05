@@ -117,7 +117,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-013 Read Encyclopedia people as of two times
 
 - **Actor and goal** — An authenticated API caller browses people as they were recorded at a knowledge instant for a selected valid date.
-- **Scenario** — Supply either or both coordinates, or use the current UTC defaults. The API returns a page of people within the derived lifespan windows, with any applicable profile fields.
+- **Scenario** — Supply either or both coordinates, or use the current UTC defaults. The API returns a page of people within the derived lifespan windows, with any applicable profile fields. In WebClient person details, choose a **Valid on** date to inspect that person's effective profile using current recorded knowledge.
 - **Exceptions** — Invalid parameters are rejected. People before their derived birth boundary are always excluded. People at or after their finite end boundary are included only when requested.
 - **Requirements** — See the [UC-013 mapping](../_generated/traceability.md#uc-013).
 

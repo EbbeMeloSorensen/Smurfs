@@ -40,13 +40,13 @@ test("searches from the first page using the full-name filter and chosen orderin
     expect(screen.queryByText("Grace Hopper")).not.toBeInTheDocument();
 });
 
-test("opens a read-only person profile from the People list", async () => {
+test("opens a read-only person profile and changes its valid date", async () => {
     const list = agent.People.list as jest.MockedFunction<typeof agent.People.list>;
     const details = agent.People.details as jest.MockedFunction<typeof agent.People.details>;
     const summary = { id: "ada", archiveId: "version-1", firstName: "Ada", surname: "Lovelace" };
     const pagination = { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 };
     list.mockResolvedValueOnce(new PaginatedResult([summary], pagination));
-    details.mockResolvedValueOnce({
+    const profile = {
         ...summary,
         nickname: null,
         category: "Mathematician",
@@ -62,6 +62,9 @@ test("opens a read-only person profile from the People list", async () => {
         earliestPossibleDeathDate: null,
         validFrom: "1815-12-10",
         validTo: "9999-12-31"
+    };
+    details.mockResolvedValueOnce(profile).mockResolvedValueOnce(null).mockResolvedValueOnce({
+        ...profile, archiveId: "version-2", validTo: "1835-01-01", city: "London"
     });
 
     render(
@@ -74,10 +77,21 @@ test("opens a read-only person profile from the People list", async () => {
     );
     fireEvent.click(await screen.findByRole("link", { name: "Ada Lovelace" }));
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
-    expect(details).toHaveBeenCalledWith("ada");
+    const validOn = screen.getByLabelText("Valid on");
+    expect(validOn).toHaveValue(new Date().toISOString().slice(0, 10));
+    expect(details).toHaveBeenLastCalledWith("ada", (validOn as HTMLInputElement).value);
     expect(screen.getByText("Mathematician")).toBeInTheDocument();
     expect(screen.getByText("0012")).toBeInTheDocument();
     expect(screen.getByText("Open-ended")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to People" })).toHaveAttribute("href", "/people");
     expect(screen.queryByRole("button", { name: /edit|delete|update/i })).not.toBeInTheDocument();
+
+    fireEvent.change(validOn, { target: { value: "1810-01-01" } });
+    expect(await screen.findByText("No profile for this date.")).toBeInTheDocument();
+    expect(details).toHaveBeenLastCalledWith("ada", "1810-01-01");
+    expect(screen.queryByText("Mathematician")).not.toBeInTheDocument();
+
+    fireEvent.change(validOn, { target: { value: "1830-01-01" } });
+    expect(await screen.findByText("London")).toBeInTheDocument();
+    expect(details).toHaveBeenLastCalledWith("ada", "1830-01-01");
 });

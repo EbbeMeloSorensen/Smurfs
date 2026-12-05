@@ -70,7 +70,7 @@ An authenticated API caller can hide an Encyclopedia person from ordinary reads 
 
 ### FR-016 Read Encyclopedia people as of two times
 
-An authenticated API caller can supply a valid date and knowledge instant independently, or use the current UTC date and instant as defaults. The API derives lifespan windows from versions visible at the knowledge instant and returns any profiles applicable on the requested date. The default page includes people within their derived lifespan window. Rows use the flat person format.
+An authenticated API caller can supply a valid date and knowledge instant independently, or use the current UTC date and instant as defaults. The API derives lifespan windows from versions visible at the knowledge instant and returns any profiles applicable on the requested date. The default page includes people within their derived lifespan window. Rows use the flat person format. The WebClient person details view lets the caller select the valid date and uses current recorded knowledge.
 
 ### FR-017 Clear Encyclopedia
 
