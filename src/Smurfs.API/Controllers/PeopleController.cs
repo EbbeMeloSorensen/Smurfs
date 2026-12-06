@@ -100,7 +100,7 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
-    /// Schedules a replacement profile for an existing person.
+    /// Records a replacement profile for an existing person.
     /// </summary>
     [HttpPost("{id:guid}/versions")]
     [ProducesResponseType<ProspectivePersonUpdate.CreatedVersion>(StatusCodes.Status201Created)]

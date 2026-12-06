@@ -7,7 +7,7 @@ participant PersonRepository as Repo
 Caller -> API : POST /api/people/{id}/versions
 API -> Handler : Dispatch date, archive ID and replacement profile
 Handler -> Repo : Find latest non-superseded version
-alt expected latest version strictly contains the date
+alt effective date is today or earlier in UTC and strictly inside the expected latest version
   Handler -> Handler : Build replacement and preserved prefix
   Handler -> Repo : Conditionally supersede and commit new versions
   Repo --> Handler : Commit outcome

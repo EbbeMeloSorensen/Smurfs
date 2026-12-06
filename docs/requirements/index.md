@@ -86,7 +86,7 @@ An authenticated API caller can retrieve relations for a person as either partic
 
 ### FR-020 Schedule a prospective person update
 
-An authenticated API caller can schedule a replacement profile strictly inside the person's latest non-superseded validity interval, including on an effective date in the past. Historical knowledge snapshots and unaffected validity intervals are preserved. A stale archive ID cannot overwrite a more recent assertion.
+An authenticated API caller can record a replacement profile strictly inside the person's latest non-superseded validity interval with an effective date on or before today in UTC. Historical knowledge snapshots and unaffected validity intervals are preserved. A stale archive ID cannot overwrite a more recent assertion.
 
 ### FR-021 Correct a person profile retroactively
 

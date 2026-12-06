@@ -18,7 +18,7 @@ public sealed class ProspectivePersonUpdateTests
     /// </summary>
     [Theory]
     [InlineData(-30)]
-    [InlineData(30)]
+    [InlineData(-10)]
     public async Task SplitsOnlyTheLatestVersionAndPreservesHistory(int latestStartOffset)
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
@@ -73,6 +73,9 @@ public sealed class ProspectivePersonUpdateTests
         Assert.NotNull((await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, latestStart.AddDays(-1), "New")), ct)).Error);
         Assert.NotNull((await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, latestStart, "New")), ct)).Error);
         Assert.NotNull((await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, end, "New")), ct)).Error);
+        var future = await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, today.AddDays(1), "New")), ct);
+        Assert.Equal("ValidFrom must be on or before today's UTC date.", future.Error);
+        Assert.Null(future.Version);
         Assert.NotNull((await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, DateOnly.MaxValue, "New")), ct)).Error);
         Assert.True((await handler.Handle(new(person.Id, Request(original.ArchiveId, effective, "New")), ct)).Conflict);
         Assert.True((await handler.Handle(new(person.Id, Request(Guid.NewGuid(), effective, "New")), ct)).Conflict);
@@ -105,7 +108,7 @@ public sealed class ProspectivePersonUpdateTests
         Assert.Null(replacement?.Nickname);
         Assert.Equal(end, replacement?.ValidTo);
         Assert.Equal(original.ArchiveId, (await reads.FindAsync(person.Id, ct, latestStart.AddDays(-1)))?.ArchiveId);
-        Assert.Equal(latestStartOffset < 0 ? "New" : "Original", (await reads.FindAsync(person.Id, ct))?.City);
+        Assert.Equal("New", (await reads.FindAsync(person.Id, ct))?.City);
         Assert.Equal(4, await context.PersonVersions.CountAsync(ct));
 
         Assert.True((await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, effective, "Stale")), ct)).Conflict);

@@ -5,7 +5,7 @@ using Smurfs.Persistence;
 namespace Smurfs.Application.Encyclopedia;
 
 /// <summary>
-/// Schedules a replacement profile in the latest recorded validity interval.
+/// Records a replacement profile in the latest recorded validity interval.
 /// </summary>
 public static class ProspectivePersonUpdate
 {
@@ -56,9 +56,9 @@ public static class ProspectivePersonUpdate
                 return new Outcome(Error: "Supply a nonempty expectedArchiveId.");
             }
 
-            if (profile.ValidFrom == DateOnly.MaxValue)
+            if (profile.ValidFrom > DateOnly.FromDateTime(DateTime.UtcNow))
             {
-                return new Outcome(Error: "ValidFrom must be before the open-end date.");
+                return new Outcome(Error: "ValidFrom must be on or before today's UTC date.");
             }
 
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
