@@ -30,10 +30,12 @@ public sealed class CreatePersonTests
     }
 
     /// <summary>
-    /// Creates a linked pair and rejects an invalid date range without inserting rows.
+    /// Creates a linked pair with an explicit or default start date and rejects an inverted range.
     /// </summary>
-    [Fact]
-    public async Task CreatePerson_PersistsInitialVersionAndRejectsInvertedDates()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreatePerson_PersistsInitialVersionAndRejectsInvertedDates(bool explicitStart)
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -57,9 +59,14 @@ public sealed class CreatePersonTests
         Assert.Empty(await context.People.ToListAsync());
         Assert.Empty(await context.PersonVersions.ToListAsync());
 
+        var omittedStart = JsonSerializer.Deserialize<CreatePerson.Command>("{}",
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.NotNull(omittedStart);
+        Assert.Null(omittedStart.ValidFrom);
+
         var created = await handler.Handle(new CreatePerson.Command
         {
-            ValidFrom = validFrom,
+            ValidFrom = explicitStart ? validFrom : null,
             FirstName = "Ada",
             Gender = Gender.Other,
             Category = "Example category",
@@ -76,7 +83,8 @@ public sealed class CreatePersonTests
         Assert.Equal(person.CreatedAt, version.RecordedAt);
         Assert.Equal(TimeSpan.Zero, version.RecordedAt.Offset);
         Assert.Equal(DateTimeOffset.MaxValue, version.SupersededAt);
-        Assert.Equal(validFrom, version.ValidFrom);
+        Assert.Equal(explicitStart ? validFrom : DateOnly.FromDateTime(version.RecordedAt.UtcDateTime),
+            version.ValidFrom);
         Assert.Equal(DateOnly.MaxValue, version.ValidTo);
         Assert.Equal("Ada", version.FirstName);
         Assert.Equal(Gender.Other, version.Gender);

@@ -18,9 +18,9 @@ public static class CreatePerson
     public sealed class Command : PersonProfile, IRequest<Result<Guid>>
     {
         /// <summary>
-        /// Gets the first date on which the supplied details apply.
+        /// Gets the first date on which the supplied details apply, or null to use today's UTC date.
         /// </summary>
-        public required DateOnly ValidFrom { get; init; }
+        public DateOnly? ValidFrom { get; init; }
 
         /// <summary>
         /// Gets the end date for the details, or the maximum date for an open-ended version.
@@ -38,14 +38,15 @@ public static class CreatePerson
         /// </summary>
         public async Task<Result<Guid>> Handle(Command request, CancellationToken cancellationToken)
         {
-            if (request.ValidTo < request.ValidFrom)
+            var now = DateTimeOffset.UtcNow;
+            var validFrom = request.ValidFrom ?? DateOnly.FromDateTime(now.UtcDateTime);
+            if (request.ValidTo < validFrom)
             {
                 return Result<Guid>.Failure("ValidTo must be on or after ValidFrom.");
             }
 
-            var now = DateTimeOffset.UtcNow;
             var person = new Person { CreatedAt = now };
-            var version = request.ToVersion(person, now, request.ValidFrom, request.ValidTo);
+            var version = request.ToVersion(person, now, validFrom, request.ValidTo);
 
             await using var unitOfWork = unitOfWorkFactory.CreateUnitOfWork();
             await unitOfWork.People.AddAsync(version, cancellationToken);

@@ -82,7 +82,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-008 Create an Encyclopedia person
 
 - **Actor and goal** — An authenticated API caller creates a person record.
-- **Scenario** — Submit initial details and their validity start date. The API stores the person and its initial version in one commit and returns the person identifier.
+- **Scenario** — Submit initial details with an optional validity start date. The API uses today's UTC date when the start date is omitted. The API stores the person and its initial version in one commit and returns the person identifier.
 - **Exceptions** — Missing authentication or invalid input is rejected. A failed save does not confirm creation.
 - **Requirements** — See the [UC-008 mapping](../_generated/traceability.md#uc-008).
 

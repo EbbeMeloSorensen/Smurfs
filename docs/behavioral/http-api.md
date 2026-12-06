@@ -30,7 +30,7 @@ For [UC-003](../requirements/use-cases.md#uc-003-list-smurfs), send `GET /api/sm
 
 For [UC-008](../requirements/use-cases.md#uc-008-create-an-encyclopedia-person), send an authenticated `POST /api/people` with a JSON body such as `{"validFrom":"2020-01-01","firstName":"Ada","surname":"Lovelace"}`. The API returns `201 Created` with `{"id":"<person-guid>"}` after committing the person and its first version in the shared AppData unit of work.
 
-`validFrom` is required. `validTo` defaults to `9999-12-31`. Dates use `YYYY-MM-DD`. The optional fields are `firstName`, `surname`, `nickname`, `gender` (`Male`, `Female`, or `Other`), `streetAddress`, `postalCode`, `city`, `country`, `phoneNumber`, `emailAddress`, `latestPossibleBirthDate`, `earliestPossibleDeathDate`, `category`, and `description`. The server assigns the IDs and uses one UTC timestamp for creation and recording. The initial version is current and uses the domain's maximum-value supersession sentinel.
+`validFrom` defaults to today's UTC calendar date when omitted or null. `validTo` defaults to `9999-12-31`. Dates use `YYYY-MM-DD`. The optional fields are `firstName`, `surname`, `nickname`, `gender` (`Male`, `Female`, or `Other`), `streetAddress`, `postalCode`, `city`, `country`, `phoneNumber`, `emailAddress`, `latestPossibleBirthDate`, `earliestPossibleDeathDate`, `category`, and `description`. The server assigns the IDs and uses one UTC timestamp for creation and recording. The initial version is current and uses the domain's maximum-value supersession sentinel.
 
 An unauthenticated request returns `401`. An invalid body, an unexpected JSON property, or an end date before the start date returns `400` without creating a record.
 

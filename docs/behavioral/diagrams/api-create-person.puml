@@ -14,6 +14,7 @@ else authenticated
     API --> Caller : 400
   else valid body
     API -> Handler : Send command
+    Handler -> Handler : Resolve start date with UTC today as default
     alt end date before start date
       Handler --> API : Validation failure
       API --> Caller : 400

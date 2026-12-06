@@ -48,7 +48,7 @@ A user can register or sign in to obtain access to protected Smurf API operation
 
 ### FR-011 Create an Encyclopedia person
 
-An authenticated API caller can create a person and its initial version together and receive the new person identifier after the commit. The initial version requires a validity start date. The system rejects an end date before the start date.
+An authenticated API caller can create a person and its initial version together and receive the new person identifier after the commit. The initial version defaults to today's UTC calendar date when no validity start is supplied. The system rejects an end date before the start date.
 
 **Approved** by the request to support creating a new person from Smurfs.API.
 
