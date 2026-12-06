@@ -48,8 +48,6 @@ public static class ImportPeople
     /// </summary>
     public sealed class Handler(IUnitOfWorkFactory unitOfWorkFactory) : IRequestHandler<Command, Report>
     {
-        private static readonly DateOnly UnknownBirthdayStart = new(1900, 1, 1);
-
         /// <inheritdoc />
         public async Task<Report> Handle(Command request, CancellationToken cancellationToken)
         {
@@ -160,10 +158,11 @@ public static class ImportPeople
         private static PersonVersion MapVersion(SourcePerson row, DateTimeOffset recordedAt)
         {
             DateOnly? birthday = row.Birthday is { } value ? DateOnly.FromDateTime(value.DateTime) : null;
-            return new PersonVersion(new Person { CreatedAt = row.Created!.Value.ToUniversalTime() })
+            var createdAt = row.Created!.Value.ToUniversalTime();
+            return new PersonVersion(new Person { CreatedAt = createdAt })
             {
                 RecordedAt = recordedAt,
-                ValidFrom = birthday ?? UnknownBirthdayStart,
+                ValidFrom = birthday ?? DateOnly.FromDateTime(createdAt.UtcDateTime),
                 LatestPossibleBirthDate = birthday,
                 FirstName = row.FirstName,
                 Surname = row.Surname,

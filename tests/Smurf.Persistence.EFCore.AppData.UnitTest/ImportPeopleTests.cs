@@ -29,7 +29,7 @@ public sealed class ImportPeopleTests
         var handler = new ImportPeople.Handler(new UnitOfWorkFactory(factory));
         var cancellationToken = CancellationToken.None;
         var born = new DateTimeOffset(1950, 6, 3, 0, 0, 0, TimeSpan.FromHours(2));
-        var created = new DateTimeOffset(2020, 1, 12, 9, 0, 0, TimeSpan.FromHours(1));
+        var created = new DateTimeOffset(2020, 1, 12, 0, 30, 0, TimeSpan.FromHours(1));
         var first = new ImportPeople.SourcePerson(
             Guid.NewGuid(), "Ada", "Example", null, "1 Example Street", "0012", "Example City",
             born, "Family", false, "Legacy note", created);
@@ -67,7 +67,7 @@ public sealed class ImportPeopleTests
         Assert.Equal(first.Category, dated.Category);
         Assert.Equal(first.Description, dated.Description);
         var undated = Assert.Single(versions, version => version.FirstName == "Grace");
-        Assert.Equal(new DateOnly(1900, 1, 1), undated.ValidFrom);
+        Assert.Equal(new DateOnly(2020, 1, 11), undated.ValidFrom);
         Assert.Null(undated.LatestPossibleBirthDate);
         Assert.Null(undated.Category);
         Assert.Null(undated.Description);
