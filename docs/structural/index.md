@@ -20,7 +20,22 @@ See [Projects](../_generated/projects/index.md) for project responsibilities and
 
 Source: [domain-model.puml](diagrams/domain-model.puml).
 
-The Encyclopedia model has one [Person](xref:Smurfs.Domain.Encyclopedia.Person) identity for each individual. A [PersonVersion](xref:Smurfs.Domain.Encyclopedia.PersonVersion) refers to that identity and carries the profile details, including nullable category and description, the recording period and the validity period. Creation records the identity and one version together. A nullable UTC `Person.DeletedAt` hides the person while preserving versions and import identity. The API read service projects versions from the shared AppData context without tracking. The list and detail lookup use temporal coordinates. A prospective update splits the latest validity interval. A retroactive update replaces the covered intervals and re-records the rest of the timeline when lifespan bounds change. Both operations preserve recording history and commit their changes in one transaction. It executes filtering, counting, ordering, and paging in the database. The as-of query derives the outer lifespan from the validity envelope of versions visible at the recording instant. It selects any applicable profile separately and returns its fields in the flat person object.
+The Encyclopedia model has one [Person](xref:Smurfs.Domain.Encyclopedia.Person) identity for each individual. A [PersonVersion](xref:Smurfs.Domain.Encyclopedia.PersonVersion) belongs to that identity and records a profile over a valid-time interval. `RecordedAt` and `SupersededAt` determine when that version was part of the recorded timeline. A nullable UTC `Person.DeletedAt` hides the person while preserving versions and import identity.
+
+| Attribute | Meaning |
+| --- | --- |
+| `ValidFrom` | First calendar date on which the profile applies in the recorded timeline, inclusive. |
+| `ValidTo` | First calendar date on which the profile ceases to apply, exclusive. `9999-12-31` denotes an open end. |
+| `LatestPossibleBirthDate` | Latest date by which the person could have been born. Null means the bound is unknown. |
+| `EarliestPossibleDeathDate` | Earliest date on which the person could have died. Null means the bound is unknown. |
+
+At a given `knownAt`, the People query derives the possible-lifespan window from the earliest `ValidFrom` and latest `ValidTo` among versions visible at that instant. It selects the profile effective on `validOn` separately. Inclusion means the person is a candidate for the selected date within the recorded timeline. Profile values can reflect observations or working assumptions. The read service filters, counts, orders, and pages in the database.
+
+When creating a person, the API defaults an omitted `validFrom` to today's UTC calendar date. A colleague registered this way can have a current address and will be absent from earlier lookups. A historical person can instead start with an explicit interval covering when they might have lived. The calendar date type supports CE dates from `0001-01-01`.
+
+The two lifespan bounds are person-wide assertions. At a given recording instant, each is intended to have the same value across the person's visible versions, including when that value is null. The retroactive update validates known bounds against the whole resulting window. A birth bound must fall before a finite end, and a death bound may equal that end. Person creation currently validates the order of the interval dates. Applying the same lifespan-bound validation at creation remains a policy gap.
+
+A prospective update splits the latest validity interval and inherits the lifespan bounds. A retroactive update replaces covered profiles and can extend the recorded window without introducing a gap. It re-records the remaining timeline when a lifespan bound changes. Both operations preserve recording history and commit in one transaction. Narrowing the outer window would require a separate operation.
 
 A `PersonRelation` is a stable identity. Its `PersonRelationVersion` rows carry the subject and object person references, directional description, validity dates, and recording dates. The first version uses the identity's UTC creation timestamp as its recording start. The database restricts deletion of an identity referenced by a relationship version. The person-scoped API query selects one relation version at the requested validity and recording times, then checks the visibility of both participants.
 
