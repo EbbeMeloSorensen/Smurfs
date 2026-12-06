@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { Form, Header, Loader, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
 import { Person, personName } from "../../app/models/person";
 
 export default function PersonDetails() {
     const { id } = useParams<{ id: string }>();
-    const [validOn, setValidOn] = useState(() => new Date().toISOString().slice(0, 10));
+    const { search } = useLocation();
+    const [validOn, setValidOn] = useState(() =>
+        new URLSearchParams(search).get("validOn") || new Date().toISOString().slice(0, 10));
     const [result, setResult] = useState<{ id: string; validOn: string; person: Person | null; failed?: boolean }>();
 
     useEffect(() => {
@@ -47,7 +49,7 @@ export default function PersonDetails() {
             <Segment.Group>
                 <Segment>
                     <Header as="h1">{person ? personName(person) : "Person details"}</Header>
-                    <Link to="/people">Back to People</Link>
+                    <Link to={{ pathname: "/people", search }}>Back to People</Link>
                 </Segment>
                 <Segment>
                     <Form as="div">

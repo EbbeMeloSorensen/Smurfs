@@ -191,7 +191,9 @@ The People tab opens the authenticated `/people` page. Enter a name substring an
 
 ## WebClient person details
 
-Select a person in the People list or open `/people/{id}` directly. The **Valid on** date picker defaults to today's UTC calendar date. Changing it calls `GET /api/people/{id}?validOn=YYYY-MM-DD` and displays the profile effective on that date using current recorded knowledge. If the API returns `404`, the page shows that no profile is available for that date and keeps the picker available. The read-only table labels missing values as Unknown and displays validity dates without a time zone conversion.
+On the People list, **Valid on** defaults to today's UTC calendar date. **Search** applies the date with the name filter and sorting. Selecting a person opens the profile on the applied date. **Back to People** restores the list date, name filter, and sorting, even if the date was changed in details.
+
+Opening `/people/{id}` directly without a date defaults to today's UTC calendar date. Changing it calls `GET /api/people/{id}?validOn=YYYY-MM-DD` and displays the profile effective on that date using current recorded knowledge. If the API returns `404`, the page shows that no profile is available for that date and keeps the picker available. The read-only table labels missing values as Unknown and displays validity dates without a time zone conversion.
 
 ## WebClient creation
 

@@ -29,6 +29,7 @@ test("searches from the first page using the full-name filter and chosen orderin
 
     fireEvent.change(screen.getByLabelText("Name contains"), { target: { value: "  Ada Lovelace  " } });
     fireEvent.click(screen.getByLabelText("Newest first"));
+    fireEvent.change(screen.getByLabelText("Valid on"), { target: { value: "1840-01-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
@@ -36,6 +37,7 @@ test("searches from the first page using the full-name filter and chosen orderin
     expect(params.get("fullName")).toBe("Ada Lovelace");
     expect(params.get("pageNumber")).toBe("1");
     expect(params.get("sorting")).toBe("created");
+    expect(params.get("validOn")).toBe("1840-01-01");
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
     expect(screen.queryByText("Grace Hopper")).not.toBeInTheDocument();
 });
@@ -45,7 +47,7 @@ test("opens a read-only person profile and changes its valid date", async () => 
     const details = agent.People.details as jest.MockedFunction<typeof agent.People.details>;
     const summary = { id: "ada", archiveId: "version-1", firstName: "Ada", surname: "Lovelace" };
     const pagination = { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 };
-    list.mockResolvedValueOnce(new PaginatedResult([summary], pagination));
+    list.mockResolvedValue(new PaginatedResult([summary], pagination));
     const profile = {
         ...summary,
         nickname: null,
@@ -68,7 +70,7 @@ test("opens a read-only person profile and changes its valid date", async () => 
     });
 
     render(
-        <MemoryRouter initialEntries={["/people"]}>
+        <MemoryRouter initialEntries={["/people?validOn=1840-01-01&sorting=created&fullName=Ada"]}>
             <Switch>
                 <Route exact path="/people" component={PeopleDashboard} />
                 <Route exact path="/people/:id" component={PersonDetails} />
@@ -78,12 +80,11 @@ test("opens a read-only person profile and changes its valid date", async () => 
     fireEvent.click(await screen.findByRole("link", { name: "Ada Lovelace" }));
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
     const validOn = screen.getByLabelText("Valid on");
-    expect(validOn).toHaveValue(new Date().toISOString().slice(0, 10));
+    expect(validOn).toHaveValue("1840-01-01");
     expect(details).toHaveBeenLastCalledWith("ada", (validOn as HTMLInputElement).value);
     expect(screen.getByText("Mathematician")).toBeInTheDocument();
     expect(screen.getByText("0012")).toBeInTheDocument();
     expect(screen.getByText("Open-ended")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to People" })).toHaveAttribute("href", "/people");
     expect(screen.queryByRole("button", { name: /edit|delete|update/i })).not.toBeInTheDocument();
 
     fireEvent.change(validOn, { target: { value: "1810-01-01" } });
@@ -94,4 +95,10 @@ test("opens a read-only person profile and changes its valid date", async () => 
     fireEvent.change(validOn, { target: { value: "1830-01-01" } });
     expect(await screen.findByText("London")).toBeInTheDocument();
     expect(details).toHaveBeenLastCalledWith("ada", "1830-01-01");
+
+    fireEvent.click(screen.getByRole("link", { name: "Back to People" }));
+    expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Valid on")).toHaveValue("1840-01-01");
+    expect(screen.getByLabelText("Name contains")).toHaveValue("Ada");
+    expect(screen.getByLabelText("Newest first")).toBeChecked();
 });
