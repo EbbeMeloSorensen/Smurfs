@@ -5,6 +5,7 @@ import agent from "../../app/api/agent";
 import { PaginatedResult } from "../../app/models/pagination";
 import PeopleDashboard from "./PeopleDashboard";
 import PersonDetails from "./PersonDetails";
+import PersonLifeline from "./PersonLifeline";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
@@ -74,6 +75,7 @@ test("opens a read-only person profile and changes its valid date", async () => 
             <Switch>
                 <Route exact path="/people" component={PeopleDashboard} />
                 <Route exact path="/people/:id" component={PersonDetails} />
+                <Route exact path="/people/:id/lifeline" component={PersonLifeline} />
             </Switch>
         </MemoryRouter>
     );
@@ -129,6 +131,30 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(await screen.findByText("Berlin")).toBeInTheDocument();
     expect(screen.getByLabelText("Valid on")).toHaveValue("1841-01-01");
     expect(record).toHaveBeenLastCalledWith("ada", expect.objectContaining({ expectedArchiveId: "reloaded" }));
+
+    versions.mockResolvedValue([
+        { ...profile, validTo: "1840-01-01" },
+        { ...latest, validTo: "1841-01-01" },
+        { ...latest, archiveId: "saved", validFrom: "1841-01-01", city: "Berlin" }
+    ]);
+    fireEvent.click(screen.getByRole("link", { name: "View lifeline" }));
+    const rows = await screen.findAllByRole("row");
+    expect(screen.getAllByRole("columnheader").slice(0, 2).map(cell => cell.textContent))
+        .toEqual(["Valid from", "Valid to"]);
+    expect(rows.slice(1).map(row => row.firstElementChild?.textContent))
+        .toEqual(["1815-12-10", "1840-01-01", "1841-01-01"]);
+    expect(rows[3].children[1]).toHaveTextContent("Open-ended");
+
+    details.mockResolvedValueOnce({ ...latest, archiveId: "saved", city: "Berlin" });
+    fireEvent.click(screen.getByRole("link", { name: "Back to person" }));
+    expect(await screen.findByText("Berlin")).toBeInTheDocument();
+    expect(screen.getByLabelText("Valid on")).toHaveValue("1841-01-01");
+
+    fireEvent.click(screen.getByRole("link", { name: "View lifeline" }));
+    details.mockResolvedValueOnce(profile);
+    fireEvent.click(await screen.findByRole("link", { name: "View profile starting 1815-12-10" }));
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Valid on")).toHaveValue("1815-12-10");
 
     fireEvent.click(screen.getByRole("link", { name: "Back to People" }));
     expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toBeInTheDocument();

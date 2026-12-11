@@ -3,6 +3,7 @@ import { Container } from 'semantic-ui-react';
 import NavBar from './NavBar';
 import PeopleDashboard from '../../features/people/PeopleDashboard';
 import PersonDetails from '../../features/people/PersonDetails';
+import PersonLifeline from '../../features/people/PersonLifeline';
 import SmurfDashboard from '../../features/smurfs/dashboard/SmurfDashboard';
 import { observer } from 'mobx-react-lite';
 import { Redirect, Route, Switch, useLocation } from 'react-router-dom';
@@ -50,6 +51,7 @@ function App() {
                 <PrivateRoute path='/smurfs/:id' component={SmurfDetails} />
                 <PrivateRoute exact path='/people' component={PeopleDashboard} />
                 <PrivateRoute exact path='/people/:id' component={PersonDetails} />
+                <PrivateRoute exact path='/people/:id/lifeline' component={PersonLifeline} />
                 <Route path='/manage/:id' render={({ match }) => <Redirect to={'/smurfs/' + match.params.id + '/edit'} />} />
                 <Route path={['/createPerson', '/createSmurf']} render={() => <Redirect to='/smurfs/new' />} />
                 <PrivateRoute path='/errors' component={TestErrors} />

@@ -197,6 +197,8 @@ Opening `/people/{id}` directly without a date defaults to today's UTC calendar 
 
 In person details, **Record a change** loads the latest version and prefills an editable profile. **Effective from** must be on or before today in UTC and strictly inside that version's validity interval. The WebClient sends the source archive ID and the full edited profile to the prospective update endpoint. Lifespan bounds are inherited. After saving, the details view opens on the effective date. If the source version changed, the draft stays visible and the user can reload the latest version.
 
+**View lifeline** opens the current recorded timeline in ascending valid-time order, with **Valid from** and **Valid to** first. Finite end dates are exclusive. **View profile** opens details at the row's start date. **Back to person** restores the date that was selected when the lifeline opened. The People list retains its original date and filters.
+
 ## WebClient creation
 
 The Create Smurf button opens /smurfs/new. The form accepts a required nonblank name up to 20 characters, an integer health value (default zero), an optional birthday, infection status (Unknown, Yes, or No), and gender (Unknown, Male, or Female). It posts name, health, birthday, infected, and gender to the authenticated POST /api/smurfs endpoint. Unknown values are sent as null. Birthdays use midnight UTC for the selected calendar date. Successful submission returns to Smurf Overview and resets the list so its next load reads the saved catalog. Failed submission keeps the form values and shows an error. Submission is disabled while saving.

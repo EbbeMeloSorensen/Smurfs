@@ -8,8 +8,10 @@ import RecordPersonChange from "./RecordPersonChange";
 export default function PersonDetails() {
     const { id } = useParams<{ id: string }>();
     const { search } = useLocation();
-    const [validOn, setValidOn] = useState(() =>
-        new URLSearchParams(search).get("validOn") || new Date().toISOString().slice(0, 10));
+    const [validOn, setValidOn] = useState(() => {
+        const params = new URLSearchParams(search);
+        return (params.get("profileOn") ?? params.get("validOn")) || new Date().toISOString().slice(0, 10);
+    });
     const [result, setResult] = useState<{ id: string; validOn: string; person: Person | null; failed?: boolean }>();
 
     const [editing, setEditing] = useState(false);
@@ -39,6 +41,11 @@ export default function PersonDetails() {
 
     const selected = result?.id === id && result.validOn === validOn ? result : undefined;
     const person = selected?.person;
+    const listParams = new URLSearchParams(search);
+    listParams.delete("profileOn");
+    const lifelineParams = new URLSearchParams(listParams);
+    if (validOn) lifelineParams.set("profileOn", validOn);
+
     const fields = person ? [
         ["First name", person.firstName],
         ["Surname", person.surname],
@@ -63,10 +70,7 @@ export default function PersonDetails() {
             <Segment.Group>
                 <Segment>
                     <Header as="h1">{person ? personName(person) : "Person details"}</Header>
-                    <Link to={{ pathname: "/people", search }}>Back to People</Link>
-                    {person && !editing && (
-                        <Button floated="right" type="button" onClick={() => setEditing(true)}>Record a change</Button>
-                    )}
+                    <Link to={{ pathname: "/people", search: listParams.toString() }}>Back to People</Link>
                 </Segment>
                 <Segment>
                     <Form as="div">
@@ -79,6 +83,15 @@ export default function PersonDetails() {
                                 }} />
                         </Form.Field>
                     </Form>
+                    {!editing && (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5em", marginTop: "1em" }}>
+                            {person && (
+                                <Button type="button" onClick={() => setEditing(true)}>Record a change</Button>
+                            )}
+                            <Link className="ui button" to={{ pathname: `/people/${id}/lifeline`,
+                                search: lifelineParams.toString() }}>View lifeline</Link>
+                        </div>
+                    )}
                 </Segment>
             </Segment.Group>
             {editing && <RecordPersonChange key={id} id={id} onCancel={() => setEditing(false)}
@@ -87,7 +100,7 @@ export default function PersonDetails() {
             {validOn && !selected && <Loader active inline="centered" role="status" content="Loading person..." />}
             {selected?.failed && <Message negative content="Unable to load this person." />}
             {selected && !selected.failed && !person && <Message info content="No profile for this date." />}
-            {person && (
+            {person && !editing && (
                 <Table definition>
                     <Table.Body>
                         {fields.map(([label, value]) => (

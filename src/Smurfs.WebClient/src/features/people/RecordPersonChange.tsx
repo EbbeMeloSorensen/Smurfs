@@ -145,9 +145,12 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
                             <option value="Other">Other</option>
                         </select>
                     </Form.Field>
-                    <Button primary type="submit" loading={saving} disabled={!validDate || saving || conflict}>
-                        Save change
-                    </Button>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5em" }}>
+                        <Button primary type="submit" loading={saving} disabled={!validDate || saving || conflict}>
+                            Save change
+                        </Button>
+                        <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>
+                    </div>
                 </Form>
             )}
             {error && (!draft || conflict) && (
@@ -155,7 +158,7 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
                     {conflict ? "Reload latest profile and discard draft" : "Retry loading"}
                 </Button>
             )}
-            <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>
+            {!draft && <Button type="button" onClick={onCancel}>Cancel</Button>}
         </Segment>
     );
 }
