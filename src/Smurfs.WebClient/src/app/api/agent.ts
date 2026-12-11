@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { history } from '../..';
 import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
-import { Person, PersonSummary } from '../models/person';
+import { Person, PersonSummary, PersonVersion, PersonVersionUpdate } from '../models/person';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -98,7 +98,10 @@ const People = {
         axios.get<Person>('/people/' + id, {
             params: { validOn },
             validateStatus: status => (status >= 200 && status < 300) || status === 404
-        }).then(response => response.status === 404 ? null : response.data)
+        }).then(response => response.status === 404 ? null : response.data),
+    versions: (id: string) => requests.get<PersonVersion[]>(`/people/${id}/versions`),
+    recordChange: (id: string, profile: PersonVersionUpdate) => requests.post<{ id: string; archiveId: string }>(
+        `/people/${id}/versions`, profile)
 };
 
 const Account = {

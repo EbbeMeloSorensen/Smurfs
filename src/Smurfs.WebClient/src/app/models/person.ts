@@ -22,6 +22,18 @@ export interface Person extends PersonSummary {
     validTo: string | null;
 }
 
+export interface PersonVersion extends Person {
+    archiveId: string;
+    validFrom: string;
+    validTo: string;
+}
+
+export type PersonVersionUpdate = Omit<Person, "id" | "archiveId" | "validTo" | "validFrom" |
+    "latestPossibleBirthDate" | "earliestPossibleDeathDate"> & {
+    expectedArchiveId: string;
+    validFrom: string;
+};
+
 export function personName(person: PersonSummary) {
     return `${person.firstName ?? ""} ${person.surname ?? ""}`.trim() || "Unnamed person";
 }

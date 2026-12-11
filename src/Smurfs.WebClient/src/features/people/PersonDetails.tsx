@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Form, Header, Loader, Message, Segment, Table } from "semantic-ui-react";
+import { Button, Form, Header, Loader, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
 import { Person, personName } from "../../app/models/person";
+import RecordPersonChange from "./RecordPersonChange";
 
 export default function PersonDetails() {
     const { id } = useParams<{ id: string }>();
@@ -10,6 +11,9 @@ export default function PersonDetails() {
     const [validOn, setValidOn] = useState(() =>
         new URLSearchParams(search).get("validOn") || new Date().toISOString().slice(0, 10));
     const [result, setResult] = useState<{ id: string; validOn: string; person: Person | null; failed?: boolean }>();
+
+    const [editing, setEditing] = useState(false);
+    const [reload, setReload] = useState(0);
 
     useEffect(() => {
         if (!validOn) return;
@@ -21,7 +25,17 @@ export default function PersonDetails() {
             if (active) setResult({ id, validOn, person: null, failed: true });
         });
         return () => { active = false; };
-    }, [id, validOn]);
+    }, [id, validOn, reload]);
+
+    function showSavedProfile(date: string) {
+        setEditing(false);
+        setResult(undefined);
+        if (date === validOn) {
+            setReload(previous => previous + 1);
+        } else {
+            setValidOn(date);
+        }
+    }
 
     const selected = result?.id === id && result.validOn === validOn ? result : undefined;
     const person = selected?.person;
@@ -50,6 +64,9 @@ export default function PersonDetails() {
                 <Segment>
                     <Header as="h1">{person ? personName(person) : "Person details"}</Header>
                     <Link to={{ pathname: "/people", search }}>Back to People</Link>
+                    {person && !editing && (
+                        <Button floated="right" type="button" onClick={() => setEditing(true)}>Record a change</Button>
+                    )}
                 </Segment>
                 <Segment>
                     <Form as="div">
@@ -64,6 +81,8 @@ export default function PersonDetails() {
                     </Form>
                 </Segment>
             </Segment.Group>
+            {editing && <RecordPersonChange key={id} id={id} onCancel={() => setEditing(false)}
+                onSaved={showSavedProfile} />}
             {!validOn && <Message info content="Choose a date to view the person's profile." />}
             {validOn && !selected && <Loader active inline="centered" role="status" content="Loading person..." />}
             {selected?.failed && <Message negative content="Unable to load this person." />}

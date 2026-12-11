@@ -195,6 +195,8 @@ On the People list, **Valid on** defaults to today's UTC calendar date. **Search
 
 Opening `/people/{id}` directly without a date defaults to today's UTC calendar date. Changing it calls `GET /api/people/{id}?validOn=YYYY-MM-DD` and displays the profile effective on that date using current recorded knowledge. If the API returns `404`, the page shows that no profile is available for that date and keeps the picker available. The read-only table labels missing values as Unknown and displays validity dates without a time zone conversion.
 
+In person details, **Record a change** loads the latest version and prefills an editable profile. **Effective from** must be on or before today in UTC and strictly inside that version's validity interval. The WebClient sends the source archive ID and the full edited profile to the prospective update endpoint. Lifespan bounds are inherited. After saving, the details view opens on the effective date. If the source version changed, the draft stays visible and the user can reload the latest version.
+
 ## WebClient creation
 
 The Create Smurf button opens /smurfs/new. The form accepts a required nonblank name up to 20 characters, an integer health value (default zero), an optional birthday, infection status (Unknown, Yes, or No), and gender (Unknown, Male, or Female). It posts name, health, birthday, infected, and gender to the authenticated POST /api/smurfs endpoint. Unknown values are sent as null. Birthdays use midnight UTC for the selected calendar date. Successful submission returns to Smurf Overview and resets the list so its next load reads the saved catalog. Failed submission keeps the form values and shows an error. Submission is disabled while saving.

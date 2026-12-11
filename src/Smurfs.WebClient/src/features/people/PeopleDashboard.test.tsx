@@ -8,7 +8,7 @@ import PersonDetails from "./PersonDetails";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { People: { list: jest.fn(), details: jest.fn() } }
+    default: { People: { list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn() } }
 }));
 
 test("searches from the first page using the full-name filter and chosen ordering", async () => {
@@ -95,6 +95,40 @@ test("opens a read-only person profile and changes its valid date", async () => 
     fireEvent.change(validOn, { target: { value: "1830-01-01" } });
     expect(await screen.findByText("London")).toBeInTheDocument();
     expect(details).toHaveBeenLastCalledWith("ada", "1830-01-01");
+
+    const versions = agent.People.versions as jest.MockedFunction<typeof agent.People.versions>;
+    const record = agent.People.recordChange as jest.MockedFunction<typeof agent.People.recordChange>;
+    const latest = { ...profile, archiveId: "latest", validFrom: "1840-01-01", city: "Paris" };
+    versions.mockResolvedValueOnce([profile, latest]).mockResolvedValueOnce([{ ...latest, archiveId: "reloaded" }]);
+    record.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409 } })
+        .mockResolvedValueOnce({ id: "ada", archiveId: "saved" });
+    details.mockResolvedValueOnce({ ...latest, archiveId: "saved", city: "Berlin" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Record a change" }));
+    const effective = await screen.findByLabelText("Effective from");
+    expect(effective).toHaveAttribute("min", "1840-01-02");
+    expect(effective).toHaveAttribute("max", new Date().toISOString().slice(0, 10));
+    expect(screen.getByLabelText("City")).toHaveValue("Paris");
+    fireEvent.change(effective, { target: { value: "9999-12-30" } });
+    expect(screen.getByRole("button", { name: "Save change" })).toBeDisabled();
+    fireEvent.change(effective, { target: { value: "1841-01-01" } });
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Berlin" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save change" }));
+
+    expect(await screen.findByText(/latest profile changed/)).toBeInTheDocument();
+    expect(screen.getByLabelText("City")).toHaveValue("Berlin");
+    expect(record).toHaveBeenLastCalledWith("ada", expect.objectContaining({
+        expectedArchiveId: "latest", validFrom: "1841-01-01", firstName: "Ada", city: "Berlin"
+    }));
+    expect(record.mock.calls[0][1]).not.toHaveProperty("latestPossibleBirthDate");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reload latest profile and discard draft" }));
+    fireEvent.change(await screen.findByLabelText("Effective from"), { target: { value: "1841-01-01" } });
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Berlin" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save change" }));
+    expect(await screen.findByText("Berlin")).toBeInTheDocument();
+    expect(screen.getByLabelText("Valid on")).toHaveValue("1841-01-01");
+    expect(record).toHaveBeenLastCalledWith("ada", expect.objectContaining({ expectedArchiveId: "reloaded" }));
 
     fireEvent.click(screen.getByRole("link", { name: "Back to People" }));
     expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toBeInTheDocument();
