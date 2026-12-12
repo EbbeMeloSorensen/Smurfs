@@ -18,7 +18,6 @@ jest.mock("../../features/people/PersonLifeline", () => () => "Person lifeline")
 jest.mock("../common/modals/ModalContainer", () => () => null);
 jest.mock("react-toastify", () => ({ ToastContainer: () => null }));
 jest.mock("../../features/home/HomePage", () => () => "Home");
-jest.mock("../../features/errors/TestError", () => () => "Errors");
 jest.mock("../../features/errors/ServerError", () => () => "Server error");
 jest.mock("../../features/smurfs/dashboard/SmurfDashboard", () => () => "Smurf overview");
 jest.mock("../../features/smurfs/details/SmurfDetails", () => () => "Smurf details");

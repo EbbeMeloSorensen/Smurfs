@@ -11,7 +11,6 @@ import { Redirect, Route, Switch, useLocation } from 'react-router-dom';
 import HomePage from '../../features/home/HomePage';
 import SmurfForm from '../../features/smurfs/form/SmurfForm';
 import SmurfDetails from '../../features/smurfs/details/SmurfDetails';
-import TestErrors from '../../features/errors/TestError';
 import { ToastContainer } from 'react-toastify';
 import NotFound from '../../features/errors/NotFound';
 import ServerError from '../../features/errors/ServerError';
@@ -56,7 +55,6 @@ function App() {
                 <PrivateRoute exact path='/people/:id/lifeline' component={PersonLifeline} />
                 <Route path='/manage/:id' render={({ match }) => <Redirect to={'/smurfs/' + match.params.id + '/edit'} />} />
                 <Route path={['/createPerson', '/createSmurf']} render={() => <Redirect to='/smurfs/new' />} />
-                <PrivateRoute path='/errors' component={TestErrors} />
                 <Route path='/server-error' component={ServerError} />
                 <Route component={NotFound} />
               </Switch>
