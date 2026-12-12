@@ -12,7 +12,8 @@ export default function PersonLifeline() {
 
     const [correction, setCorrection] = useState<PersonVersion>();
     const [reload, setReload] = useState(0);
-    const [saved, setSaved] = useState(false);
+    const [saved, setSaved] = useState("");
+    const [adding, setAdding] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -30,6 +31,7 @@ export default function PersonLifeline() {
 
     function refresh() {
         setCorrection(undefined);
+        setAdding(false);
         setResult(undefined);
         setReload(previous => previous + 1);
     }
@@ -38,11 +40,15 @@ export default function PersonLifeline() {
         <>
             <Header as="h1">Person lifeline</Header>
             <Link to={{ pathname: personPath, search }}>Back to person</Link>
-            {saved && <Message positive content="History corrected." />}
-            {correction?.id === id && versions && (
-                <CorrectPersonHistory key={correction.archiveId} source={correction} versions={versions}
-                    onCancel={() => setCorrection(undefined)} onReload={refresh}
-                    onSaved={() => { setSaved(true); refresh(); }} />
+            {saved && <Message positive content={saved} />}
+            {versions && versions.length > 0 && !adding && !correction && (
+                <Button type="button" style={{ marginLeft: "0.5em" }}
+                    onClick={() => { setSaved(""); setAdding(true); }}>Add version</Button>
+            )}
+            {(adding || correction?.id === id) && versions && (
+                <CorrectPersonHistory key={correction?.archiveId ?? "add"} id={id} source={correction} versions={versions}
+                    onCancel={() => { setCorrection(undefined); setAdding(false); }} onReload={refresh}
+                    onSaved={() => { setSaved(adding ? "Version added." : "History corrected."); refresh(); }} />
             )}
             {!selected && <Loader active inline="centered" role="status" content="Loading lifeline..." />}
             {selected && !versions && <Message negative content="Unable to load this lifeline." />}
@@ -75,10 +81,10 @@ export default function PersonLifeline() {
                                                 aria-label={`View profile starting ${version.validFrom}`}>
                                                 View profile
                                             </Link>
-                                            {!correction && (
+                                            {!correction && !adding && (
                                                 <Button size="small" type="button" style={{ marginLeft: "0.5em" }}
                                                     aria-label={`Correct history starting ${version.validFrom}`}
-                                                    onClick={() => { setSaved(false); setCorrection(version); }}>
+                                                    onClick={() => { setSaved(""); setCorrection(version); }}>
                                                     Correct history
                                                 </Button>
                                             )}

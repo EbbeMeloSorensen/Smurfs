@@ -35,7 +35,7 @@ export type PersonVersionUpdate = Omit<Person, "id" | "archiveId" | "validTo" | 
 };
 
 export type PersonCorrection = Omit<PersonVersion, "id" | "archiveId"> & {
-    sourceArchiveId: string;
+    sourceArchiveId?: string;
     expectedArchiveIds: string[];
 };
 

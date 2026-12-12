@@ -125,7 +125,7 @@ public static class RetroactivePersonUpdate
             var lifespanEnd = intervals[0].To;
             foreach (var interval in intervals.Skip(1))
             {
-                if (profile.SourceArchiveId is not null && interval.From > lifespanEnd)
+                if ((profile.SourceArchiveId is not null || profile.ExpectedArchiveIds is not null) && interval.From > lifespanEnd)
                 {
                     return new Outcome(Error: $"The correction leaves a gap from {lifespanEnd:yyyy-MM-dd} to {interval.From:yyyy-MM-dd}.");
                 }
@@ -155,6 +155,13 @@ public static class RetroactivePersonUpdate
             }
 
             var correction = profile.ToVersion(current[0].Person, recordedAt, profile.ValidFrom, profile.ValidTo);
+            if (profile.SourceArchiveId is null && profile.ExpectedArchiveIds is not null &&
+                planned.Any(item => (item.To == correction.ValidFrom || item.From == correction.ValidTo) &&
+                    ProfileValues(item.Version) == ProfileValues(correction)))
+            {
+                return new Outcome(Error: "The new version would be adjacent to an identical profile.");
+            }
+
             var replacements = superseded.ToHashSet();
             var additions = planned.Where(item => replacements.Contains(item.Version.ArchiveId))
                 .Select(item => item.Version.CopyForInterval(recordedAt, item.From, item.To,
@@ -165,5 +172,10 @@ public static class RetroactivePersonUpdate
                 ? new Outcome(correction.ArchiveId)
                 : new Outcome(Error: "The profile timeline has changed. Reload it and retry.", Conflict: true);
         }
+
+        private static (string?, string?, string?, Gender?, string?, string?, string?, string?, string?, string?, string?, string?)
+            ProfileValues(PersonVersion version) =>
+            (version.FirstName, version.Surname, version.Nickname, version.Gender, version.Category, version.Description,
+                version.StreetAddress, version.PostalCode, version.City, version.Country, version.PhoneNumber, version.EmailAddress);
     }
 }

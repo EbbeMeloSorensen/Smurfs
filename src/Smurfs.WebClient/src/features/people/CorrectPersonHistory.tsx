@@ -15,21 +15,31 @@ const fields = [
     ["earliestPossibleDeathDate", "Earliest possible death date"]
 ] as const;
 
-export default function CorrectPersonHistory({ source, versions, onCancel, onReload, onSaved }: {
-    source: PersonVersion;
+function profileFrom(version?: PersonVersion) {
+    return {
+        ...Object.fromEntries(fields.map(([key]) => [key, version?.[key] ?? null])) as Pick<PersonVersion, typeof fields[number][0]>,
+        gender: version?.gender ?? null
+    };
+}
+
+export default function CorrectPersonHistory({ id, source, versions, onCancel, onReload, onSaved }: {
+    id: string;
+    source?: PersonVersion;
     versions: PersonVersion[];
     onCancel: () => void;
     onReload: () => void;
     onSaved: () => void;
 }) {
     const [draft, setDraft] = useState<PersonCorrection>(() => ({
-        ...Object.fromEntries(fields.map(([key]) => [key, source[key]])) as Pick<PersonVersion, typeof fields[number][0]>,
-        gender: source.gender,
-        validFrom: source.validFrom,
-        validTo: source.validTo,
-        sourceArchiveId: source.archiveId,
+        ...profileFrom(source),
+        latestPossibleBirthDate: source ? source.latestPossibleBirthDate : versions[0]?.latestPossibleBirthDate ?? null,
+        earliestPossibleDeathDate: source ? source.earliestPossibleDeathDate : versions[0]?.earliestPossibleDeathDate ?? null,
+        validFrom: source?.validFrom ?? "",
+        validTo: source?.validTo ?? openEnd,
+        sourceArchiveId: source?.archiveId,
         expectedArchiveIds: versions.map(version => version.archiveId)
     }));
+    const [templateId, setTemplateId] = useState("");
     const [saving, setSaving] = useState(false);
     const [stale, setStale] = useState(false);
     const [error, setError] = useState("");
@@ -43,16 +53,18 @@ export default function CorrectPersonHistory({ source, versions, onCancel, onRel
         }
         if (interval.to > end) end = interval.to;
     }
-    const changed = draft.validFrom !== source.validFrom || draft.validTo !== source.validTo ||
+    const changed = !source || draft.validFrom !== source.validFrom || draft.validTo !== source.validTo ||
         draft.gender !== source.gender || fields.some(([key]) => draft[key] !== source[key]);
-    const canSave = validDates && !gaps.length && changed && !saving && !stale;
+    const duplicateNeighbor = !source && intervals.some(interval => interval.profile &&
+        (interval.to === draft.validFrom || interval.from === draft.validTo) && sameProfile(interval.profile, draft));
+    const canSave = validDates && !duplicateNeighbor && !gaps.length && changed && !saving && !stale;
 
     async function save() {
         if (!canSave) return;
         setSaving(true);
         setError("");
         try {
-            await agent.People.correctHistory(source.id, draft);
+            await agent.People.correctHistory(id, draft);
         } catch (failure) {
             setSaving(false);
             if (axios.isAxiosError(failure) && failure.response?.status === 409) {
@@ -72,9 +84,29 @@ export default function CorrectPersonHistory({ source, versions, onCancel, onRel
 
     return (
         <Segment>
-            <Header as="h2">Correct history</Header>
+            <Header as="h2">{source ? "Correct history" : "Add version"}</Header>
             {error && <Message negative content={error} />}
             <Form onSubmit={save}>
+                {!source && versions.length > 0 && (
+                    <Form.Field>
+                        <label htmlFor="person-version-template">Copy details from</label>
+                        <select id="person-version-template" value={templateId} disabled={saving}
+                            onChange={event => {
+                                const selected = event.target.value;
+                                const template = versions.find(version => version.archiveId === selected);
+                                setTemplateId(selected);
+                                if (template) setDraft({ ...draft, ...profileFrom(template) });
+                            }}>
+                            <option value="">Select a version</option>
+                            {versions.map(version => (
+                                <option key={version.archiveId} value={version.archiveId}>
+                                    {version.validFrom} to {version.validTo === openEnd ? "open-ended" : version.validTo}
+                                    {" · "}{[version.streetAddress, version.city].filter(Boolean).join(", ") || "Address unknown"}
+                                </option>
+                            ))}
+                        </select>
+                    </Form.Field>
+                )}
                 <Form.Input id="validFrom" label="Valid from" type="date" required min="0001-01-01"
                     max="9999-12-30" disabled={saving} value={draft.validFrom}
                     onChange={(_, data) => setDraft({ ...draft, validFrom: data.value })} />
@@ -106,6 +138,7 @@ export default function CorrectPersonHistory({ source, versions, onCancel, onRel
                 <Header as="h3">Resulting lifeline</Header>
                 {!validDates && <Message warning content="Valid from must be earlier than Valid to." />}
                 {gaps.length > 0 && <Message negative content={`The correction leaves a gap: ${gaps.join("; ")}.`} />}
+                {duplicateNeighbor && <Message negative content="The new version would be adjacent to an identical profile." />}
                 {intervals.length > 0 && (
                     <div style={{ overflowX: "auto" }}>
                         <Table unstackable>
@@ -129,7 +162,7 @@ export default function CorrectPersonHistory({ source, versions, onCancel, onRel
                     </div>
                 )}
                 {!changed && <p>No changes to save.</p>}
-                <Button primary type="submit" disabled={!canSave} loading={saving}>Save correction</Button>
+                <Button primary type="submit" disabled={!canSave} loading={saving}>{source ? "Save correction" : "Save version"}</Button>
                 <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>
                 {stale && <Button type="button" onClick={onReload}>Reload lifeline and discard draft</Button>}
             </Form>
@@ -137,16 +170,22 @@ export default function CorrectPersonHistory({ source, versions, onCancel, onRel
     );
 }
 
+function sameProfile(version: PersonVersion, draft: PersonCorrection) {
+    // Lifespan bounds apply to all rows in the resulting timeline.
+    return version.gender === draft.gender && fields.every(([key]) =>
+        key === "latestPossibleBirthDate" || key === "earliestPossibleDeathDate" || version[key] === draft[key]);
+}
+
 function previewTimeline(versions: PersonVersion[], draft: PersonCorrection) {
     const { validFrom, validTo, sourceArchiveId } = draft;
-    const intervals = [{ key: "correction", from: validFrom, to: validTo,
-        name: [draft.firstName, draft.surname].filter(Boolean).join(" ") || "Unnamed person", change: "Corrected" }];
+    const intervals: { key: string; from: string; to: string; name: string; change: string; profile?: PersonVersion }[] = [{ key: "correction", from: validFrom, to: validTo,
+        name: [draft.firstName, draft.surname].filter(Boolean).join(" ") || "Unnamed person", change: sourceArchiveId ? "Corrected" : "Added" }];
     for (const version of versions) {
         if (version.archiveId === sourceArchiveId) continue;
 
         const overlaps = version.validFrom < validTo && validFrom < version.validTo;
         const row = { key: version.archiveId, from: version.validFrom, to: version.validTo,
-            name: personName(version), change: "Unchanged interval" };
+            name: personName(version), change: "Unchanged interval", profile: version };
         if (!overlaps) {
             intervals.push(row);
         } else {

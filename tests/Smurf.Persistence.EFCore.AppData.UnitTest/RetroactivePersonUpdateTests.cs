@@ -97,6 +97,20 @@ public sealed class RetroactivePersonUpdateTests
         Assert.NotNull(extension.ArchiveId);
         Assert.Equal(extension.ArchiveId, (await reads.FindAsync(person.Id, ct, Date(1890)))?.ArchiveId);
 
+        var expectedIds = await context.PersonVersions.Where(version => version.SupersededAt == DateTimeOffset.MaxValue)
+            .Select(version => version.ArchiveId).ToArrayAsync(ct);
+        var duplicate = await handler.Handle(new(person.Id, new()
+        {
+            ExpectedArchiveIds = expectedIds,
+            ValidFrom = Date(1880),
+            ValidTo = Date(1890),
+            City = "Corrected",
+            LatestPossibleBirthDate = birth,
+            EarliestPossibleDeathDate = death
+        }), ct);
+        Assert.Contains("adjacent to an identical profile", duplicate.Error);
+        Assert.Null(await reads.FindAsync(person.Id, ct, Date(1880)));
+
         var gap = await handler.Handle(new(person.Id, new()
         {
             SourceArchiveId = split.ArchiveId,

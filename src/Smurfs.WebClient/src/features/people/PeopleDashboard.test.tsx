@@ -168,6 +168,32 @@ test("opens a read-only person profile and changes its valid date", async () => 
     }));
 
     details.mockResolvedValueOnce({ ...latest, archiveId: "saved", city: "Berlin" });
+    correct.mockResolvedValueOnce({ id: "ada", archiveId: "added" });
+    fireEvent.click(await screen.findByRole("button", { name: "Add version" }));
+    const newStart = screen.getByLabelText("Valid from");
+    const newEnd = screen.getByLabelText("Valid to (exclusive)");
+    expect(newStart).toHaveValue("");
+    expect(newEnd).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("Copy details from"), { target: { value: "latest" } });
+    expect(screen.getByLabelText("City")).toHaveValue("Paris");
+    expect(newStart).toHaveValue("");
+    expect(newEnd).toHaveValue("");
+    fireEvent.change(newStart, { target: { value: "1800-01-01" } });
+    fireEvent.change(newEnd, { target: { value: "1810-01-01" } });
+    expect(screen.getByText(/leaves a gap: 1810-01-01 to 1815-12-10/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save version" })).toBeDisabled();
+    fireEvent.change(newEnd, { target: { value: "1815-12-10" } });
+    expect(screen.getByText("Added")).toBeInTheDocument();
+    expect(screen.getAllByText("Unchanged interval")).toHaveLength(3);
+    fireEvent.change(screen.getByLabelText("Copy details from"), { target: { value: "version-1" } });
+    expect(screen.getByText("The new version would be adjacent to an identical profile.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save version" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Paris" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save version" }));
+    expect(await screen.findByText("Version added.")).toBeInTheDocument();
+    expect(correct).toHaveBeenLastCalledWith("ada", expect.objectContaining({
+        validFrom: "1800-01-01", validTo: "1815-12-10", city: "Paris", sourceArchiveId: undefined
+    }));
     fireEvent.click(screen.getByRole("link", { name: "Back to person" }));
     expect(await screen.findByText("Berlin")).toBeInTheDocument();
     expect(screen.getByLabelText("Valid on")).toHaveValue("1841-01-01");
