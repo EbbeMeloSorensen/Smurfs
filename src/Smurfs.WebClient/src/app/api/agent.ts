@@ -92,6 +92,7 @@ const Smurfs = {
 };
 
 const People = {
+    delete: (id: string) => requests.del<void>(`/people/${id}`),
     create: (profile: CreatePersonRequest) => requests.post<{ id: string }>('/people', profile),
     list: (params: URLSearchParams) =>
         axios.get<PaginatedResult<PersonSummary[]>>('/people', { params }).then(responseBody),

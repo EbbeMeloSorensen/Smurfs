@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useHistory, useLocation, useParams } from "react-router-dom";
 import { Button, Form, Header, Loader, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
 import { Person, personName } from "../../app/models/person";
@@ -8,6 +8,7 @@ import RecordPersonChange from "./RecordPersonChange";
 export default function PersonDetails() {
     const { id } = useParams<{ id: string }>();
     const { search } = useLocation();
+    const history = useHistory();
     const [validOn, setValidOn] = useState(() => {
         const params = new URLSearchParams(search);
         return (params.get("profileOn") ?? params.get("validOn")) || new Date().toISOString().slice(0, 10);
@@ -15,6 +16,8 @@ export default function PersonDetails() {
     const [result, setResult] = useState<{ id: string; validOn: string; person: Person | null; failed?: boolean }>();
 
     const [editing, setEditing] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteFailed, setDeleteFailed] = useState(false);
     const [reload, setReload] = useState(0);
 
     useEffect(() => {
@@ -45,6 +48,21 @@ export default function PersonDetails() {
     listParams.delete("profileOn");
     const lifelineParams = new URLSearchParams(listParams);
     if (validOn) lifelineParams.set("profileOn", validOn);
+
+    async function deletePerson() {
+        if (!person || deleting || !window.confirm(`Delete ${personName(person)} from People?`)) return;
+
+        setDeleting(true);
+        setDeleteFailed(false);
+        try {
+            await agent.People.delete(id);
+        } catch {
+            setDeleting(false);
+            setDeleteFailed(true);
+            return;
+        }
+        history.replace({ pathname: "/people", search: listParams.toString() });
+    }
 
     const fields = person ? [
         ["First name", person.firstName],
@@ -86,14 +104,19 @@ export default function PersonDetails() {
                     {!editing && (
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5em", marginTop: "1em" }}>
                             {person && (
-                                <Button type="button" onClick={() => setEditing(true)}>Record a change</Button>
+                                <Button type="button" disabled={deleting} onClick={() => setEditing(true)}>Record a change</Button>
                             )}
                             <Link className="ui button" to={{ pathname: `/people/${id}/lifeline`,
                                 search: lifelineParams.toString() }}>View lifeline</Link>
+                            {person && (
+                                <Button type="button" negative loading={deleting} disabled={deleting}
+                                    onClick={deletePerson}>Delete person</Button>
+                            )}
                         </div>
                     )}
                 </Segment>
             </Segment.Group>
+            {deleteFailed && <Message negative content="Unable to delete this person. Please try again." />}
             {editing && <RecordPersonChange key={id} id={id} onCancel={() => setEditing(false)}
                 onSaved={showSavedProfile} />}
             {!validOn && <Message info content="Choose a date to view the person's profile." />}
@@ -105,7 +128,7 @@ export default function PersonDetails() {
                     <Table.Body>
                         {fields.map(([label, value]) => (
                             <Table.Row key={label}>
-                                <Table.Cell as="th" scope="row" style={{ width: "clamp(8rem, 27vw, 13rem)", verticalAlign: "top" }}>
+                                <Table.Cell as="th" scope="row" style={{ width: "clamp(8rem, 30vw, 15rem)", verticalAlign: "top" }}>
                                     {label}
                                 </Table.Cell>
                                 <Table.Cell style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", verticalAlign: "top" }}>

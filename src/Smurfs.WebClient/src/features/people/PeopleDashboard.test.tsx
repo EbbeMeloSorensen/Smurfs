@@ -10,7 +10,7 @@ import PersonLifeline from "./PersonLifeline";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { People: { create: jest.fn(), list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
+    default: { People: { create: jest.fn(), delete: jest.fn(), list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
 }));
 
 test("searches from the first page using the full-name filter and chosen ordering", async () => {
@@ -88,7 +88,7 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(screen.getByText("Mathematician")).toBeInTheDocument();
     expect(screen.getByText("0012")).toBeInTheDocument();
     expect(screen.getByText("Open-ended")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /edit|delete|update/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /edit|update/i })).not.toBeInTheDocument();
 
     fireEvent.change(validOn, { target: { value: "1810-01-01" } });
     expect(await screen.findByText("No profile for this date.")).toBeInTheDocument();
@@ -212,8 +212,19 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
     expect(screen.getByLabelText("Valid on")).toHaveValue("1815-12-10");
 
-    fireEvent.click(screen.getByRole("link", { name: "Back to People" }));
-    expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toBeInTheDocument();
+    const remove = agent.People.delete as jest.MockedFunction<typeof agent.People.delete>;
+    const confirm = jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    remove.mockResolvedValueOnce(undefined);
+    try {
+        fireEvent.click(screen.getByRole("button", { name: "Delete person" }));
+        expect(remove).not.toHaveBeenCalled();
+        list.mockResolvedValueOnce(new PaginatedResult([], { ...pagination, totalItems: 0 }));
+        fireEvent.click(screen.getByRole("button", { name: "Delete person" }));
+        expect(await screen.findByText("No people found.")).toBeInTheDocument();
+        expect(remove).toHaveBeenCalledWith("ada");
+    } finally {
+        confirm.mockRestore();
+    }
     expect(screen.getByLabelText("Valid on")).toHaveValue("1840-01-01");
     expect(screen.getByLabelText("Name contains")).toHaveValue("Ada");
     expect(screen.getByLabelText("Newest first")).toBeChecked();

@@ -68,7 +68,7 @@ export default function PersonLifeline() {
                         <caption>Recorded profiles in valid-time order. Finite end dates are exclusive.</caption>
                         <Table.Header>
                             <Table.Row>
-                                {["Valid from", "Valid to", "Name", "Address", "Category", "Profile"].map(label =>
+                                {["Valid from", "Valid to", "Name", "Address", "Profile"].map(label =>
                                     <Table.HeaderCell key={label} scope="col">{label}</Table.HeaderCell>)}
                             </Table.Row>
                         </Table.Header>
@@ -84,7 +84,6 @@ export default function PersonLifeline() {
                                         <Table.Cell>{version.validTo === "9999-12-31" ? "Open-ended" : version.validTo}</Table.Cell>
                                         <Table.Cell>{personName(version)}</Table.Cell>
                                         <Table.Cell>{address || "Unknown"}</Table.Cell>
-                                        <Table.Cell>{version.category || "Unknown"}</Table.Cell>
                                         <Table.Cell>
                                             <Link to={{ pathname: personPath, search: profileParams.toString() }}
                                                 aria-label={`View profile starting ${version.validFrom}`}>

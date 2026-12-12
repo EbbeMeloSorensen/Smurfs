@@ -197,6 +197,8 @@ Opening `/people/{id}` directly without a date defaults to today's UTC calendar 
 
 In person details, **Record a change** loads the latest version and prefills an editable profile. **Effective from** must be on or before today in UTC and strictly inside that version's validity interval. The WebClient sends the source archive ID and the full edited profile to the prospective update endpoint. Lifespan bounds are inherited. After saving, the details view opens on the effective date. If the source version changed, the draft stays visible and the user can reload the latest version.
 
+**Delete person** asks for confirmation, then soft-deletes the person and returns to the People list with the previous filters.
+
 **View lifeline** opens the current recorded timeline in ascending valid-time order, with **Valid from** and **Valid to** first. Finite end dates are exclusive. **View profile** opens details at the row's start date. **Back to person** restores the date that was selected when the lifeline opened. The People list retains its original date and filters.
 
 Choose **Correct history** on a lifeline row to replace that version’s entire old interval. Edit profile values and both dates, including the outer dates, then review the resulting intervals. Leave **Valid to** blank to remove a finite end date. A gap prevents saving. The WebClient sends the selected row’s `sourceArchiveId` and the preview’s `expectedArchiveIds` to the retroactive endpoint. The API checks the resulting lifespan bounds and returns `409` if the reviewed timeline changed. Requests without `sourceArchiveId` continue to apply a correction over the supplied interval while preserving the previous coverage outside it.
