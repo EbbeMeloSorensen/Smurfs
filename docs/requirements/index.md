@@ -90,7 +90,7 @@ An authenticated API caller can record a replacement profile strictly inside the
 
 ### FR-021 Correct a person profile retroactively
 
-An authenticated API caller can replace a person's profile over a validity interval without introducing a gap. Lifespan bounds apply to every current version, and earlier recording snapshots remain queryable.
+An authenticated API caller can replace a person's profile over a validity interval without introducing a gap. A caller can also replace a selected version and change the outer dates, provided the resulting timeline is continuous. Lifespan bounds apply to every current version, and earlier recording snapshots remain queryable.
 
 ### FR-022 List current person versions
 

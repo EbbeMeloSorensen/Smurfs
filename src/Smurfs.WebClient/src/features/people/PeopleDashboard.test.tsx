@@ -9,7 +9,7 @@ import PersonLifeline from "./PersonLifeline";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { People: { list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn() } }
+    default: { People: { list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
 }));
 
 test("searches from the first page using the full-name filter and chosen ordering", async () => {
@@ -144,6 +144,28 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(rows.slice(1).map(row => row.firstElementChild?.textContent))
         .toEqual(["1815-12-10", "1840-01-01", "1841-01-01"]);
     expect(rows[3].children[1]).toHaveTextContent("Open-ended");
+
+    const correct = agent.People.correctHistory as jest.MockedFunction<typeof agent.People.correctHistory>;
+    correct.mockResolvedValueOnce({ id: "ada", archiveId: "corrected" });
+    fireEvent.click(screen.getByRole("button", { name: "Correct history starting 1840-01-01" }));
+    const correctionStart = screen.getByLabelText("Valid from");
+    expect(correctionStart).toHaveValue("1840-01-01");
+    const correctionEnd = screen.getByLabelText("Valid to (exclusive)");
+    expect(correctionEnd).toHaveValue("1841-01-01");
+    fireEvent.change(correctionEnd, { target: { value: "" } });
+    expect(screen.getAllByText("Open-ended")).toHaveLength(2);
+    fireEvent.change(correctionEnd, { target: { value: "1841-01-01" } });
+    fireEvent.change(correctionStart, { target: { value: "1840-06-01" } });
+    expect(screen.getByText(/leaves a gap: 1840-01-01 to 1840-06-01/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save correction" })).toBeDisabled();
+    fireEvent.change(correctionStart, { target: { value: "1839-01-01" } });
+    expect(screen.getByText("Shortened")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+    expect(await screen.findByText("History corrected.")).toBeInTheDocument();
+    expect(correct).toHaveBeenCalledWith("ada", expect.objectContaining({
+        sourceArchiveId: "latest", expectedArchiveIds: ["version-1", "latest", "saved"],
+        validFrom: "1839-01-01", validTo: "1841-01-01"
+    }));
 
     details.mockResolvedValueOnce({ ...latest, archiveId: "saved", city: "Berlin" });
     fireEvent.click(screen.getByRole("link", { name: "Back to person" }));

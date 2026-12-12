@@ -152,7 +152,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-018 Correct a person profile retroactively
 
 - **Actor and goal** — An authenticated API caller corrects an existing person's profile history.
-- **Scenario** — Submit a complete profile with inclusive start and exclusive end dates. The API replaces covered versions, preserves uncovered profile intervals, and applies corrected lifespan bounds across the timeline.
+- **Scenario** — Submit a complete profile with inclusive start and exclusive end dates. The API replaces covered versions, preserves uncovered profile intervals, and applies corrected lifespan bounds across the timeline. In the WebClient, Correct history replaces the selected version and previews the resulting intervals before saving.
 - **Exceptions** — A detached interval, invalid lifespan bound, missing identity, or concurrent timeline change prevents the correction.
 - **Requirements** — See the [UC-018 mapping](../_generated/traceability.md#uc-018).
 

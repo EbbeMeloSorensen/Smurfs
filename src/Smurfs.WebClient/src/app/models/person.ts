@@ -34,6 +34,11 @@ export type PersonVersionUpdate = Omit<Person, "id" | "archiveId" | "validTo" | 
     validFrom: string;
 };
 
+export type PersonCorrection = Omit<PersonVersion, "id" | "archiveId"> & {
+    sourceArchiveId: string;
+    expectedArchiveIds: string[];
+};
+
 export function personName(person: PersonSummary) {
     return `${person.firstName ?? ""} ${person.surname ?? ""}`.trim() || "Unnamed person";
 }

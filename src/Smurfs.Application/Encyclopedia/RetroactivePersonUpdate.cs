@@ -25,6 +25,16 @@ public static class RetroactivePersonUpdate
         /// Gets the exclusive end of the correction, or the open-end sentinel.
         /// </summary>
         public required DateOnly ValidTo { get; init; }
+
+        /// <summary>
+        /// Gets the archive ID of the version whose entire old interval is replaced.
+        /// </summary>
+        public Guid? SourceArchiveId { get; init; }
+
+        /// <summary>
+        /// Gets the current archive IDs shown in the caller's preview.
+        /// </summary>
+        public Guid[]? ExpectedArchiveIds { get; init; }
     }
 
     /// <summary>
@@ -61,16 +71,70 @@ public static class RetroactivePersonUpdate
                     : new Outcome(MissingPerson: true);
             }
 
-            if (!current.Any(version => version.ValidFrom < version.ValidTo &&
+            var expected = current.Select(version => version.ArchiveId).ToArray();
+            if ((profile.ExpectedArchiveIds is { } reviewed && !expected.ToHashSet().SetEquals(reviewed)) ||
+                (profile.SourceArchiveId is { } source && !expected.Contains(source)))
+            {
+                return new Outcome(Error: "The profile timeline has changed. Reload it and retry.", Conflict: true);
+            }
+
+            if (profile.SourceArchiveId is null && !current.Any(version => version.ValidFrom < version.ValidTo &&
                 version.ValidFrom <= profile.ValidTo && profile.ValidFrom <= version.ValidTo))
             {
                 return new Outcome(Error: "The correction must overlap or touch the existing timeline.");
             }
 
-            var firstDate = current.Min(version => version.ValidFrom);
-            var lastDate = current.Max(version => version.ValidTo);
-            var lifespanStart = profile.ValidFrom < firstDate ? profile.ValidFrom : firstDate;
-            var lifespanEnd = profile.ValidTo > lastDate ? profile.ValidTo : lastDate;
+            var boundsChanged = current.Any(version => version.LatestPossibleBirthDate != profile.LatestPossibleBirthDate ||
+                version.EarliestPossibleDeathDate != profile.EarliestPossibleDeathDate);
+            var planned = new List<(PersonVersion Version, DateOnly From, DateOnly To)>();
+            var superseded = new List<Guid>();
+            foreach (var version in current)
+            {
+                if (version.ArchiveId == profile.SourceArchiveId)
+                {
+                    superseded.Add(version.ArchiveId);
+                    continue;
+                }
+
+                var overlaps = version.ValidFrom < profile.ValidTo && profile.ValidFrom < version.ValidTo;
+                if (overlaps || boundsChanged)
+                {
+                    superseded.Add(version.ArchiveId);
+                }
+
+                if (!overlaps)
+                {
+                    planned.Add((version, version.ValidFrom, version.ValidTo));
+                    continue;
+                }
+
+                if (version.ValidFrom < profile.ValidFrom)
+                {
+                    planned.Add((version, version.ValidFrom, profile.ValidFrom));
+                }
+
+                if (profile.ValidTo < version.ValidTo)
+                {
+                    planned.Add((version, profile.ValidTo, version.ValidTo));
+                }
+            }
+
+            var intervals = planned.Select(item => (item.From, item.To))
+                .Append((From: profile.ValidFrom, To: profile.ValidTo)).OrderBy(item => item.From).ToArray();
+            var lifespanStart = intervals[0].From;
+            var lifespanEnd = intervals[0].To;
+            foreach (var interval in intervals.Skip(1))
+            {
+                if (profile.SourceArchiveId is not null && interval.From > lifespanEnd)
+                {
+                    return new Outcome(Error: $"The correction leaves a gap from {lifespanEnd:yyyy-MM-dd} to {interval.From:yyyy-MM-dd}.");
+                }
+
+                if (interval.To > lifespanEnd)
+                {
+                    lifespanEnd = interval.To;
+                }
+            }
             if (profile.LatestPossibleBirthDate is { } birth &&
                 (birth < lifespanStart || (lifespanEnd != DateOnly.MaxValue && birth >= lifespanEnd)))
             {
@@ -91,45 +155,15 @@ public static class RetroactivePersonUpdate
             }
 
             var correction = profile.ToVersion(current[0].Person, recordedAt, profile.ValidFrom, profile.ValidTo);
-            var boundsChanged = current.Any(version => version.LatestPossibleBirthDate != profile.LatestPossibleBirthDate ||
-                version.EarliestPossibleDeathDate != profile.EarliestPossibleDeathDate);
-            var superseded = new List<Guid>();
-            var additions = new List<PersonVersion> { correction };
-            foreach (var version in current)
-            {
-                var overlaps = version.ValidFrom < profile.ValidTo && profile.ValidFrom < version.ValidTo;
-                if (!overlaps && !boundsChanged)
-                {
-                    continue;
-                }
-
-                superseded.Add(version.ArchiveId);
-                if (!overlaps)
-                {
-                    additions.Add(Copy(version, version.ValidFrom, version.ValidTo));
-                    continue;
-                }
-
-                if (version.ValidFrom < profile.ValidFrom)
-                {
-                    additions.Add(Copy(version, version.ValidFrom, profile.ValidFrom));
-                }
-
-                if (profile.ValidTo < version.ValidTo)
-                {
-                    additions.Add(Copy(version, profile.ValidTo, version.ValidTo));
-                }
-            }
-
-            var expected = current.Select(version => version.ArchiveId).ToArray();
+            var replacements = superseded.ToHashSet();
+            var additions = planned.Where(item => replacements.Contains(item.Version.ArchiveId))
+                .Select(item => item.Version.CopyForInterval(recordedAt, item.From, item.To,
+                    profile.LatestPossibleBirthDate, profile.EarliestPossibleDeathDate))
+                .Prepend(correction).ToArray();
             return await unit.People.CorrectTimelineAsync(request.Id, expected, superseded, additions, recordedAt,
                 cancellationToken)
                 ? new Outcome(correction.ArchiveId)
                 : new Outcome(Error: "The profile timeline has changed. Reload it and retry.", Conflict: true);
-
-            PersonVersion Copy(PersonVersion version, DateOnly from, DateOnly to) =>
-                version.CopyForInterval(recordedAt, from, to, profile.LatestPossibleBirthDate,
-                    profile.EarliestPossibleDeathDate);
         }
     }
 }

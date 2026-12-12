@@ -97,6 +97,43 @@ public sealed class RetroactivePersonUpdateTests
         Assert.NotNull(extension.ArchiveId);
         Assert.Equal(extension.ArchiveId, (await reads.FindAsync(person.Id, ct, Date(1890)))?.ArchiveId);
 
+        var gap = await handler.Handle(new(person.Id, new()
+        {
+            SourceArchiveId = split.ArchiveId,
+            ValidFrom = Date(1926),
+            ValidTo = Date(1935),
+            City = "Corrected",
+            LatestPossibleBirthDate = birth,
+            EarliestPossibleDeathDate = death
+        }), ct);
+        Assert.Contains("leaves a gap", gap.Error);
+        var originalEdge = await reads.FindAsync(person.Id, ct, Date(1890));
+        Assert.NotNull(originalEdge?.RecordedAt);
+        var trimmed = await handler.Handle(new(person.Id, new()
+        {
+            SourceArchiveId = extension.ArchiveId,
+            ValidFrom = Date(1895),
+            ValidTo = Date(1900),
+            City = "Corrected",
+            LatestPossibleBirthDate = birth,
+            EarliestPossibleDeathDate = death
+        }), ct);
+        Assert.NotNull(trimmed.ArchiveId);
+        Assert.Null(await reads.FindAsync(person.Id, ct, Date(1890)));
+        Assert.Equal(extension.ArchiveId,
+            (await reads.FindAsync(person.Id, ct, Date(1890), originalEdge.RecordedAt))?.ArchiveId);
+        var expanded = await handler.Handle(new(person.Id, new()
+        {
+            SourceArchiveId = trimmed.ArchiveId,
+            ValidFrom = Date(1880),
+            ValidTo = Date(1900),
+            City = "Corrected",
+            LatestPossibleBirthDate = birth,
+            EarliestPossibleDeathDate = death
+        }), ct);
+        Assert.NotNull(expanded.ArchiveId);
+        Assert.Equal(expanded.ArchiveId, (await reads.FindAsync(person.Id, ct, Date(1880)))?.ArchiveId);
+
         var prospective = new ProspectivePersonUpdate.Handler(factory);
         var rejected = await prospective.Handle(new(person.Id, new()
         {

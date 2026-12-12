@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { history } from '../..';
 import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
-import { Person, PersonSummary, PersonVersion, PersonVersionUpdate } from '../models/person';
+import { Person, PersonCorrection, PersonSummary, PersonVersion, PersonVersionUpdate } from '../models/person';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -101,7 +101,9 @@ const People = {
         }).then(response => response.status === 404 ? null : response.data),
     versions: (id: string) => requests.get<PersonVersion[]>(`/people/${id}/versions`),
     recordChange: (id: string, profile: PersonVersionUpdate) => requests.post<{ id: string; archiveId: string }>(
-        `/people/${id}/versions`, profile)
+        `/people/${id}/versions`, profile),
+    correctHistory: (id: string, profile: PersonCorrection) => requests.post<{ id: string; archiveId: string }>(
+        `/people/${id}/versions/retroactive`, profile)
 };
 
 const Account = {
