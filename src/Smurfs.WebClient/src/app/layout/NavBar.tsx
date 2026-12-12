@@ -1,7 +1,7 @@
 import { observer } from "mobx-react-lite";
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { Button, Container, Menu, Dropdown } from "semantic-ui-react";
+import { Container, Menu, Dropdown } from "semantic-ui-react";
 import { useStore } from "../stores/store";
 
 export default observer(function NavBar() {
@@ -21,14 +21,6 @@ export default observer(function NavBar() {
                 </Menu.Item>
                 <Menu.Item as={NavLink} to="/smurfs" name="Smurf Overview" />
                 <Menu.Item as={NavLink} to="/people" name="People" />
-                <Menu.Item>
-                    <Button
-                        as={NavLink}
-                        to="/smurfs/new"
-                        positive
-                        content="Create Smurf"
-                    />
-                </Menu.Item>
                 <Menu.Item as={NavLink} to="/errors" name="Errors" />
                 <Menu.Item position="right">
                     <Dropdown pointing="top left" text={user?.displayName}>

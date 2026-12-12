@@ -1,7 +1,8 @@
 import { observer } from "mobx-react-lite";
 import React, { useEffect, useState } from "react";
 import InfiniteScroll from "react-infinite-scroller";
-import { Grid, Loader } from "semantic-ui-react";
+import { Link } from "react-router-dom";
+import { Grid, Header, Loader } from "semantic-ui-react";
 import { PagingParams } from "../../../app/models/pagination";
 import { useStore } from "../../../app/stores/store";
 import SmurfFilters from "./SmurfFilters";
@@ -26,6 +27,11 @@ export default observer(function SmurfDashboard() {
     return (
         <Grid>
             <Grid.Column width='10'>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center",
+                    justifyContent: "space-between", gap: "0.5em", marginBottom: "1em" }}>
+                    <Header as="h1" style={{ margin: 0 }}>Smurf Overview</Header>
+                    <Link className="ui button" to="/smurfs/new">Create Smurf</Link>
+                </div>
                 {smurfStore.loadingInitial && !loadingNext ? (
                     <>
                         <SmurfListItemPlaceholder />
