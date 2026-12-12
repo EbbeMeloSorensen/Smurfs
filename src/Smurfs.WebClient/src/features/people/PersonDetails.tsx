@@ -101,12 +101,14 @@ export default function PersonDetails() {
             {selected?.failed && <Message negative content="Unable to load this person." />}
             {selected && !selected.failed && !person && <Message info content="No profile for this date." />}
             {person && !editing && (
-                <Table definition>
+                <Table compact unstackable>
                     <Table.Body>
                         {fields.map(([label, value]) => (
                             <Table.Row key={label}>
-                                <Table.Cell as="th" scope="row">{label}</Table.Cell>
-                                <Table.Cell style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                                <Table.Cell as="th" scope="row" style={{ width: "clamp(8rem, 27vw, 13rem)", verticalAlign: "top" }}>
+                                    {label}
+                                </Table.Cell>
+                                <Table.Cell style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", verticalAlign: "top" }}>
                                     {value?.trim() ? value : "Unknown"}
                                 </Table.Cell>
                             </Table.Row>
