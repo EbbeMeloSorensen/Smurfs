@@ -102,7 +102,11 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
     return (
         <Grid stackable>
             <Grid.Column width={10}>
-                <Header as="h1" content="People" />
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center",
+                    justifyContent: "space-between", gap: "0.5em", marginBottom: "1em" }}>
+                    <Header as="h1" style={{ margin: 0 }}>People</Header>
+                    <Link className="ui button" to={{ pathname: "/people/new", search: searchParams }}>Create person</Link>
+                </div>
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
                     <List divided>

@@ -4,12 +4,13 @@ import { MemoryRouter, Route, Switch } from "react-router-dom";
 import agent from "../../app/api/agent";
 import { PaginatedResult } from "../../app/models/pagination";
 import PeopleDashboard from "./PeopleDashboard";
+import CreatePersonForm from "./CreatePersonForm";
 import PersonDetails from "./PersonDetails";
 import PersonLifeline from "./PersonLifeline";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { People: { list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
+    default: { People: { create: jest.fn(), list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
 }));
 
 test("searches from the first page using the full-name filter and chosen ordering", async () => {
@@ -150,6 +151,11 @@ test("opens a read-only person profile and changes its valid date", async () => 
     fireEvent.click(screen.getByRole("button", { name: "Correct history starting 1840-01-01" }));
     const correctionStart = screen.getByLabelText("Valid from");
     expect(correctionStart).toHaveValue("1840-01-01");
+    const correctionCity = screen.getByLabelText("City");
+    fireEvent.change(correctionCity, { target: { value: "Berlin" } });
+    expect(screen.getByText("This version would be adjacent to an identical profile.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save correction" })).toBeDisabled();
+    fireEvent.change(correctionCity, { target: { value: "Paris" } });
     const correctionEnd = screen.getByLabelText("Valid to (exclusive)");
     expect(correctionEnd).toHaveValue("1841-01-01");
     fireEvent.change(correctionEnd, { target: { value: "" } });
@@ -162,6 +168,8 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(screen.getByText("Shortened")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
     expect(await screen.findByText("History corrected.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss success message" }));
+    expect(screen.queryByText("History corrected.")).not.toBeInTheDocument();
     expect(correct).toHaveBeenCalledWith("ada", expect.objectContaining({
         sourceArchiveId: "latest", expectedArchiveIds: ["version-1", "latest", "saved"],
         validFrom: "1839-01-01", validTo: "1841-01-01"
@@ -186,7 +194,7 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(screen.getByText("Added")).toBeInTheDocument();
     expect(screen.getAllByText("Unchanged interval")).toHaveLength(3);
     fireEvent.change(screen.getByLabelText("Copy details from"), { target: { value: "version-1" } });
-    expect(screen.getByText("The new version would be adjacent to an identical profile.")).toBeInTheDocument();
+    expect(screen.getByText("This version would be adjacent to an identical profile.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save version" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("City"), { target: { value: "Paris" } });
     fireEvent.click(screen.getByRole("button", { name: "Save version" }));
@@ -209,4 +217,34 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(screen.getByLabelText("Valid on")).toHaveValue("1840-01-01");
     expect(screen.getByLabelText("Name contains")).toHaveValue("Ada");
     expect(screen.getByLabelText("Newest first")).toBeChecked();
+});
+
+test("creates a person from the People list with optional validity dates", async () => {
+    const list = agent.People.list as jest.MockedFunction<typeof agent.People.list>;
+    const create = agent.People.create as jest.MockedFunction<typeof agent.People.create>;
+    const page = { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 };
+    list.mockResolvedValueOnce(new PaginatedResult([], { ...page, totalItems: 0 }));
+    list.mockResolvedValueOnce(new PaginatedResult([
+        { id: "new", archiveId: "initial", firstName: "Grace", surname: "Hopper" }
+    ], page));
+    create.mockResolvedValueOnce({ id: "new" });
+
+    render(
+        <MemoryRouter initialEntries={["/people"]}>
+            <Switch>
+                <Route exact path="/people" component={PeopleDashboard} />
+                <Route exact path="/people/new" component={CreatePersonForm} />
+            </Switch>
+        </MemoryRouter>
+    );
+    expect(await screen.findByText("No people found.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Create person" }));
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Grace" } });
+    fireEvent.change(screen.getByLabelText("Surname"), { target: { value: "Hopper" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create person" }));
+    expect(await screen.findByRole("link", { name: "Grace Hopper" })).toBeInTheDocument();
+    const [request] = create.mock.calls[0];
+    expect(request).toMatchObject({ firstName: "Grace", surname: "Hopper" });
+    expect(request).not.toHaveProperty("validFrom");
+    expect(request).not.toHaveProperty("validTo");
 });

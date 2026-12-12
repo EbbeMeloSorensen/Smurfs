@@ -201,7 +201,11 @@ In person details, **Record a change** loads the latest version and prefills an 
 
 Choose **Correct history** on a lifeline row to replace that version’s entire old interval. Edit profile values and both dates, including the outer dates, then review the resulting intervals. Leave **Valid to** blank to remove a finite end date. A gap prevents saving. The WebClient sends the selected row’s `sourceArchiveId` and the preview’s `expectedArchiveIds` to the retroactive endpoint. The API checks the resulting lifespan bounds and returns `409` if the reviewed timeline changed. Requests without `sourceArchiveId` continue to apply a correction over the supplied interval while preserving the previous coverage outside it.
 
-**Add version** starts with blank validity dates. **Copy details from** copies profile values from an existing version and leaves the new dates as entered. The preview retains existing coverage outside the added interval. The WebClient sends the reviewed archive IDs without a source archive ID. The API rejects gaps when those reviewed IDs are supplied. An added interval cannot be adjacent to an identical profile.
+**Add version** starts with blank validity dates. **Copy details from** copies profile values from an existing version and leaves the new dates as entered. The preview retains existing coverage outside the added interval. The WebClient sends the reviewed archive IDs without a source archive ID. The API rejects gaps when those reviewed IDs are supplied. An added or corrected interval cannot be adjacent to an identical profile.
+
+## WebClient person creation
+
+Choose **Create person** on the People list. The form accepts profile details and optional validity dates. A blank start uses today in UTC, and a blank end keeps the profile open-ended. Saving returns to the People list at the new profile's start date. Cancel returns to the previous list filters.
 
 ## WebClient creation
 

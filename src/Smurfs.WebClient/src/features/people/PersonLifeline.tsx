@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Button, Header, Loader, Message, Table } from "semantic-ui-react";
+import { Button, Header, Icon, Loader, Message, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
 import { PersonVersion, personName } from "../../app/models/person";
 import CorrectPersonHistory from "./CorrectPersonHistory";
@@ -40,7 +40,16 @@ export default function PersonLifeline() {
         <>
             <Header as="h1">Person lifeline</Header>
             <Link to={{ pathname: personPath, search }}>Back to person</Link>
-            {saved && <Message positive content={saved} />}
+            {saved && (
+                <Message positive style={{ paddingRight: "3.5em" }}>
+                    <p role="status">{saved}</p>
+                    <button className="ui basic icon button" type="button" aria-label="Dismiss success message"
+                        style={{ position: "absolute", top: "0.5em", right: "0.5em", margin: 0 }}
+                        onClick={() => setSaved("")}>
+                        <Icon name="close" />
+                    </button>
+                </Message>
+            )}
             {versions && versions.length > 0 && !adding && !correction && (
                 <Button type="button" style={{ marginLeft: "0.5em" }}
                     onClick={() => { setSaved(""); setAdding(true); }}>Add version</Button>

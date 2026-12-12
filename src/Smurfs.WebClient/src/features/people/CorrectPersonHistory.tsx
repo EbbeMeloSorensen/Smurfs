@@ -4,23 +4,9 @@ import { Button, Form, Header, Message, Segment, Table } from "semantic-ui-react
 import agent from "../../app/api/agent";
 import { PersonCorrection, PersonVersion, personName } from "../../app/models/person";
 
+import PersonProfileFields, { profileFields, profileFrom } from "./PersonProfileFields";
+
 const openEnd = "9999-12-31";
-
-const fields = [
-    ["firstName", "First name"], ["surname", "Surname"], ["nickname", "Nickname"],
-    ["category", "Category"], ["description", "Description"], ["streetAddress", "Street address"],
-    ["postalCode", "Postal code"], ["city", "City"], ["country", "Country"],
-    ["phoneNumber", "Phone number"], ["emailAddress", "Email address"],
-    ["latestPossibleBirthDate", "Latest possible birth date"],
-    ["earliestPossibleDeathDate", "Earliest possible death date"]
-] as const;
-
-function profileFrom(version?: PersonVersion) {
-    return {
-        ...Object.fromEntries(fields.map(([key]) => [key, version?.[key] ?? null])) as Pick<PersonVersion, typeof fields[number][0]>,
-        gender: version?.gender ?? null
-    };
-}
 
 export default function CorrectPersonHistory({ id, source, versions, onCancel, onReload, onSaved }: {
     id: string;
@@ -54,8 +40,8 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
         if (interval.to > end) end = interval.to;
     }
     const changed = !source || draft.validFrom !== source.validFrom || draft.validTo !== source.validTo ||
-        draft.gender !== source.gender || fields.some(([key]) => draft[key] !== source[key]);
-    const duplicateNeighbor = !source && intervals.some(interval => interval.profile &&
+        draft.gender !== source.gender || profileFields.some(([key]) => draft[key] !== source[key]);
+    const duplicateNeighbor = intervals.some(interval => interval.profile &&
         (interval.to === draft.validFrom || interval.from === draft.validTo) && sameProfile(interval.profile, draft));
     const canSave = validDates && !duplicateNeighbor && !gaps.length && changed && !saving && !stale;
 
@@ -115,30 +101,13 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
                     aria-describedby="correction-end-date-help"
                     onChange={(_, data) => setDraft({ ...draft, validTo: data.value || openEnd })} />
                 <p id="correction-end-date-help">Leave Valid to blank for an open-ended profile.</p>
-                {fields.map(([key, label]) => {
-                    const isDate = key === "latestPossibleBirthDate" || key === "earliestPossibleDeathDate";
-                    const props = { id: key, label, disabled: saving, value: draft[key] ?? "",
-                        onChange: (_: React.SyntheticEvent, data: { value?: string | number }) =>
-                            setDraft({ ...draft, [key]: data.value || null }) };
-                    return key === "description" ? <Form.TextArea key={key} {...props} /> :
-                        <Form.Input key={key} {...props} type={isDate ? "date" : "text"}
-                            min={isDate ? "0001-01-01" : undefined} max={isDate ? "9999-12-31" : undefined} />;
-                })}
-                <Form.Field>
-                    <label htmlFor="correction-gender">Gender</label>
-                    <select id="correction-gender" value={draft.gender ?? ""} disabled={saving}
-                        onChange={event => setDraft({ ...draft, gender: (event.target.value || null) as PersonVersion["gender"] })}>
-                        <option value="">Unknown</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </Form.Field>
+                <PersonProfileFields profile={draft} disabled={saving}
+                    onChange={changes => setDraft({ ...draft, ...changes })} />
                 <p>Birth and death bounds apply to every version in the lifeline.</p>
                 <Header as="h3">Resulting lifeline</Header>
                 {!validDates && <Message warning content="Valid from must be earlier than Valid to." />}
                 {gaps.length > 0 && <Message negative content={`The correction leaves a gap: ${gaps.join("; ")}.`} />}
-                {duplicateNeighbor && <Message negative content="The new version would be adjacent to an identical profile." />}
+                {duplicateNeighbor && <Message negative content="This version would be adjacent to an identical profile." />}
                 {intervals.length > 0 && (
                     <div style={{ overflowX: "auto" }}>
                         <Table unstackable>
@@ -172,7 +141,7 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
 
 function sameProfile(version: PersonVersion, draft: PersonCorrection) {
     // Lifespan bounds apply to all rows in the resulting timeline.
-    return version.gender === draft.gender && fields.every(([key]) =>
+    return version.gender === draft.gender && profileFields.every(([key]) =>
         key === "latestPossibleBirthDate" || key === "earliestPossibleDeathDate" || version[key] === draft[key]);
 }
 

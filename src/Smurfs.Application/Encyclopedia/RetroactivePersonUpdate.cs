@@ -155,11 +155,11 @@ public static class RetroactivePersonUpdate
             }
 
             var correction = profile.ToVersion(current[0].Person, recordedAt, profile.ValidFrom, profile.ValidTo);
-            if (profile.SourceArchiveId is null && profile.ExpectedArchiveIds is not null &&
+            if ((profile.SourceArchiveId is not null || profile.ExpectedArchiveIds is not null) &&
                 planned.Any(item => (item.To == correction.ValidFrom || item.From == correction.ValidTo) &&
                     ProfileValues(item.Version) == ProfileValues(correction)))
             {
-                return new Outcome(Error: "The new version would be adjacent to an identical profile.");
+                return new Outcome(Error: "This version would be adjacent to an identical profile.");
             }
 
             var replacements = superseded.ToHashSet();

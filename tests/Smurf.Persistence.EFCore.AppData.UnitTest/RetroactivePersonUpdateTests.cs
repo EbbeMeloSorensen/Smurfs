@@ -111,6 +111,17 @@ public sealed class RetroactivePersonUpdateTests
         Assert.Contains("adjacent to an identical profile", duplicate.Error);
         Assert.Null(await reads.FindAsync(person.Id, ct, Date(1880)));
 
+        var duplicateCorrection = await handler.Handle(new(person.Id, new()
+        {
+            SourceArchiveId = split.ArchiveId,
+            ValidFrom = Date(1925),
+            ValidTo = Date(1935),
+            City = "Corrected",
+            LatestPossibleBirthDate = birth,
+            EarliestPossibleDeathDate = death
+        }), ct);
+        Assert.Contains("adjacent to an identical profile", duplicateCorrection.Error);
+
         var gap = await handler.Handle(new(person.Id, new()
         {
             SourceArchiveId = split.ArchiveId,
