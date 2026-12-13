@@ -131,7 +131,7 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(screen.getByRole("link", { name: "Charles Example" })).toBeInTheDocument();
     expect(relations).toHaveBeenLastCalledWith("ada", "1840-01-01", firstPageRequest[2], 2);
     expect(screen.queryByRole("button", { name: "Load next page" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit relation" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
     expect(createRelation).toHaveBeenCalledWith(expect.objectContaining({
         subjectPersonId: "ada", objectPersonId: "charles", validTo: "9999-12-31"
     }));
@@ -307,7 +307,16 @@ test("creates a person from the People list with optional validity dates", async
     );
     expect(await screen.findByText("No people found.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Create person" }));
+    expect(screen.getByLabelText("Gender")).toBeInTheDocument();
+    expect(screen.getByLabelText("Description")).toBeInTheDocument();
+    expect(screen.queryByLabelText("City")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Valid from")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Grace" } });
+    fireEvent.click(screen.getByRole("button", { name: "Show more details" }));
+    expect(screen.getByLabelText("City")).toBeInTheDocument();
+    expect(screen.getByLabelText("Valid from")).toBeInTheDocument();
+    expect(screen.getByLabelText("First name")).toHaveValue("Grace");
+    expect(screen.queryByRole("button", { name: "Show more details" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Surname"), { target: { value: "Hopper" } });
     fireEvent.click(screen.getByRole("button", { name: "Create person" }));
     expect(await screen.findByRole("link", { name: "Grace Hopper" })).toBeInTheDocument();

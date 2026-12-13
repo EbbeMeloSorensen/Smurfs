@@ -55,8 +55,11 @@ export default function PersonRelations({ person, validOn, search }: { person: P
 
     return (
         <Segment>
-            <Header as="h2">Relations</Header>
-            {!draft && <Button type="button" style={{ marginBottom: "0.75em" }} onClick={() => setDraft("new")}>Add relation</Button>}
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center",
+                justifyContent: "space-between", gap: "0.5em", marginBottom: "0.75em" }}>
+                <Header as="h2" style={{ margin: 0 }}>Relations</Header>
+                {!draft && <Button type="button" onClick={() => setDraft("new")}>Add relation</Button>}
+            </div>
             {draft && <RelationForm person={person} validOn={validOn} relation={draft === "new" ? undefined : draft}
                 onCancel={() => setDraft(undefined)} onReload={reload} onSaved={reload} />}
             <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
@@ -80,7 +83,7 @@ export default function PersonRelations({ person, validOn, search }: { person: P
                                 {dates && <div><small>{dates}</small></div>}
                             </div>
                             {!draft && <Button size="small" type="button" style={{ flexShrink: 0, margin: 0 }}
-                                onClick={() => setDraft(relation)}>Edit relation</Button>}
+                                onClick={() => setDraft(relation)}>Edit</Button>}
                         </div>
                     );
                 })}

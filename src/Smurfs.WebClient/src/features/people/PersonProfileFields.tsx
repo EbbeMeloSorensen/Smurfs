@@ -18,14 +18,16 @@ export function profileFrom(version?: PersonVersion) {
     };
 }
 
-export default function PersonProfileFields({ profile, disabled, onChange }: {
+export default function PersonProfileFields({ profile, disabled, onChange, brief = false }: {
     profile: PersonProfile;
     disabled: boolean;
+    brief?: boolean;
     onChange: (changes: Partial<PersonProfile>) => void;
 }) {
     return (
         <>
-            {profileFields.map(([key, label]) => {
+            {profileFields.filter(([key]) => !brief ||
+                key === "firstName" || key === "surname" || key === "description").map(([key, label]) => {
                 const isDate = key === "latestPossibleBirthDate" || key === "earliestPossibleDeathDate";
                 const props = { id: key, label, disabled, value: profile[key] ?? "",
                     onChange: (_: React.SyntheticEvent, data: { value?: string | number }) =>

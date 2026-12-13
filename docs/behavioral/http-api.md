@@ -207,7 +207,7 @@ Choose **Correct history** on a lifeline row to replace that version’s entire 
 
 ## WebClient person creation
 
-Choose **Create person** on the People list. The form accepts profile details and optional validity dates. A blank start uses today in UTC, and a blank end keeps the profile open-ended. Saving returns to the People list at the new profile's start date. Cancel returns to the previous list filters.
+Choose **Create person** on the People list. The form starts with first name, surname, gender, and description. **Show more details** reveals the remaining profile fields and optional validity dates. A blank start uses today in UTC, and a blank end keeps the profile open-ended. Saving returns to the People list at the new profile's start date. Cancel returns to the previous list filters.
 
 ## Revise a person relation
 

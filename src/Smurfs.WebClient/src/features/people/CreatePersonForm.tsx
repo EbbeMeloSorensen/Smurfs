@@ -11,6 +11,7 @@ export default function CreatePersonForm() {
     const [profile, setProfile] = useState(() => profileFrom());
     const [validFrom, setValidFrom] = useState("");
     const [validTo, setValidTo] = useState("");
+    const [expanded, setExpanded] = useState(false);
     const [saving, setSaving] = useState(false);
     const inFlight = useRef(false);
     const [error, setError] = useState("");
@@ -45,15 +46,19 @@ export default function CreatePersonForm() {
             <Header as="h1">Create person</Header>
             {error && <Message negative content={error} />}
             <Form className="person-profile-form" onSubmit={save}>
-                <PersonProfileFields profile={profile} disabled={saving}
+                <PersonProfileFields profile={profile} disabled={saving} brief={!expanded}
                     onChange={changes => setProfile(previous => ({ ...previous, ...changes }))} />
-                <Form.Input id="create-person-from" label="Valid from" type="date" min="0001-01-01"
-                    max="9999-12-30" disabled={saving} value={validFrom}
-                    onChange={(_, data) => setValidFrom(data.value)} />
-                <Form.Input id="create-person-to" label="Valid to (exclusive)" type="date" min="0001-01-01"
-                    max="9999-12-30" disabled={saving} value={validTo}
-                    onChange={(_, data) => setValidTo(data.value)} />
-                <p>Leave Valid from blank to start today in UTC. Leave Valid to blank for an open-ended profile.</p>
+                {expanded ? <>
+                    <Form.Input id="create-person-from" label="Valid from" type="date" min="0001-01-01"
+                        max="9999-12-30" disabled={saving} value={validFrom}
+                        onChange={(_, data) => setValidFrom(data.value)} />
+                    <Form.Input id="create-person-to" label="Valid to (exclusive)" type="date" min="0001-01-01"
+                        max="9999-12-30" disabled={saving} value={validTo}
+                        onChange={(_, data) => setValidTo(data.value)} />
+                    <p>Leave Valid from blank to start today in UTC. Leave Valid to blank for an open-ended profile.</p>
+                </> : (
+                    <Button type="button" disabled={saving} onClick={() => setExpanded(true)}>Show more details</Button>
+                )}
                 {invalidRange && <Message negative content="Valid to must be later than Valid from." />}
                 <Button primary type="submit" disabled={saving || invalidRange} loading={saving}>Create person</Button>
                 {saving ? <Button type="button" disabled>Cancel</Button> :
