@@ -145,7 +145,7 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
                             <option value="Other">Other</option>
                         </select>
                     </Form.Field>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5em" }}>
+                    <div className="person-actions">
                         <Button primary type="submit" loading={saving} disabled={!validDate || saving || conflict}>
                             Save change
                         </Button>

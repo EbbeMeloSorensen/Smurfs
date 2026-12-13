@@ -108,7 +108,7 @@ export default function PersonDetails() {
                         </p>
                     )}
                     {!editing && (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5em", marginTop: "1em" }}>
+                        <div className="person-actions" style={{ marginTop: "1em" }}>
                             {person && (
                                 <Button type="button" disabled={deleting} onClick={() => setEditing(true)}>Record a change</Button>
                             )}

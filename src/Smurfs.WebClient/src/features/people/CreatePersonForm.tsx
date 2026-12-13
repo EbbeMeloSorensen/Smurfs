@@ -56,13 +56,16 @@ export default function CreatePersonForm() {
                         max="9999-12-30" disabled={saving} value={validTo}
                         onChange={(_, data) => setValidTo(data.value)} />
                     <p>Leave Valid from blank to start today in UTC. Leave Valid to blank for an open-ended profile.</p>
-                </> : (
-                    <Button type="button" disabled={saving} onClick={() => setExpanded(true)}>Show more details</Button>
-                )}
+                </> : null}
                 {invalidRange && <Message negative content="Valid to must be later than Valid from." />}
-                <Button primary type="submit" disabled={saving || invalidRange} loading={saving}>Create person</Button>
-                {saving ? <Button type="button" disabled>Cancel</Button> :
-                    <Link className="ui button" to={{ pathname: "/people", search }}>Cancel</Link>}
+                <div className="person-actions">
+                    {!expanded && (
+                        <Button type="button" disabled={saving} onClick={() => setExpanded(true)}>Show more details</Button>
+                    )}
+                    <Button primary type="submit" disabled={saving || invalidRange} loading={saving}>Create person</Button>
+                    {saving ? <Button type="button" disabled>Cancel</Button> :
+                        <Link className="ui button" to={{ pathname: "/people", search }}>Cancel</Link>}
+                </div>
             </Form>
         </Segment>
     );

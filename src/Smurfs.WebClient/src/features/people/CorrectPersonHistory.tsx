@@ -131,7 +131,7 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
                     </div>
                 )}
                 {!changed && <p>No changes to save.</p>}
-                <div style={{ marginTop: "1em" }}>
+                <div className="person-actions" style={{ marginTop: "1em" }}>
                     <Button primary type="submit" disabled={!canSave} loading={saving}>{source ? "Save correction" : "Save version"}</Button>
                     <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>
                     {stale && <Button type="button" onClick={onReload}>Reload lifeline and discard draft</Button>}

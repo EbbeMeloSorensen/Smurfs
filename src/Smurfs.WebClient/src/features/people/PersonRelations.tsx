@@ -210,9 +210,11 @@ function RelationForm({ person, validOn, relation, onCancel, onReload, onSaved }
             {endKind === "date" && <Form.Input id="relation-end" label="End date (exclusive)" type="date"
                 min="0001-01-01" max="9999-12-30" required disabled={saving} value={to}
                 onChange={(_, data) => setTo(data.value)} />}
-            <Button primary type="submit" disabled={!valid || saving || stale} loading={saving}>Save relation</Button>
-            <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>
-            {stale && <Button type="button" onClick={onReload}>Reload relations</Button>}
+            <div className="person-actions">
+                <Button primary type="submit" disabled={!valid || saving || stale} loading={saving}>Save relation</Button>
+                <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>
+                {stale && <Button type="button" onClick={onReload}>Reload relations</Button>}
+            </div>
         </Form>
     );
 }
