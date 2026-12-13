@@ -5,8 +5,8 @@ participant PeopleController as API
 participant "ImportPeople.Handler" as Handler
 participant "AppData unit of work" as Work
 Operator -> API : Authenticated POST /api/people/import
-API -> Handler : Source, dry-run flag, and legacy records
-Handler -> Handler : Validate all records
+API -> Handler : Source, dry-run flag, and legacy people and associations
+Handler -> Handler : Validate records and resolve participant references
 alt rejected
   Handler --> API : Issues
   API --> Operator : 400 with report
@@ -16,7 +16,7 @@ else valid
   alt dry run
     Handler --> API : Preview report
   else commit
-    Handler -> Work : Stage people, versions, and source identities
+    Handler -> Work : Stage people, associations, versions, and source identities
     Handler -> Work : CompleteAsync
     Handler --> API : Commit report
   end

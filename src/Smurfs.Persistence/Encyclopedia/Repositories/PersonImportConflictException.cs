@@ -12,4 +12,11 @@ public sealed class PersonImportConflictException : Exception
         : base("Another import saved one or more source records. Retry the import.", innerException)
     {
     }
+
+    /// <summary>
+    /// Describes a concurrent dataset change that prevents the import.
+    /// </summary>
+    public PersonImportConflictException(string message) : base(message)
+    {
+    }
 }

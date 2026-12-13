@@ -93,4 +93,14 @@ public interface IPersonRepository
     /// </summary>
     Task AddImportedAsync(string source, Guid sourceId, string fingerprint,
         PersonVersion initialVersion, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds previously imported relation identities, including soft-deleted relations.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> GetImportedRelationIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stages an initial relation version for the shared import commit.
+    /// </summary>
+    void AddImportedRelation(PersonRelationVersion initialVersion);
 }

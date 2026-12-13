@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence.EFCore.AppData.Encyclopedia.EntityConfigurations;
 using Smurfs.Persistence.EFCore.AppData.Encyclopedia.Repositories;
 using Smurfs.Persistence.EFCore.AppData.VillageLife.Repositories;
@@ -52,7 +53,32 @@ public sealed class UnitOfWork : IUnitOfWork
     {
         try
         {
+            var relations = _context.ChangeTracker.Entries<PersonRelationVersion>()
+                .Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity).ToList();
+            var newPeople = _context.ChangeTracker.Entries<Person>()
+                .Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity.Id).ToHashSet();
+            var participants = relations.SelectMany(relation => new[] { relation.SubjectPersonId, relation.ObjectPersonId })
+                .Where(id => !newPeople.Contains(id)).Distinct().Order().ToArray();
+            if (participants.Length == 0)
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+                return;
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            foreach (var id in participants)
+            {
+                var locked = await _context.People.Where(person => person.Id == id && person.DeletedAt == null)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(person => person.DeletedAt, person => person.DeletedAt),
+                        cancellationToken);
+                if (locked == 0)
+                {
+                    throw new PersonImportConflictException("A relationship participant was deleted during the import.");
+                }
+            }
+
             await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException exception) when (IsImportConflict(exception))
         {
@@ -76,9 +102,10 @@ public sealed class UnitOfWork : IUnitOfWork
         return exception.InnerException switch
         {
             PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgres =>
-                postgres.ConstraintName == PersonImportReferenceConfiguration.PrimaryKeyName,
+                postgres.ConstraintName == PersonImportReferenceConfiguration.PrimaryKeyName ||
+                exception.Entries.Any(entry => entry.Entity is PersonRelation),
             SqliteException { SqliteExtendedErrorCode: 1555 } =>
-                exception.Entries.Any(entry => entry.Entity is PersonImportReference),
+                exception.Entries.Any(entry => entry.Entity is PersonImportReference or PersonRelation),
             _ => false
         };
     }

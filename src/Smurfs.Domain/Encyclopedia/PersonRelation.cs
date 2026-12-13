@@ -6,6 +6,21 @@ namespace Smurfs.Domain.Encyclopedia;
 public sealed class PersonRelation
 {
     /// <summary>
+    /// Creates a relationship with a generated identity.
+    /// </summary>
+    public PersonRelation()
+    {
+    }
+
+    /// <summary>
+    /// Creates a relationship with a stable import identity.
+    /// </summary>
+    public PersonRelation(Guid id)
+    {
+        Id = id;
+    }
+
+    /// <summary>
     /// Gets the stable relationship identifier.
     /// </summary>
     public Guid Id { get; private set; } = Guid.NewGuid();

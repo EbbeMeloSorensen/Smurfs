@@ -81,6 +81,56 @@ public sealed class ImportPeopleTests
     }
 
     /// <summary>
+    /// Verifies numeric source IDs, atomic rejection, association mapping, and safe reruns.
+    /// </summary>
+    [Fact]
+    public async Task ImportsAssociationsBetweenNewAndPreviouslyImportedPeople()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var provider = CreateProvider(connection);
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<SqliteDataContext>();
+        await context.Database.MigrateAsync();
+        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>();
+        var handler = new ImportPeople.Handler(new UnitOfWorkFactory(factory));
+        var dataset = System.Text.Json.JsonSerializer.Deserialize<ImportPeople.Dataset>("""
+            {"People":[{"Id":1,"FirstName":"Ada","Created":"2020-06-20T12:46:04.113"},
+                       {"Id":2,"FirstName":"Grace","Created":"2020-06-20T12:46:04.113"}],
+             "PersonAssociations":[{"Id":1,"SubjectPersonId":1,"ObjectPersonId":2,
+                                   "Description":"is married to","Created":"2020-06-20T12:46:04.113"}]}
+            """)!;
+        var token = CancellationToken.None;
+        var association = Assert.Single(dataset.PersonAssociations)!;
+        var rejected = await handler.Handle(new("legacy", false, dataset.People,
+            [association with { ObjectPersonId = Guid.NewGuid() }]), token);
+        Assert.Equal("PersonAssociations", Assert.Single(rejected.Issues).Collection);
+        Assert.Empty(await context.People.ToListAsync());
+
+        await handler.Handle(new("legacy", false, [dataset.People[0]]), token);
+        var preview = await handler.Handle(new("legacy", true, dataset.People, dataset.PersonAssociations), token);
+        Assert.Equal(new ImportPeople.AssociationReport(1, 1, 0, 0), preview.PersonAssociations);
+        Assert.Empty(await context.PersonRelationVersions.ToListAsync());
+
+        var imported = await handler.Handle(new("legacy", false, dataset.People, dataset.PersonAssociations), token);
+        Assert.Equal(1, imported.Imported);
+        Assert.Equal(new ImportPeople.AssociationReport(1, 1, 1, 0), imported.PersonAssociations);
+        var version = await context.PersonRelationVersions.Include(row => row.Relation).SingleAsync();
+        var people = await context.PersonVersions.ToDictionaryAsync(row => row.FirstName!, row => row.PersonId);
+        Assert.Equal(people["Ada"], version.SubjectPersonId);
+        Assert.Equal(people["Grace"], version.ObjectPersonId);
+        Assert.Equal("is married to", version.Description);
+        Assert.Equal(DateTimeOffset.Parse("2020-06-20T12:46:04.113Z"), version.Relation.CreatedAt);
+        Assert.Null(version.ValidFrom);
+        Assert.Null(version.ValidTo);
+
+        await new DeletePersonRelation.Handler(new UnitOfWorkFactory(factory)).Handle(new(version.RelationId), token);
+        var rerun = await handler.Handle(new("legacy", false, dataset.People, dataset.PersonAssociations), token);
+        Assert.Equal(new ImportPeople.AssociationReport(1, 0, 0, 1), rerun.PersonAssociations);
+        Assert.Equal(1, await context.PersonRelationVersions.CountAsync());
+    }
+
+    /// <summary>
     /// Verifies that a conflicting source identity rolls back all rows in the competing commit.
     /// </summary>
     [Fact]

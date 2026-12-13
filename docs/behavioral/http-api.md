@@ -40,7 +40,7 @@ An unauthenticated request returns `401`. An invalid body, an unexpected JSON pr
 
 ## Import an Encyclopedia dataset
 
-For [UC-011](../requirements/use-cases.md#uc-011-import-encyclopedia-people), send the legacy JSON array as the request body with `Content-Type: application/json` and an API bearer token:
+For [UC-011](../requirements/use-cases.md#uc-011-import-encyclopedia-people), send a JSON object with `People` and `PersonAssociations` arrays as the request body with `Content-Type: application/json` and an API bearer token:
 
 ```text
 POST /api/people/import?source=legacy-people
@@ -49,9 +49,13 @@ POST /api/people/import?source=legacy-people&dryRun=false
 
 The first request previews the import. The second repeats validation and commits any new rows in one AppData transaction. Use the same source name for reruns. A name may contain 1–64 ASCII letters, digits, hyphens, or underscores and is normalized to lowercase. The endpoint accepts 1–25,000 records and a body up to 20 MiB.
 
-Each row requires a nonempty, unique `Id` and an ISO timestamp in `Created`. `FirstName`, `Surname`, `Nickname`, `Address`, `ZipCode`, `City`, `Category`, and `Description` populate the version. The calendar date as written in `Birthday` becomes `LatestPossibleBirthDate` and `ValidFrom`. A missing or null birthday uses the UTC calendar date of `Created` for `ValidFrom` and leaves the birth date unknown. This fallback applies to newly imported rows. A rerun leaves previously imported timelines in place. `ValidTo` is open-ended. `Created` supplies the UTC person creation timestamp. The server sets the version recording timestamp and generates local IDs.
+The original people-only JSON array is also accepted. Person and association IDs can be nonempty GUIDs or positive integers. Numeric IDs are normalized to GUIDs for matching and reporting. Treat timestamps without an offset as UTC.
+
+Each person row requires a nonempty, unique `Id` and an ISO timestamp in `Created`. `FirstName`, `Surname`, `Nickname`, `Address`, `ZipCode`, `City`, `Category`, and `Description` populate the version. The calendar date as written in `Birthday` becomes `LatestPossibleBirthDate` and `ValidFrom`. A missing or null birthday uses the UTC calendar date of `Created` for `ValidFrom` and leaves the birth date unknown. This fallback applies to newly imported rows. A rerun leaves previously imported timelines in place. `ValidTo` is open-ended. `Created` supplies the UTC person creation timestamp. The server sets the version recording timestamp and generates local IDs.
 
 A successful report counts received, new, imported, and unchanged rows. It lists changed source IDs for review and deleted source IDs in `deletedSourceIds`, and counts supplied `Dead` values, including an explicit `false`. `Dead` has no target field. The import stores a source identity and fingerprint for each created person. Reruns skip previously imported identities, including ones whose inputs changed or whose local person was deleted. Versions stored before the category and description migration start with null values for both fields.
+
+Each association needs a unique `Id`, two distinct `SubjectPersonId` and `ObjectPersonId` values from `People`, a nonblank `Description`, and `Created`. `Created` supplies the relationship creation timestamp. The server records the first version at import time and leaves both validity bounds unknown. The endpoint accepts up to 25,000 associations. The `personAssociations` report counts received, new, imported, and skipped identities. Reruns skip imported associations, including revised or soft-deleted ones. New associations require two active people.
 
 An invalid body or invalid record returns `400`. Record-level validation reports use one-based record positions. A rejected import commits no rows. If a concurrent import commits a matching source identity first, the competing commit rolls back and returns `409`. An unauthenticated request returns `401`.
 

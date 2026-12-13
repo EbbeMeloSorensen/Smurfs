@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Smurfs.Application.Encyclopedia;
 using Smurfs.Persistence.Encyclopedia.Repositories;
 
@@ -206,7 +208,7 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
-    /// Previews or imports a JSON array of legacy Encyclopedia people.
+    /// Previews or imports a legacy Encyclopedia dataset.
     /// </summary>
     [HttpPost("import")]
     [RequestSizeLimit(20 * 1024 * 1024)]
@@ -215,15 +217,31 @@ public sealed class PeopleController : BaseApiController
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ImportPeople.Report>> Import(
-        [FromBody] List<ImportPeople.SourcePerson?> records,
+        [FromBody] JsonElement body,
+        [FromServices] IOptions<JsonOptions> jsonOptions,
         CancellationToken cancellationToken,
         [FromQuery] string? source,
         [FromQuery] bool dryRun = true)
     {
         try
         {
-            var report = await Mediator.Send(new ImportPeople.Command(source, dryRun, records), cancellationToken);
+            var options = jsonOptions.Value.JsonSerializerOptions;
+            var dataset = body.ValueKind == JsonValueKind.Array
+                ? new ImportPeople.Dataset(body.Deserialize<List<ImportPeople.SourcePerson?>>(options)!, [])
+                : body.Deserialize<ImportPeople.Dataset>(options);
+            if (dataset?.People is null || dataset.PersonAssociations is null)
+            {
+                return BadRequest(new ProblemDetails { Title = "Supply People and PersonAssociations arrays." });
+            }
+
+            var report = await Mediator.Send(new ImportPeople.Command(source, dryRun, dataset.People,
+                body.ValueKind == JsonValueKind.Array ? null : dataset.PersonAssociations), cancellationToken);
             return report.Issues.Count == 0 ? Ok(report) : BadRequest(report);
+        }
+        catch (JsonException exception)
+        {
+            ModelState.AddModelError(exception.Path ?? "$", "The value does not match the legacy import format.");
+            return ValidationProblem(ModelState);
         }
         catch (PersonImportConflictException exception)
         {

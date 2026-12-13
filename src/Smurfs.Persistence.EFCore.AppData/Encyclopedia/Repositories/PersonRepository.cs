@@ -203,15 +203,33 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             var matches = await context.Set<PersonImportReference>().AsNoTracking()
                 .Where(reference => reference.Source == source && ids.Contains(reference.SourceId))
                 .Join(context.People, reference => reference.PersonId, person => person.Id,
-                    (reference, person) => new { reference.SourceId, reference.Fingerprint, IsDeleted = person.DeletedAt != null })
+                    (reference, person) => new { reference.SourceId, reference.Fingerprint, reference.PersonId, IsDeleted = person.DeletedAt != null })
                 .ToListAsync(cancellationToken);
             foreach (var match in matches)
             {
-                statuses.Add(match.SourceId, new PersonImportStatus(match.Fingerprint, match.IsDeleted));
+                statuses.Add(match.SourceId, new PersonImportStatus(match.Fingerprint, match.IsDeleted, match.PersonId));
             }
         }
 
         return statuses;
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetImportedRelationIdsAsync(
+        IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var existing = new HashSet<Guid>();
+        foreach (var batch in ids.Chunk(500))
+        {
+            existing.UnionWith(await context.PersonRelations.Where(relation => batch.Contains(relation.Id))
+                .Select(relation => relation.Id).ToListAsync(cancellationToken));
+        }
+
+        return existing;
+    }
+
+    public void AddImportedRelation(PersonRelationVersion initialVersion)
+    {
+        context.PersonRelationVersions.Add(initialVersion);
     }
 
     public async Task AddImportedAsync(string source, Guid sourceId, string fingerprint,
