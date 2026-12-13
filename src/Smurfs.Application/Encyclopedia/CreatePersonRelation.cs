@@ -71,11 +71,6 @@ public static class CreatePersonRelation
             }
 
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
-            if (!await unit.People.AreActiveAsync(request.SubjectPersonId, request.ObjectPersonId, cancellationToken))
-            {
-                return Result<CreatedRelation>.Failure("Both participants must be active people.");
-            }
-
             var now = DateTimeOffset.UtcNow;
             var relation = new PersonRelation { CreatedAt = now };
             var version = new PersonRelationVersion(relation)
@@ -87,8 +82,11 @@ public static class CreatePersonRelation
                 ValidTo = request.ValidTo,
                 RecordedAt = now
             };
-            await unit.People.AddRelationAsync(version, cancellationToken);
-            await unit.CompleteAsync(cancellationToken);
+            if (!await unit.People.TryCreateRelationAsync(version, cancellationToken))
+            {
+                return Result<CreatedRelation>.Failure("Both participants must be active people.");
+            }
+
             return Result<CreatedRelation>.Success(new CreatedRelation(relation.Id, version.ArchiveId));
         }
     }

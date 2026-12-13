@@ -95,9 +95,18 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             (person.Id == subjectPersonId || person.Id == objectPersonId), cancellationToken) == 2;
     }
 
-    public async Task AddRelationAsync(PersonRelationVersion initialVersion, CancellationToken cancellationToken)
+    public async Task<bool> TryCreateRelationAsync(PersonRelationVersion initialVersion, CancellationToken cancellationToken)
     {
-        await context.PersonRelationVersions.AddAsync(initialVersion, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await LockRelationParticipantsAsync(initialVersion, cancellationToken))
+        {
+            return false;
+        }
+
+        context.PersonRelationVersions.Add(initialVersion);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     public Task<PersonRelationVersion?> FindCurrentRelationAsync(Guid id, CancellationToken cancellationToken)
@@ -111,12 +120,9 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        foreach (var participant in new[] { replacement.SubjectPersonId, replacement.ObjectPersonId }.Order())
+        if (!await LockRelationParticipantsAsync(replacement, cancellationToken))
         {
-            if (!await LockActivePersonAsync(participant, cancellationToken))
-            {
-                return false;
-            }
+            return false;
         }
 
         var changed = await context.PersonRelationVersions.Where(version => version.ArchiveId == expectedArchiveId &&
@@ -137,10 +143,24 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
 
     public async Task<bool> SoftDeleteAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken)
     {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var people = context.People.Where(person => person.Id == id);
         var updated = await people.Where(person => person.DeletedAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(person => person.DeletedAt, deletedAt), cancellationToken);
-        return updated > 0 || await people.AnyAsync(cancellationToken);
+        if (updated == 0)
+        {
+            return await people.AnyAsync(cancellationToken);
+        }
+
+        var relationIds = context.PersonRelationVersions
+            .Where(version => version.SupersededAt == DateTimeOffset.MaxValue &&
+                (version.SubjectPersonId == id || version.ObjectPersonId == id))
+            .Select(version => version.RelationId);
+        await context.PersonRelations.Where(relation => relation.DeletedAt == null && relationIds.Contains(relation.Id))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(relation => relation.DeletedAt, deletedAt), cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     public async Task<EncyclopediaClearResult> ClearAsync(CancellationToken cancellationToken)
@@ -193,6 +213,19 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
     {
         return CurrentVersions(id).OrderByDescending(version => version.ValidFrom)
             .ThenByDescending(version => version.ArchiveId);
+    }
+
+    private async Task<bool> LockRelationParticipantsAsync(PersonRelationVersion version, CancellationToken cancellationToken)
+    {
+        foreach (var participant in new[] { version.SubjectPersonId, version.ObjectPersonId }.Order())
+        {
+            if (!await LockActivePersonAsync(participant, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private async Task<bool> LockActivePersonAsync(Guid id, CancellationToken cancellationToken)

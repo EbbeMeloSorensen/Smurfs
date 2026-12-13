@@ -46,9 +46,9 @@ public interface IPersonRepository
     Task<bool> AreActiveAsync(Guid subjectPersonId, Guid objectPersonId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Stages a relationship and its first assertion for the same commit.
+    /// Commits a relationship and its first assertion if both participants are active.
     /// </summary>
-    Task AddRelationAsync(PersonRelationVersion initialVersion, CancellationToken cancellationToken);
+    Task<bool> TryCreateRelationAsync(PersonRelationVersion initialVersion, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finds the current assertion for an active relationship.
@@ -62,7 +62,7 @@ public interface IPersonRepository
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Immediately persists an atomic soft delete and returns whether the identity exists.
+    /// Atomically soft-deletes the person and their active current relations, and returns whether the person exists.
     /// </summary>
     /// <remarks>
     /// A repeated delete preserves the original timestamp. This operation does not commit staged changes.

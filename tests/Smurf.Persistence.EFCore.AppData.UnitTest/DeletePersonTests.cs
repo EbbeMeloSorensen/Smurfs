@@ -39,6 +39,23 @@ public sealed class DeletePersonTests
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var profile = Assert.Single(await reads.GetAsOfPageAsync(today, DateTimeOffset.UtcNow, 1, 25, false, ct, "Ada"));
+        var otherProfile = Assert.Single(await reads.GetAsOfPageAsync(today, DateTimeOffset.UtcNow, 1, 25, false, ct, "Grace"));
+        var createRelation = new CreatePersonRelation.Handler(factory);
+        var outgoing = await createRelation.Handle(new()
+        {
+            SubjectPersonId = profile.Id,
+            ObjectPersonId = otherProfile.Id,
+            Description = "knows"
+        }, ct);
+        var incoming = await createRelation.Handle(new()
+        {
+            SubjectPersonId = otherProfile.Id,
+            ObjectPersonId = profile.Id,
+            Description = "knows"
+        }, ct);
+        Assert.True(outgoing.IsSuccess);
+        Assert.True(incoming.IsSuccess);
+
         var missing = await delete.Handle(new DeletePerson.Command(Guid.NewGuid()), ct);
         Assert.False(missing.IsSuccess);
         Assert.True((await delete.Handle(new DeletePerson.Command(profile.Id), ct)).IsSuccess);
@@ -55,6 +72,17 @@ public sealed class DeletePersonTests
         Assert.Equal(1, page.TotalCount);
         Assert.Equal("Grace", Assert.Single(page).FirstName);
         Assert.Null(await reads.FindAsync(profile.Id, ct));
+        Assert.All(await context.PersonRelations.AsNoTracking().ToListAsync(ct), relation =>
+            Assert.Equal(deletedAt, relation.DeletedAt));
+        var retainedRelations = await context.PersonRelationVersions.AsNoTracking().ToListAsync(ct);
+        Assert.Equal(2, retainedRelations.Count);
+        Assert.All(retainedRelations, version => Assert.Equal(DateTimeOffset.MaxValue, version.SupersededAt));
+        var beforeDelete = await reads.FindRelationsAsync(otherProfile.Id, today, deletedAt.Value.AddTicks(-1), ct);
+        Assert.NotNull(beforeDelete);
+        Assert.Equal(2, beforeDelete.Count);
+        var afterDelete = await reads.FindRelationsAsync(otherProfile.Id, today, deletedAt.Value, ct);
+        Assert.NotNull(afterDelete);
+        Assert.Empty(afterDelete);
         var retainedVersion = await context.PersonVersions.SingleAsync(version => version.ArchiveId == profile.ArchiveId, ct);
         Assert.Equal(DateTimeOffset.MaxValue, retainedVersion.SupersededAt);
 

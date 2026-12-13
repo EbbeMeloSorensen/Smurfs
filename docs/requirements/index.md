@@ -66,7 +66,7 @@ An authenticated API caller can preview and import a legacy JSON dataset. Each n
 
 ### FR-015 Delete an Encyclopedia person
 
-An authenticated API caller can hide an Encyclopedia person from ordinary reads while retaining their versions and import identity. Repeated deletion preserves the original deletion timestamp. A missing identity is reported.
+An authenticated API caller can hide an Encyclopedia person from ordinary reads while retaining their versions and import identity. Deletion also hides relations whose current assertions involve that person. Repeated deletion preserves the original deletion timestamp. A missing identity is reported.
 
 ### FR-016 Read Encyclopedia people as of two times
 

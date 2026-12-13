@@ -95,9 +95,9 @@ The response is a flat JSON array of person objects with profile fields such as 
 
 ## Delete an Encyclopedia person
 
-For [UC-012](../requirements/use-cases.md#uc-012-delete-an-encyclopedia-person), send an authenticated `DELETE /api/people/{id}` using the local person ID and an empty body. An existing person returns `204 No Content`, including on a repeated delete. An unknown ID returns `404`. An unauthenticated request returns `401`.
+For [UC-012](../requirements/use-cases.md#uc-012-delete-an-encyclopedia-person), send an authenticated `DELETE /api/people/{id}` using the local person ID and an empty body. An existing person returns `204 No Content`, including on a repeated delete. The person and active relations involving them in their current assertions receive the same deletion timestamp in one transaction. Earlier `knownAt` queries retain those relation assertions. An unknown ID returns `404`. An unauthenticated request returns `401`.
 
-The API uses a single conditional database update to set the person's UTC `DeletedAt` timestamp. Repeated or concurrent requests preserve the timestamp recorded by the first successful update. List and detail reads exclude the person before filtering and pagination. Versions and import references remain stored, and importing the same source ID reports it as deleted without creating a person.
+The API sets `DeletedAt` only on records that are still active. Repeated or concurrent requests preserve the timestamp recorded by the first successful update. List and detail reads exclude the person before filtering and pagination. Versions and import references remain stored, and importing the same source ID reports it as deleted without creating a person.
 
 ![Encyclopedia person deletion sequence](../_generated/diagrams/behavioral/diagrams/api-delete-person.svg)
 

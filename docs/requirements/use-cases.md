@@ -110,7 +110,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-012 Delete an Encyclopedia person
 
 - **Actor and goal** — An authenticated API caller removes a person from ordinary reads.
-- **Scenario** — Submit the local person ID. The API records the deletion timestamp and returns confirmation, preserving versions and import identity.
+- **Scenario** — Submit the local person ID. The API records one deletion timestamp for the person and their active relations, then returns confirmation. It preserves versions and import identity.
 - **Exceptions** — A repeated request succeeds without changing the timestamp. An unknown ID returns not found.
 - **Requirements** — See the [UC-012 mapping](../_generated/traceability.md#uc-012).
 

@@ -8,6 +8,8 @@ Caller -> API : Authenticated DELETE /api/people/{id}
 API -> Handler : Dispatch person ID
 Handler -> Repo : Set DeletedAt atomically if null
 alt row updated
+  Repo -> Repo : Set DeletedAt on active relations with this current participant
+  Repo -> Repo : Commit person and relation changes
   Repo --> Handler : Person exists
 else no row updated
   Handler <-- Repo : Whether identity exists
