@@ -20,11 +20,13 @@ public sealed class EncyclopediaController : BaseApiController
     [ProducesResponseType<EncyclopediaExport>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<EncyclopediaExport>> Export(
-        [FromServices] IPersonReadService readService, CancellationToken cancellationToken)
+        [FromServices] IPersonReadService readService, [FromServices] IOptions<JsonOptions> jsonOptions,
+        CancellationToken cancellationToken)
     {
         var snapshot = await readService.ExportAsync(cancellationToken);
         Response.Headers.ContentDisposition = "attachment; filename=encyclopedia.json";
-        return new JsonResult(snapshot);
+        var options = new JsonSerializerOptions(jsonOptions.Value.JsonSerializerOptions) { WriteIndented = true };
+        return new JsonResult(snapshot, options);
     }
 
     /// <summary>

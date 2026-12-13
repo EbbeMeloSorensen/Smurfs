@@ -4,6 +4,7 @@ import { history } from '../..';
 import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
 import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSummary, PersonVersion, PersonVersionUpdate, RelationProfile } from '../models/person';
+import { NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -117,6 +118,16 @@ const People = {
         `/people/${id}/versions/retroactive`, profile)
 };
 
+const Encyclopedia = {
+    exportJson: () => axios.get<Blob>('/encyclopedia/export', { responseType: 'blob' }).then(responseBody),
+    importJson: (file: File, dryRun: boolean) =>
+        axios.post<NativeImportReport | NativeImportProblem>('/encyclopedia/import', file, {
+            params: { dryRun },
+            headers: { 'Content-Type': 'application/json' },
+            validateStatus: status => status === 200 || status === 400 || status === 409
+        }).then(responseBody)
+};
+
 const Account = {
     current: () => requests.get<User>(currentAccountUrl),
     login: (user: UserFormValues) => requests.post<User>('/account/login', user),
@@ -126,6 +137,7 @@ const Account = {
 const agent = {
     Smurfs,
     People,
+    Encyclopedia,
     Account
 };
 

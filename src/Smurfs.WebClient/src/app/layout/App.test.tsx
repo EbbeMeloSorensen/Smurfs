@@ -12,6 +12,7 @@ jest.mock("../stores/store", () => ({
 }));
 jest.mock("./NavBar", () => () => null);
 jest.mock("../../features/people/CreatePersonForm", () => () => "Create person form");
+jest.mock("../../features/people/EncyclopediaData", () => () => "Encyclopedia data");
 jest.mock("../../features/people/PeopleDashboard", () => () => "People");
 jest.mock("../../features/people/PersonDetails", () => () => "Person details");
 jest.mock("../../features/people/PersonLifeline", () => () => "Person lifeline");
@@ -30,6 +31,7 @@ test.each([
     ["/smurfs/123/edit", "/smurfs/123/edit", "Smurf form"],
     ["/people", "/people", "People"],
     ["/people/new", "/people/new", "Create person form"],
+    ["/people/data", "/people/data", "Encyclopedia data"],
     ["/people/123", "/people/123", "Person details"],
     ["/people/123/lifeline", "/people/123/lifeline", "Person lifeline"],
     ["/manage/123", "/smurfs/123/edit", "Smurf form"],

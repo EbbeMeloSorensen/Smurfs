@@ -1,0 +1,124 @@
+import React from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import agent from "../../app/api/agent";
+import { NativeImportReport } from "../../app/models/encyclopedia";
+import EncyclopediaData from "./EncyclopediaData";
+
+jest.mock("../../app/api/agent", () => ({
+    __esModule: true,
+    default: { Encyclopedia: { exportJson: jest.fn(), importJson: jest.fn() } }
+}));
+
+const importJson = agent.Encyclopedia.importJson as jest.MockedFunction<typeof agent.Encyclopedia.importJson>;
+const preview: NativeImportReport = {
+    dryRun: true,
+    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3 },
+    restored: false,
+    targetNotEmpty: false,
+    issues: []
+};
+
+beforeEach(() => {
+    importJson.mockReset();
+});
+
+function chooseFile(name: string) {
+    const file = new File(["{}"], name, { type: "application/json" });
+    fireEvent.change(screen.getByLabelText("Import JSON"), { target: { files: [file] } });
+    return file;
+}
+
+test("validates the selected file and previews counts before allowing a restore", async () => {
+    importJson.mockResolvedValueOnce(preview).mockResolvedValueOnce(preview)
+        .mockResolvedValueOnce({ ...preview, dryRun: false, restored: true });
+    render(<MemoryRouter initialEntries={["/people/data?fullName=Ada"]}><EncyclopediaData /></MemoryRouter>);
+
+    expect(screen.getByRole("link", { name: "Back to People" })).toHaveAttribute("href", "/people?fullName=Ada");
+    const validate = screen.getByRole("button", { name: "Validate file" });
+    const restore = screen.getByRole("button", { name: "Restore Encyclopedia" });
+    expect(validate).toBeDisabled();
+    const first = chooseFile("first.json");
+    expect(restore).toBeDisabled();
+    expect(importJson).not.toHaveBeenCalled();
+
+    fireEvent.click(validate);
+    expect(await screen.findByText("Validation passed. The file is ready to restore.")).toBeInTheDocument();
+    expect(importJson).toHaveBeenLastCalledWith(first, true);
+    expect(within(screen.getByRole("row", { name: "People 2" })).getByRole("cell", { name: "2" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Person versions 4" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Person relations 1" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Person relation versions 3" })).toBeVisible();
+    expect(restore).toBeEnabled();
+
+    const second = chooseFile("second.json");
+    expect(restore).toBeDisabled();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    fireEvent.click(validate);
+    expect(await screen.findByText("Validation passed. The file is ready to restore.")).toBeInTheDocument();
+    expect(importJson).toHaveBeenLastCalledWith(second, true);
+
+    fireEvent.click(restore);
+    expect(await screen.findByText("Encyclopedia restored.")).toBeInTheDocument();
+    expect(importJson).toHaveBeenLastCalledWith(second, false);
+    expect(restore).toBeDisabled();
+});
+
+test("shows row issues, malformed JSON errors, and a restore conflict", async () => {
+    importJson.mockResolvedValueOnce({
+        ...preview, issues: [{ collection: "personRelations", row: 2, message: "Duplicate ID." }]
+    }).mockResolvedValueOnce({ errors: { "$.people": ["An array is required."] } })
+        .mockResolvedValueOnce(preview).mockResolvedValueOnce({ ...preview, dryRun: false, targetNotEmpty: true });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    chooseFile("snapshot.json");
+    const validate = screen.getByRole("button", { name: "Validate file" });
+    const restore = screen.getByRole("button", { name: "Restore Encyclopedia" });
+
+    fireEvent.click(validate);
+    expect(await screen.findByText("Person relations, row 2: Duplicate ID.")).toBeVisible();
+    expect(screen.getByRole("row", { name: "People 2" })).toBeVisible();
+    expect(restore).toBeDisabled();
+
+    fireEvent.click(validate);
+    expect(await screen.findByText("$.people: An array is required.")).toBeVisible();
+    expect(restore).toBeDisabled();
+
+    fireEvent.click(validate);
+    await screen.findByText("Validation passed. The file is ready to restore.");
+    fireEvent.click(restore);
+    expect(await screen.findByText("The Encyclopedia must be empty before you can restore this file.")).toBeVisible();
+    expect(restore).toBeDisabled();
+});
+
+test("downloads the native JSON with the export filename", async () => {
+    const blob = new Blob(["{}"], { type: "application/json" });
+    const exportJson = agent.Encyclopedia.exportJson as jest.MockedFunction<typeof agent.Encyclopedia.exportJson>;
+    exportJson.mockResolvedValueOnce(blob);
+    const createUrl = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+    const revokeUrl = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+    const create = jest.fn().mockReturnValue("blob:encyclopedia");
+    const revoke = jest.fn();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: create });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revoke });
+    const click = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+        expect(this.download).toBe("encyclopedia.json");
+        expect(this.href).toBe("blob:encyclopedia");
+    });
+
+    try {
+        render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+        fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
+        await screen.findByRole("button", { name: "Export JSON" });
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        expect(create).toHaveBeenCalledWith(blob);
+        expect(click).toHaveBeenCalledTimes(1);
+        expect(revoke).toHaveBeenCalledWith("blob:encyclopedia");
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    } finally {
+        click.mockRestore();
+        if (createUrl) Object.defineProperty(URL, "createObjectURL", createUrl);
+        else Reflect.deleteProperty(URL, "createObjectURL");
+        if (revokeUrl) Object.defineProperty(URL, "revokeObjectURL", revokeUrl);
+        else Reflect.deleteProperty(URL, "revokeObjectURL");
+    }
+});

@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Container } from 'semantic-ui-react';
 import NavBar from './NavBar';
 import CreatePersonForm from '../../features/people/CreatePersonForm';
+import EncyclopediaData from '../../features/people/EncyclopediaData';
 import PeopleDashboard from '../../features/people/PeopleDashboard';
 import PersonDetails from '../../features/people/PersonDetails';
 import PersonLifeline from '../../features/people/PersonLifeline';
@@ -51,6 +52,7 @@ function App() {
                 <PrivateRoute path='/smurfs/:id' component={SmurfDetails} />
                 <PrivateRoute exact path='/people' component={PeopleDashboard} />
                 <PrivateRoute exact path='/people/new' component={CreatePersonForm} />
+                <PrivateRoute exact path='/people/data' component={EncyclopediaData} />
                 <PrivateRoute exact path='/people/:id' component={PersonDetails} />
                 <PrivateRoute exact path='/people/:id/lifeline' component={PersonLifeline} />
                 <Route path='/manage/:id' render={({ match }) => <Redirect to={'/smurfs/' + match.params.id + '/edit'} />} />

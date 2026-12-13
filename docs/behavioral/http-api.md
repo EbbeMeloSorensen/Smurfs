@@ -40,7 +40,7 @@ An unauthenticated request returns `401`. An invalid body, an unexpected JSON pr
 
 ## Export an Encyclopedia dataset
 
-Send an authenticated `GET /api/encyclopedia/export` to download `encyclopedia.json`. The response is `200 OK` with `Content-Type: application/json` and an attachment header. An unauthenticated request returns `401`.
+Send an authenticated `GET /api/encyclopedia/export` to download the indented `encyclopedia.json` file. The response is `200 OK` with `Content-Type: application/json` and an attachment header. An unauthenticated request returns `401`.
 
 The file contains `formatVersion` set to 1 and four arrays named `people`, `personVersions`, `personRelations`, and `personRelationVersions`. Each object contains the row's scalar values and foreign keys. All four arrays come from one database snapshot, including soft-deleted identities and superseded versions. Original IDs, temporal timestamps, nulls, and maximum-date values are preserved. Legacy import references are outside the format. People and relations are sorted by creation time. Their versions are sorted by recording time. All arrays are oldest first, with the row ID or archive ID breaking ties. An empty Encyclopedia returns four empty arrays.
 
@@ -204,6 +204,10 @@ The API deletes relationship versions and identities, import references, and per
 ## WebClient People page
 
 The People tab opens the authenticated `/people` page. Enter a name substring and select **Name** or **Newest first**, then select **Search**. The WebClient uses the API temporal defaults, sends the name filter as `fullName`, and loads matching pages as the list scrolls. It labels rows without matching profile values. Search restarts at the first page.
+
+## WebClient Encyclopedia data
+
+Choose **Import / export** on the People list. **Export JSON** downloads the native snapshot. To import, select a native JSON file and click **Validate file**. The dry run shows the four collection counts and any validation issues, including row numbers when available. **Restore Encyclopedia** becomes available after a successful validation against an empty Encyclopedia. Selecting another file clears the preview and requires a new validation. A restore rechecks that Encyclopedia is empty and reports a conflict if data has been added. **Back to People** restores the list filters.
 
 ## WebClient person details
 

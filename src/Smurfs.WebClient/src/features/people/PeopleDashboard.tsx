@@ -105,7 +105,10 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center",
                     justifyContent: "space-between", gap: "0.5em", marginBottom: "1em" }}>
                     <Header as="h1" style={{ margin: 0 }}>People</Header>
-                    <Link className="ui button" to={{ pathname: "/people/new", search: searchParams }}>Create person</Link>
+                    <div className="person-actions">
+                        <Link className="ui button" to={{ pathname: "/people/new", search: searchParams }}>Create person</Link>
+                        <Link className="ui button" to={{ pathname: "/people/data", search: searchParams }}>Import / export</Link>
+                    </div>
                 </div>
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
