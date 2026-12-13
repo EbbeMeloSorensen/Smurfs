@@ -125,6 +125,15 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             return false;
         }
 
+        var activeRelation = await context.PersonRelations
+            .Where(relation => relation.Id == replacement.RelationId && relation.DeletedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(relation => relation.DeletedAt, relation => relation.DeletedAt),
+                cancellationToken);
+        if (activeRelation == 0)
+        {
+            return false;
+        }
+
         var changed = await context.PersonRelationVersions.Where(version => version.ArchiveId == expectedArchiveId &&
                 version.RelationId == replacement.RelationId && version.SupersededAt == DateTimeOffset.MaxValue &&
                 context.PersonRelations.Any(relation => relation.Id == replacement.RelationId && relation.DeletedAt == null))
@@ -161,6 +170,15 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
 
         await transaction.CommitAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<bool> SoftDeleteRelationAsync(Guid id, DateTimeOffset deletedAt,
+        CancellationToken cancellationToken)
+    {
+        var relations = context.PersonRelations.Where(relation => relation.Id == id);
+        var updated = await relations.Where(relation => relation.DeletedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(relation => relation.DeletedAt, deletedAt), cancellationToken);
+        return updated > 0 || await relations.AnyAsync(cancellationToken);
     }
 
     public async Task<EncyclopediaClearResult> ClearAsync(CancellationToken cancellationToken)

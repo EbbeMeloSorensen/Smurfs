@@ -11,7 +11,7 @@ import PersonLifeline from "./PersonLifeline";
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
     default: { People: { create: jest.fn(), delete: jest.fn(), relations: jest.fn(),
-        createRelation: jest.fn(), reviseRelation: jest.fn(), list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
+        createRelation: jest.fn(), deleteRelation: jest.fn(), reviseRelation: jest.fn(), list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
 }));
 
 jest.mock("react-infinite-scroller", () => ({ children, hasMore, loadMore }: {
@@ -131,7 +131,20 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(screen.getByRole("link", { name: "Charles Example" })).toBeInTheDocument();
     expect(relations).toHaveBeenLastCalledWith("ada", "1840-01-01", firstPageRequest[2], 2);
     expect(screen.queryByRole("button", { name: "Load next page" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    const deleteRelation = agent.People.deleteRelation as jest.MockedFunction<typeof agent.People.deleteRelation>;
+    const confirmRelationDelete = jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    deleteRelation.mockResolvedValueOnce(undefined);
+    try {
+        fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[1]);
+        expect(deleteRelation).not.toHaveBeenCalled();
+        relations.mockResolvedValueOnce(new PaginatedResult([relation], pagination));
+        fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[1]);
+        await waitFor(() => expect(screen.queryByRole("link", { name: "Another person" })).not.toBeInTheDocument());
+        expect(deleteRelation).toHaveBeenCalledWith("another-relation");
+    } finally {
+        confirmRelationDelete.mockRestore();
+    }
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(createRelation).toHaveBeenCalledWith(expect.objectContaining({
         subjectPersonId: "ada", objectPersonId: "charles", validTo: "9999-12-31"
     }));

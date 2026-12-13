@@ -15,6 +15,8 @@ export default function PersonRelations({ person, validOn, search }: { person: P
     const [pagination, setPagination] = useState<Pagination>();
     const [loading, setLoading] = useState(true);
     const [request, setRequest] = useState(() => ({ page: 1, knownAt: new Date().toISOString() }));
+    const [deletingId, setDeletingId] = useState<string>();
+    const [deleteFailed, setDeleteFailed] = useState(false);
     const [draft, setDraft] = useState<PersonRelation | "new">();
 
     useEffect(() => {
@@ -41,6 +43,22 @@ export default function PersonRelations({ person, validOn, search }: { person: P
         setRequest({ page: 1, knownAt: new Date().toISOString() });
     }
 
+    async function deleteRelation(relation: PersonRelation) {
+        if (deletingId || !window.confirm("Delete this relation?")) return;
+
+        setDeletingId(relation.id);
+        setDeleteFailed(false);
+        try {
+            await agent.People.deleteRelation(relation.id);
+        } catch {
+            setDeleteFailed(true);
+            return;
+        } finally {
+            setDeletingId(undefined);
+        }
+        reload();
+    }
+
     function loadMore() {
         if (loading || failed || !pagination || pagination.currentPage >= pagination.totalPages) return;
         setLoading(true);
@@ -58,12 +76,13 @@ export default function PersonRelations({ person, validOn, search }: { person: P
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center",
                 justifyContent: "space-between", gap: "0.5em", marginBottom: "0.75em" }}>
                 <Header as="h2" style={{ margin: 0 }}>Relations</Header>
-                {!draft && <Button type="button" onClick={() => setDraft("new")}>Add relation</Button>}
+                {!draft && <Button type="button" disabled={!!deletingId} onClick={() => setDraft("new")}>Add relation</Button>}
             </div>
+            {deleteFailed && <Message negative content="Unable to delete this relation. Please try again." />}
             {draft && <RelationForm person={person} validOn={validOn} relation={draft === "new" ? undefined : draft}
                 onCancel={() => setDraft(undefined)} onReload={reload} onSaved={reload} />}
             <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
-                hasMore={!loading && !failed && !draft && !!pagination && pagination.currentPage < pagination.totalPages}>
+                hasMore={!loading && !failed && !draft && !deletingId && !!pagination && pagination.currentPage < pagination.totalPages}>
                 {relations?.map(relation => {
                     const subject = relation.subjectPersonId === person.id;
                     const other = subject ? relation.objectPersonId : relation.subjectPersonId;
@@ -82,8 +101,16 @@ export default function PersonRelations({ person, validOn, search }: { person: P
                                 <span>{subject ? personName(person) : link} {relation.description} {subject ? link : personName(person)}</span>
                                 {dates && <div><small>{dates}</small></div>}
                             </div>
-                            {!draft && <Button size="small" type="button" style={{ flexShrink: 0, margin: 0 }}
-                                onClick={() => setDraft(relation)}>Edit</Button>}
+                            {!draft && (
+                                <div className="person-actions" style={{ flexShrink: 0 }}>
+                                    <Button size="small" type="button" disabled={!!deletingId}
+                                        onClick={() => setDraft(relation)}>Edit</Button>
+                                    <Button size="small" type="button" negative disabled={!!deletingId}
+                                        loading={deletingId === relation.id} onClick={() => deleteRelation(relation)}>
+                                        Delete
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                     );
                 })}
@@ -168,7 +195,7 @@ function RelationForm({ person, validOn, relation, onCancel, onReload, onSaved }
     }
 
     return (
-        <Form onSubmit={save}>
+        <Form className="person-profile-form" style={{ marginBottom: "1rem" }} onSubmit={save}>
             <Header as="h3">{relation ? "Edit relation" : "Add relation"}</Header>
             {error && <Message negative content={error} />}
             {!relation && (

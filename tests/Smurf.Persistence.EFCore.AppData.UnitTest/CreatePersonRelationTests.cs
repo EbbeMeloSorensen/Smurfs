@@ -151,5 +151,22 @@ public sealed class CreatePersonRelationTests
         Assert.Equal(result.Relation.ArchiveId, revised.ArchiveId);
         Assert.Equal("Ada", revised.SubjectName);
         Assert.Equal("Grace", revised.ObjectName);
+
+        var delete = new DeletePersonRelation.Handler(factory);
+        Assert.False((await delete.Handle(new(Guid.NewGuid()), ct)).IsSuccess);
+        Assert.True((await delete.Handle(new(assertion.RelationId), ct)).IsSuccess);
+        var deletedAt = await context.PersonRelations.Where(relation => relation.Id == assertion.RelationId)
+            .Select(relation => relation.DeletedAt).SingleAsync(ct);
+        Assert.NotNull(deletedAt);
+        Assert.True((await delete.Handle(new(assertion.RelationId), ct)).IsSuccess);
+        Assert.Equal(deletedAt, await context.PersonRelations.Where(relation => relation.Id == assertion.RelationId)
+            .Select(relation => relation.DeletedAt).SingleAsync(ct));
+        var beforeDelete = await reads.FindRelationsAsync(target.Id, start, reopened.RecordedAt, ct);
+        var afterDelete = await reads.FindRelationsAsync(target.Id, start, deletedAt.Value, ct);
+        Assert.NotNull(beforeDelete);
+        Assert.NotNull(afterDelete);
+        Assert.Contains(beforeDelete, relation => relation.Id == assertion.RelationId);
+        Assert.DoesNotContain(afterDelete, relation => relation.Id == assertion.RelationId);
+        Assert.Contains(afterDelete, relation => relation.Id == open.Value.Id);
     }
 }

@@ -215,6 +215,10 @@ Send `POST /api/people/relations/{relationId}/versions` with `expectedArchiveId`
 
 In WebClient person details, **Relations** uses the selected **Valid on** date and loads additional pages as you scroll down. **Add relation** finds another person by name and lets you choose the direction of the wording. **Edit relation** revises the dates and description. An unknown end uses null. An open end uses `9999-12-31`. A known end is exclusive.
 
+## Delete a person relation
+
+Send `DELETE /api/people/relations/{relationId}` to soft-delete a relation. An existing relation returns `204`, including on a repeated delete. An unknown ID returns `404`. Earlier `knownAt` queries retain the relation if it applied on the requested date. In WebClient, **Delete** next to **Edit** asks for confirmation before removing the relation from the list.
+
 ## WebClient creation
 
 The **Create Smurf** button on Smurf Overview opens `/smurfs/new`. The form accepts a required nonblank name up to 20 characters, an integer health value (default zero), an optional birthday, infection status (Unknown, Yes, or No), and gender (Unknown, Male, or Female). It posts name, health, birthday, infected, and gender to the authenticated POST /api/smurfs endpoint. Unknown values are sent as null. Birthdays use midnight UTC for the selected calendar date. Successful submission returns to Smurf Overview and resets the list so its next load reads the saved catalog. Failed submission keeps the form values and shows an error. Submission is disabled while saving.

@@ -152,6 +152,19 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
+    /// Soft-deletes a relationship while preserving its historical assertions.
+    /// </summary>
+    [HttpDelete("relations/{relationId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> DeleteRelation(Guid relationId, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new DeletePersonRelation.Command(relationId), cancellationToken);
+        return result.IsSuccess ? NoContent() : NotFound();
+    }
+
+    /// <summary>
     /// Records a revised assertion for an existing relationship.
     /// </summary>
     [HttpPost("relations/{relationId:guid}/versions")]

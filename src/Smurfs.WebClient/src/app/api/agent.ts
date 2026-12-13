@@ -92,6 +92,7 @@ const Smurfs = {
 };
 
 const People = {
+    deleteRelation: (id: string) => requests.del<void>(`/people/relations/${id}`),
     relations: (id: string, validOn: string, knownAt: string, pageNumber: number) =>
         axios.get<PaginatedResult<PersonRelation[]>>(`/people/${id}/relations`, {
             params: { validOn, knownAt, pageNumber }

@@ -70,6 +70,11 @@ public interface IPersonRepository
     Task<bool> SoftDeleteAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Soft-deletes a relationship and preserves its recorded assertions.
+    /// </summary>
+    Task<bool> SoftDeleteRelationAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Permanently clears people, relationships, their versions, and import references in one transaction.
     /// </summary>
     /// <remarks>
