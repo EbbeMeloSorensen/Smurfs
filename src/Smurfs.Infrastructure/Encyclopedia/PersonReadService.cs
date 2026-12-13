@@ -67,8 +67,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                           window.PersonId,
                           identity.CreatedAt,
                           ArchiveId = (Guid?) profile.ArchiveId,
-                          profile.FirstName,
-                          profile.Surname,
+                          FullName = ((profile.FirstName ?? "") + " " + (profile.Surname ?? "")).Trim(),
                           profile.Nickname
                       };
 
@@ -76,7 +75,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         {
             var search = name.Trim().ToLowerInvariant();
             matches = matches.Where(row => row.ArchiveId != null &&
-                (((row.FirstName ?? "") + " " + (row.Surname ?? "")).Trim().ToLower().Contains(search) ||
+                (row.FullName.ToLower().Contains(search) ||
                 (includeNickname && (row.Nickname ?? "").ToLower().Contains(search))));
         }
 
@@ -88,7 +87,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         }
 
         var ordered = matches.OrderBy(row => row.ArchiveId == null)
-            .ThenBy(row => row.Surname ?? "").ThenBy(row => row.FirstName ?? "");
+            .ThenBy(row => row.FullName);
         if (newestFirst)
         {
             // SQLite stores UTC creation timestamps as sortable text.

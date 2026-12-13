@@ -27,8 +27,8 @@ public sealed class PersonReadServiceTests
 
         var now = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var date = new DateOnly(2020, 1, 1);
-        var ada = new Person { CreatedAt = now.AddMilliseconds(1) };
-        var grace = new Person { CreatedAt = now };
+        var ada = new Person { CreatedAt = now };
+        var grace = new Person { CreatedAt = now.AddMilliseconds(1) };
         var supersededOnly = new Person { CreatedAt = now };
         var old = new PersonVersion(ada) { RecordedAt = now, ValidFrom = date, FirstName = "Old name" };
         var winner = new PersonVersion(ada)
@@ -67,9 +67,11 @@ public sealed class PersonReadServiceTests
         var validOn = date.AddDays(10);
         var alphabetical = await service.GetAsOfPageAsync(validOn, now, 1, 1, false, ct);
         Assert.Equal(2, alphabetical.TotalCount);
-        Assert.Equal(grace.Id, Assert.Single(alphabetical).Id);
+        Assert.Equal(ada.Id, Assert.Single(alphabetical).Id);
+        var secondPage = await service.GetAsOfPageAsync(validOn, now, 2, 1, false, ct);
+        Assert.Equal(grace.Id, Assert.Single(secondPage).Id);
         var newest = await service.GetAsOfPageAsync(validOn, now, 1, 1, false, ct, newestFirst: true);
-        Assert.Equal(ada.Id, Assert.Single(newest).Id);
+        Assert.Equal(grace.Id, Assert.Single(newest).Id);
         var fullName = await service.GetAsOfPageAsync(validOn, now, 1, 5, false, ct, name: "  ADA LOVELACE ");
         Assert.Equal(1, fullName.TotalCount);
         Assert.Equal(winner.ArchiveId, Assert.Single(fullName).ArchiveId);
