@@ -1,5 +1,8 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Smurfs.Application.Encyclopedia;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Infrastructure.Encyclopedia;
@@ -106,7 +109,7 @@ public sealed class PersonReadServiceTests
     }
 
     /// <summary>
-    /// Verifies the snapshot retains deleted identities and superseded versions with their original keys and dates.
+    /// Verifies snapshot restore, rollback, and historical queries with original keys and dates.
     /// </summary>
     [Fact]
     public async Task ExportsAllEncyclopediaRowsWithHistory()
@@ -130,16 +133,19 @@ public sealed class PersonReadServiceTests
         var corrected = recorded.AddDays(1);
         var deleted = corrected.AddDays(1);
         var date = new DateOnly(2000, 1, 1);
-        var subject = new Person { CreatedAt = recorded };
-        var other = new Person { CreatedAt = recorded };
-        var oldProfile = new PersonVersion(subject)
+        var lowId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var middleId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        var highId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+        var subject = new Person(lowId, null) { CreatedAt = recorded };
+        var other = new Person(highId, null) { CreatedAt = recorded.AddDays(-1) };
+        var oldProfile = new PersonVersion(subject, highId, corrected)
         {
             RecordedAt = recorded,
             ValidFrom = date,
             FirstName = "Ada",
             Category = "Family"
         };
-        var currentProfile = new PersonVersion(subject)
+        var currentProfile = new PersonVersion(subject, lowId, DateTimeOffset.MaxValue)
         {
             RecordedAt = corrected,
             ValidFrom = date,
@@ -147,14 +153,14 @@ public sealed class PersonReadServiceTests
             Surname = "Example"
         };
         var relation = new PersonRelation { CreatedAt = recorded };
-        var oldRelation = new PersonRelationVersion(relation)
+        var oldRelation = new PersonRelationVersion(relation, highId, corrected)
         {
             SubjectPersonId = subject.Id,
             ObjectPersonId = other.Id,
             Description = "knows",
             RecordedAt = recorded
         };
-        var currentRelation = new PersonRelationVersion(relation)
+        var currentRelation = new PersonRelationVersion(relation, lowId, DateTimeOffset.MaxValue)
         {
             SubjectPersonId = subject.Id,
             ObjectPersonId = other.Id,
@@ -165,21 +171,25 @@ public sealed class PersonReadServiceTests
         };
 
         context.People.AddRange(subject, other);
-        context.PersonVersions.AddRange(oldProfile, currentProfile);
+        context.PersonVersions.AddRange(oldProfile, currentProfile, new PersonVersion(other, middleId, DateTimeOffset.MaxValue)
+        {
+            RecordedAt = recorded,
+            ValidFrom = date,
+            FirstName = "Grace",
+            Gender = Gender.Female
+        });
         context.PersonRelationVersions.AddRange(oldRelation, currentRelation);
         context.Entry(subject).Property(person => person.DeletedAt).CurrentValue = deleted;
         context.Entry(relation).Property(row => row.DeletedAt).CurrentValue = deleted;
-        context.Entry(oldProfile).Property(row => row.SupersededAt).CurrentValue = corrected;
-        context.Entry(oldRelation).Property(row => row.SupersededAt).CurrentValue = corrected;
         await context.SaveChangesAsync(ct);
         context.ChangeTracker.Clear();
 
         var snapshot = await service.ExportAsync(ct);
 
-        Assert.Equal(2, snapshot.People.Count);
+        Assert.Equal(new[] { other.Id, subject.Id }, snapshot.People.Select(row => row.Id));
         Assert.Contains(new EncyclopediaExport.IdentityRow(subject.Id, recorded, deleted), snapshot.People);
-        Assert.Contains(new EncyclopediaExport.IdentityRow(other.Id, recorded, null), snapshot.People);
-        Assert.Equal(2, snapshot.PersonVersions.Count);
+        Assert.Contains(new EncyclopediaExport.IdentityRow(other.Id, other.CreatedAt, null), snapshot.People);
+        Assert.Equal(new[] { middleId, highId, lowId }, snapshot.PersonVersions.Select(row => row.ArchiveId));
         var historicalProfile = Assert.Single(snapshot.PersonVersions, row => row.ArchiveId == oldProfile.ArchiveId);
         Assert.Equal(subject.Id, historicalProfile.PersonId);
         Assert.Equal(date, historicalProfile.ValidFrom);
@@ -189,12 +199,73 @@ public sealed class PersonReadServiceTests
             Assert.Single(snapshot.PersonVersions, row => row.ArchiveId == currentProfile.ArchiveId).SupersededAt);
         Assert.Equal(new EncyclopediaExport.IdentityRow(relation.Id, recorded, deleted),
             Assert.Single(snapshot.PersonRelations));
-        Assert.Equal(2, snapshot.PersonRelationVersions.Count);
+        Assert.Equal(new[] { highId, lowId }, snapshot.PersonRelationVersions.Select(row => row.ArchiveId));
         Assert.Contains(new EncyclopediaExport.PersonRelationVersionRow(oldRelation.ArchiveId, relation.Id,
             subject.Id, other.Id, "knows", null, null, recorded, corrected), snapshot.PersonRelationVersions);
         Assert.Contains(new EncyclopediaExport.PersonRelationVersionRow(currentRelation.ArchiveId, relation.Id,
             subject.Id, other.Id, "is married to", date, DateOnly.MaxValue, corrected, DateTimeOffset.MaxValue),
             snapshot.PersonRelationVersions);
         Assert.Empty(context.ChangeTracker.Entries());
+
+        await using var targetConnection = new SqliteConnection("Data Source=:memory:");
+        await targetConnection.OpenAsync(ct);
+        var services = new ServiceCollection();
+        services.AddAppDataPersistence<SqliteDataContext>(options => options.UseSqlite(targetConnection));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var target = scope.ServiceProvider.GetRequiredService<SqliteDataContext>();
+        await target.Database.MigrateAsync(ct);
+        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>();
+        var handler = new ImportEncyclopedia.Handler(new UnitOfWorkFactory(factory));
+        var targetRead = new PersonReadService(target);
+        var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            RespectRequiredConstructorParameters = true,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+        };
+        jsonOptions.Converters.Add(new JsonStringEnumConverter<Gender>(allowIntegerValues: false));
+        var json = JsonSerializer.Serialize(snapshot, jsonOptions);
+        var input = JsonSerializer.Deserialize<EncyclopediaExport>(json, jsonOptions)!;
+
+        var invalid = await handler.Handle(new(input with
+        {
+            PersonRelations = [],
+            People = [input.People[0], input.People[0]]
+        }, false), ct);
+        Assert.Contains(invalid.Issues, issue => issue.Collection == "people" && issue.Row == 2);
+        Assert.Contains(invalid.Issues, issue => issue.Collection == "personRelationVersions" && issue.Row == 1);
+        Assert.Empty(await target.People.ToListAsync(ct));
+
+        var preview = await handler.Handle(new(input, true), ct);
+        Assert.Empty(preview.Issues);
+        Assert.Equal(new ImportEncyclopedia.NativeImportCounts(2, 3, 1, 2), preview.Received);
+        Assert.False(preview.Restored);
+        Assert.False(preview.TargetNotEmpty);
+        Assert.Empty(await target.People.ToListAsync(ct));
+
+        await target.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TRIGGER reject_native_restore BEFORE INSERT ON PersonRelationVersions
+            BEGIN SELECT RAISE(ABORT, 'test rollback'); END;
+            """, ct);
+        await Assert.ThrowsAsync<DbUpdateException>(() => handler.Handle(new(input, false), ct));
+        Assert.Empty((await targetRead.ExportAsync(ct)).People);
+        await target.Database.ExecuteSqlRawAsync("DROP TRIGGER reject_native_restore;", ct);
+
+        var restored = await handler.Handle(new(input, false), ct);
+        Assert.True(restored.Restored);
+        Assert.Equal(json, JsonSerializer.Serialize(await targetRead.ExportAsync(ct), jsonOptions));
+        Assert.True((await handler.Handle(new(input, false), ct)).TargetNotEmpty);
+        Assert.True((await handler.Handle(new(input, true), ct)).TargetNotEmpty);
+
+        var validOn = date.AddDays(1);
+        var originalHistory = await service.FindAsync(subject.Id, ct, validOn, recorded);
+        var restoredHistory = await targetRead.FindAsync(subject.Id, ct, validOn, recorded);
+        Assert.NotNull(originalHistory);
+        Assert.Equal(originalHistory.ArchiveId, restoredHistory?.ArchiveId);
+        Assert.Null(await targetRead.FindAsync(subject.Id, ct, validOn, deleted));
+        var originalRelations = await service.FindRelationsAsync(subject.Id, validOn, corrected, ct);
+        var restoredRelations = await targetRead.FindRelationsAsync(subject.Id, validOn, corrected, ct);
+        Assert.Equal(Assert.Single(originalRelations!).ArchiveId, Assert.Single(restoredRelations!).ArchiveId);
     }
 }

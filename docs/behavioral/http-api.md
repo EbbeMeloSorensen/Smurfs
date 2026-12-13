@@ -42,7 +42,13 @@ An unauthenticated request returns `401`. An invalid body, an unexpected JSON pr
 
 Send an authenticated `GET /api/encyclopedia/export` to download `encyclopedia.json`. The response is `200 OK` with `Content-Type: application/json` and an attachment header. An unauthenticated request returns `401`.
 
-The file contains `formatVersion` set to 1 and four arrays named `people`, `personVersions`, `personRelations`, and `personRelationVersions`. Each object contains the row's scalar values and foreign keys. All four arrays come from one database snapshot, including soft-deleted identities and superseded versions. Original IDs, temporal timestamps, nulls, and maximum-date values are preserved. Legacy import references are outside the format. An empty Encyclopedia returns four empty arrays.
+The file contains `formatVersion` set to 1 and four arrays named `people`, `personVersions`, `personRelations`, and `personRelationVersions`. Each object contains the row's scalar values and foreign keys. All four arrays come from one database snapshot, including soft-deleted identities and superseded versions. Original IDs, temporal timestamps, nulls, and maximum-date values are preserved. Legacy import references are outside the format. People and relations are sorted by creation time. Their versions are sorted by recording time. All arrays are oldest first, with the row ID or archive ID breaking ties. An empty Encyclopedia returns four empty arrays.
+
+## Restore a native Encyclopedia export
+
+Send a format version 1 export as the JSON body of an authenticated `POST /api/encyclopedia/import`. The default `dryRun=true` validates the snapshot and checks that Encyclopedia is empty. Add `?dryRun=false` to restore. Both modes return per-collection counts and report whether data was restored.
+
+All four arrays are required. The API checks row IDs, foreign keys, and temporal bounds. Invalid input returns `400`. A target with existing Encyclopedia rows, including deleted identities or legacy import references, returns `409`. The emptiness check and restore run in one transaction. Restored rows retain their original IDs, historical versions, and deletion timestamps.
 
 ## Import an Encyclopedia dataset
 

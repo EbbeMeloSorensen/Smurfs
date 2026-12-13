@@ -100,6 +100,10 @@ An authenticated API caller can retrieve the non-superseded timeline for an acti
 
 The authenticated HTTP API shall download one versioned JSON snapshot containing every person, person version, relation, and relation version, including deleted identities and superseded versions. The export shall preserve original keys, field values, and temporal bounds.
 
+### FR-024 Restore a native Encyclopedia export
+
+The authenticated HTTP API shall validate native export files in a dry run by default. An explicit restore shall preserve all exported identities, values, and history in one transaction and shall require an empty Encyclopedia.
+
 
 ## Non-functional requirements
 

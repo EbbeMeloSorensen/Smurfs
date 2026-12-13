@@ -14,6 +14,15 @@ public class PersonVersion
         PersonId = person.Id;
     }
 
+    /// <summary>
+    /// Restores a profile version with its original archive ID and recording end.
+    /// </summary>
+    public PersonVersion(Person person, Guid archiveId, DateTimeOffset supersededAt) : this(person)
+    {
+        ArchiveId = archiveId;
+        SupersededAt = supersededAt;
+    }
+
     public Guid ArchiveId { get; private set; } = Guid.NewGuid();
 
     public Guid PersonId { get; private set; }

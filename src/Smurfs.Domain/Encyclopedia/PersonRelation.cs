@@ -15,9 +15,10 @@ public sealed class PersonRelation
     /// <summary>
     /// Creates a relationship with a stable import identity.
     /// </summary>
-    public PersonRelation(Guid id)
+    public PersonRelation(Guid id, DateTimeOffset? deletedAt = null)
     {
         Id = id;
+        DeletedAt = deletedAt;
     }
 
     /// <summary>

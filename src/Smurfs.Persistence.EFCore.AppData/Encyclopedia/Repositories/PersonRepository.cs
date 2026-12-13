@@ -239,6 +239,44 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         context.Add(new PersonImportReference(source, sourceId, initialVersion.PersonId, fingerprint));
     }
 
+    public async Task<bool> TryRestoreAsync(EncyclopediaRestore rows, bool dryRun, CancellationToken cancellationToken)
+    {
+        var sqlite = context.Database.IsSqlite();
+        var isolation = sqlite ? System.Data.IsolationLevel.Serializable :
+            dryRun ? System.Data.IsolationLevel.RepeatableRead : System.Data.IsolationLevel.ReadCommitted;
+        await using var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken);
+        if (!sqlite && !dryRun)
+        {
+            // Block concurrent writes until both the emptiness check and the restore commit are complete.
+            await context.Database.ExecuteSqlRawAsync(
+                """
+                LOCK TABLE "People", "PersonVersions", "PersonRelations", "PersonRelationVersions", "PersonImportReferences"
+                IN SHARE ROW EXCLUSIVE MODE
+                """, cancellationToken);
+        }
+
+        if (await context.People.AnyAsync(cancellationToken) ||
+            await context.PersonVersions.AnyAsync(cancellationToken) ||
+            await context.PersonRelations.AnyAsync(cancellationToken) ||
+            await context.PersonRelationVersions.AnyAsync(cancellationToken) ||
+            await context.Set<PersonImportReference>().AnyAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        if (!dryRun)
+        {
+            context.People.AddRange(rows.People);
+            context.PersonRelations.AddRange(rows.PersonRelations);
+            context.PersonVersions.AddRange(rows.PersonVersions);
+            context.PersonRelationVersions.AddRange(rows.PersonRelationVersions);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     private IQueryable<PersonVersion> CurrentVersions(Guid id)
     {
         return context.PersonVersions.Where(version => version.PersonId == id && version.Person.DeletedAt == null &&

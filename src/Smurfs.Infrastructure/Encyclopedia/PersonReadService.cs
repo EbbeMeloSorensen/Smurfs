@@ -44,10 +44,10 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         var isolation = context.Database.IsSqlite() ? IsolationLevel.Serializable : IsolationLevel.RepeatableRead;
         await using var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken);
 
-        var people = await context.People.AsNoTracking().OrderBy(person => person.Id)
+        var people = await context.People.AsNoTracking()
             .Select(person => new EncyclopediaExport.IdentityRow(person.Id, person.CreatedAt, person.DeletedAt))
             .ToListAsync(cancellationToken);
-        var personVersions = await context.PersonVersions.AsNoTracking().OrderBy(version => version.ArchiveId)
+        var personVersions = await context.PersonVersions.AsNoTracking()
             .Select(version => new EncyclopediaExport.PersonVersionRow(
                 version.ArchiveId, version.PersonId, version.RecordedAt, version.SupersededAt,
                 version.ValidFrom, version.ValidTo, version.FirstName, version.Surname, version.Nickname,
@@ -55,17 +55,21 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                 version.City, version.Country, version.PhoneNumber, version.EmailAddress,
                 version.LatestPossibleBirthDate, version.EarliestPossibleDeathDate))
             .ToListAsync(cancellationToken);
-        var relations = await context.PersonRelations.AsNoTracking().OrderBy(relation => relation.Id)
+        var relations = await context.PersonRelations.AsNoTracking()
             .Select(relation => new EncyclopediaExport.IdentityRow(relation.Id, relation.CreatedAt, relation.DeletedAt))
             .ToListAsync(cancellationToken);
-        var relationVersions = await context.PersonRelationVersions.AsNoTracking().OrderBy(version => version.ArchiveId)
+        var relationVersions = await context.PersonRelationVersions.AsNoTracking()
             .Select(version => new EncyclopediaExport.PersonRelationVersionRow(
                 version.ArchiveId, version.RelationId, version.SubjectPersonId, version.ObjectPersonId,
                 version.Description, version.ValidFrom, version.ValidTo, version.RecordedAt, version.SupersededAt))
             .ToListAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
-        return new EncyclopediaExport(1, people, personVersions, relations, relationVersions);
+        return new EncyclopediaExport(1,
+            people.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
+            personVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
+            relations.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
+            relationVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray());
     }
 
     /// <inheritdoc />

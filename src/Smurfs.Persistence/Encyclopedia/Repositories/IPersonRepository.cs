@@ -103,4 +103,9 @@ public interface IPersonRepository
     /// Stages an initial relation version for the shared import commit.
     /// </summary>
     void AddImportedRelation(PersonRelationVersion initialVersion);
+
+    /// <summary>
+    /// Checks that Encyclopedia is empty and, unless previewing, restores all rows in one transaction.
+    /// </summary>
+    Task<bool> TryRestoreAsync(EncyclopediaRestore rows, bool dryRun, CancellationToken cancellationToken);
 }

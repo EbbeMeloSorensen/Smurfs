@@ -21,6 +21,15 @@ public sealed class PersonRelationVersion
     }
 
     /// <summary>
+    /// Restores a relation version with its original archive ID and recording end.
+    /// </summary>
+    public PersonRelationVersion(PersonRelation relation, Guid archiveId, DateTimeOffset supersededAt) : this(relation)
+    {
+        ArchiveId = archiveId;
+        SupersededAt = supersededAt;
+    }
+
+    /// <summary>
     /// Gets the unique version identifier.
     /// </summary>
     public Guid ArchiveId { get; private set; } = Guid.NewGuid();

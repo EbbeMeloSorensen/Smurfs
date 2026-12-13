@@ -168,3 +168,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Actor and goal** — An authenticated operator downloads the native Encyclopedia dataset.
 - **Scenario** — Request the export. The API reads all four domain tables in one snapshot and returns a versioned JSON attachment.
 - **Requirements** — See the [UC-020 mapping](../_generated/traceability.md#uc-020).
+
+## UC-021 Restore a native Encyclopedia export
+
+- **Actor and goal** — An authenticated operator restores a native snapshot into an empty Encyclopedia.
+- **Scenario** — Submit the file to preview it. Submit it with dry run disabled to restore all four collections atomically.
+- **Exceptions** — An invalid snapshot or a nonempty target prevents all writes.
+- **Requirements** — See the [UC-021 mapping](../_generated/traceability.md#uc-021).

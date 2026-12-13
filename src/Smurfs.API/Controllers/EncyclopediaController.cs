@@ -1,4 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Smurfs.Application.Encyclopedia;
 using Smurfs.Persistence.Encyclopedia.Repositories;
 
@@ -22,6 +25,49 @@ public sealed class EncyclopediaController : BaseApiController
         var snapshot = await readService.ExportAsync(cancellationToken);
         Response.Headers.ContentDisposition = "attachment; filename=encyclopedia.json";
         return new JsonResult(snapshot);
+    }
+
+    /// <summary>
+    /// Previews or restores a native snapshot into an empty Encyclopedia.
+    /// </summary>
+    [HttpPost("import")]
+    [ProducesResponseType<ImportEncyclopedia.NativeImportReport>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ImportEncyclopedia.NativeImportReport>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ImportEncyclopedia.NativeImportReport>> Import(
+        [FromBody] JsonElement body, [FromServices] IOptions<JsonOptions> jsonOptions,
+        CancellationToken cancellationToken, [FromQuery] bool dryRun = true)
+    {
+        var options = new JsonSerializerOptions(jsonOptions.Value.JsonSerializerOptions)
+        {
+            RespectRequiredConstructorParameters = true,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+        };
+        EncyclopediaExport? snapshot;
+        try
+        {
+            snapshot = body.Deserialize<EncyclopediaExport>(options);
+        }
+        catch (JsonException exception)
+        {
+            ModelState.AddModelError(exception.Path ?? "$", exception.Message);
+            return ValidationProblem(ModelState);
+        }
+
+        if (snapshot is null)
+        {
+            ModelState.AddModelError("$", "A native Encyclopedia snapshot is required.");
+            return ValidationProblem(ModelState);
+        }
+
+        var report = await Mediator.Send(new ImportEncyclopedia.Command(snapshot, dryRun), cancellationToken);
+        if (report.Issues.Count > 0)
+        {
+            return BadRequest(report);
+        }
+
+        return report.TargetNotEmpty ? Conflict(report) : Ok(report);
     }
 
     /// <summary>

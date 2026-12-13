@@ -1,0 +1,12 @@
+using Smurfs.Domain.Encyclopedia;
+
+namespace Smurfs.Persistence.Encyclopedia.Repositories;
+
+/// <summary>
+/// Holds the entities in a validated native snapshot.
+/// </summary>
+public sealed record EncyclopediaRestore(
+    IReadOnlyCollection<Person> People,
+    IReadOnlyCollection<PersonVersion> PersonVersions,
+    IReadOnlyCollection<PersonRelation> PersonRelations,
+    IReadOnlyCollection<PersonRelationVersion> PersonRelationVersions);
