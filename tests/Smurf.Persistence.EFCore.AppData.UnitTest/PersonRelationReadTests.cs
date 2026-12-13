@@ -95,6 +95,16 @@ public sealed class PersonRelationReadTests
         Assert.Equal(subject.Id, originalMarriage.SubjectPersonId);
         Assert.Equal(previousObject.Id, originalMarriage.ObjectPersonId);
 
+        var firstPage = await reads.FindRelationsAsync(subject.Id, start, corrected.AddTicks(-1), ct,
+            pageNumber: 1, pageSize: 1);
+        var secondPage = await reads.FindRelationsAsync(subject.Id, start, corrected.AddTicks(-1), ct,
+            pageNumber: 2, pageSize: 1);
+        Assert.NotNull(firstPage);
+        Assert.NotNull(secondPage);
+        Assert.Equal(2, firstPage.TotalCount);
+        Assert.Equal(2, secondPage.TotalPages);
+        Assert.NotEqual(Assert.Single(firstPage).Id, Assert.Single(secondPage).Id);
+
         var afterCorrection = await reads.FindRelationsAsync(correctedObject.Id, start, corrected.ToOffset(TimeSpan.FromHours(1)), ct);
         Assert.NotNull(afterCorrection);
         Assert.Equal(revised.ArchiveId, Assert.Single(afterCorrection, row => row.Id == marriage.Id).ArchiveId);

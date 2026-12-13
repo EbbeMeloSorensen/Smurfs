@@ -100,6 +100,41 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         await context.PersonRelationVersions.AddAsync(initialVersion, cancellationToken);
     }
 
+    public Task<PersonRelationVersion?> FindCurrentRelationAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return context.PersonRelationVersions.Include(version => version.Relation)
+            .SingleOrDefaultAsync(version => version.RelationId == id && version.Relation.DeletedAt == null &&
+                version.SupersededAt == DateTimeOffset.MaxValue, cancellationToken);
+    }
+
+    public async Task<bool> ReplaceRelationAsync(Guid expectedArchiveId, PersonRelationVersion replacement,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        foreach (var participant in new[] { replacement.SubjectPersonId, replacement.ObjectPersonId }.Order())
+        {
+            if (!await LockActivePersonAsync(participant, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        var changed = await context.PersonRelationVersions.Where(version => version.ArchiveId == expectedArchiveId &&
+                version.RelationId == replacement.RelationId && version.SupersededAt == DateTimeOffset.MaxValue &&
+                context.PersonRelations.Any(relation => relation.Id == replacement.RelationId && relation.DeletedAt == null))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(version => version.SupersededAt, replacement.RecordedAt),
+                cancellationToken);
+        if (changed != 1)
+        {
+            return false;
+        }
+
+        context.PersonRelationVersions.Add(replacement);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<bool> SoftDeleteAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken)
     {
         var people = context.People.Where(person => person.Id == id);

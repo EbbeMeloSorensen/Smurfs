@@ -28,6 +28,7 @@ public interface IPersonReadService
     /// <summary>
     /// Reads relations for either participant, or returns null if the person is absent at the knowledge instant.
     /// </summary>
-    Task<IReadOnlyList<PersonRelationDto>?> FindRelationsAsync(
-        Guid id, DateOnly validOn, DateTimeOffset knownAt, CancellationToken cancellationToken);
+    Task<PagedList<PersonRelationDto>?> FindRelationsAsync(
+        Guid id, DateOnly validOn, DateTimeOffset knownAt, CancellationToken cancellationToken,
+        int pageNumber = 1, int pageSize = 25);
 }

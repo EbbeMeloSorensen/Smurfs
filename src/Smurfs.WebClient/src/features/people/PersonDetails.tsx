@@ -4,6 +4,7 @@ import { Button, Form, Header, Loader, Message, Segment, Table } from "semantic-
 import agent from "../../app/api/agent";
 import { Person, personName } from "../../app/models/person";
 import RecordPersonChange from "./RecordPersonChange";
+import PersonRelations from "./PersonRelations";
 
 export default function PersonDetails() {
     const { id } = useParams<{ id: string }>();
@@ -139,6 +140,8 @@ export default function PersonDetails() {
                     </Table.Body>
                 </Table>
             )}
+            {person && !editing && <PersonRelations key={id + validOn} person={person} validOn={validOn}
+                search={listParams.toString()} />}
         </>
     );
 }

@@ -51,6 +51,17 @@ public interface IPersonRepository
     Task AddRelationAsync(PersonRelationVersion initialVersion, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Finds the current assertion for an active relationship.
+    /// </summary>
+    Task<PersonRelationVersion?> FindCurrentRelationAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Supersedes the expected assertion and commits the replacement in one transaction.
+    /// </summary>
+    Task<bool> ReplaceRelationAsync(Guid expectedArchiveId, PersonRelationVersion replacement,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Immediately persists an atomic soft delete and returns whether the identity exists.
     /// </summary>
     /// <remarks>

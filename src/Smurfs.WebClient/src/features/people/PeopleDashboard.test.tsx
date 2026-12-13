@@ -10,8 +10,17 @@ import PersonLifeline from "./PersonLifeline";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { People: { create: jest.fn(), delete: jest.fn(), list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
+    default: { People: { create: jest.fn(), delete: jest.fn(), relations: jest.fn(),
+        createRelation: jest.fn(), reviseRelation: jest.fn(), list: jest.fn(), details: jest.fn(), versions: jest.fn(), recordChange: jest.fn(), correctHistory: jest.fn() } }
 }));
+
+jest.mock("react-infinite-scroller", () => ({ children, hasMore, loadMore }: {
+    children: React.ReactNode; hasMore: boolean; loadMore: () => void;
+}) => <>{children}{hasMore && <button onClick={loadMore}>Load next page</button>}</>);
+
+beforeEach(() => {
+    (agent.People.relations as jest.MockedFunction<typeof agent.People.relations>).mockResolvedValue(new PaginatedResult([], { currentPage: 1, itemsPerPage: 25, totalItems: 0, totalPages: 0 }));
+});
 
 test("searches from the first page using the full-name filter and chosen ordering", async () => {
     const list = agent.People.list as jest.MockedFunction<typeof agent.People.list>;
@@ -88,7 +97,51 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(screen.getByText("Mathematician")).toBeInTheDocument();
     expect(screen.getByText("0012")).toBeInTheDocument();
     expect(screen.getByText("Open-ended")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /edit|update/i })).not.toBeInTheDocument();
+    const relations = agent.People.relations as jest.MockedFunction<typeof agent.People.relations>;
+    const createRelation = agent.People.createRelation as jest.MockedFunction<typeof agent.People.createRelation>;
+    const reviseRelation = agent.People.reviseRelation as jest.MockedFunction<typeof agent.People.reviseRelation>;
+    const relation = {
+        id: "marriage", archiveId: "relation-version", subjectPersonId: "ada", objectPersonId: "charles",
+        description: "is married to", validFrom: "1835-01-01", validTo: "9999-12-31",
+        subjectName: "Ada Lovelace", objectName: "Charles Example"
+    };
+    expect(relations).toHaveBeenLastCalledWith("ada", "1840-01-01", expect.any(String), 1);
+    list.mockResolvedValueOnce(new PaginatedResult([
+        { id: "charles", archiveId: "profile", firstName: "Charles", surname: "Example" }
+    ], pagination));
+    createRelation.mockResolvedValueOnce({ id: relation.id, archiveId: relation.archiveId });
+    relations.mockResolvedValueOnce(new PaginatedResult([relation], { ...pagination, totalItems: 2, totalPages: 2 }));
+    fireEvent.click(screen.getByRole("button", { name: "Add relation" }));
+    fireEvent.change(screen.getByLabelText("Find the other person by name"), { target: { value: "Charles" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find people" }));
+    fireEvent.change(await screen.findByLabelText("Other person"), { target: { value: "charles" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "is married to" } });
+    fireEvent.change(screen.getByLabelText("Valid to"), { target: { value: "open" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save relation" }));
+    const loadNext = await screen.findByRole("button", { name: "Load next page" });
+    const firstPageRequest = relations.mock.calls[relations.mock.calls.length - 1];
+    relations.mockResolvedValueOnce(new PaginatedResult([
+        { ...relation, id: "another-relation", description: "knows", objectName: "Another person" }
+    ], { ...pagination, currentPage: 2, totalItems: 2, totalPages: 2 }));
+    fireEvent.click(loadNext);
+    expect(await screen.findByRole("link", { name: "Another person" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Charles Example" })).toBeInTheDocument();
+    expect(relations).toHaveBeenLastCalledWith("ada", "1840-01-01", firstPageRequest[2], 2);
+    expect(screen.queryByRole("button", { name: "Load next page" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit relation" })[0]);
+    expect(createRelation).toHaveBeenCalledWith(expect.objectContaining({
+        subjectPersonId: "ada", objectPersonId: "charles", validTo: "9999-12-31"
+    }));
+    expect(screen.getByLabelText("Valid to")).toHaveValue("open");
+
+    reviseRelation.mockResolvedValueOnce({ id: relation.id, archiveId: "revised" });
+    fireEvent.change(screen.getByLabelText("Valid to"), { target: { value: "date" } });
+    fireEvent.change(screen.getByLabelText("End date (exclusive)"), { target: { value: "1839-01-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save relation" }));
+    expect(await screen.findByText("No relations for this date.")).toBeInTheDocument();
+    expect(reviseRelation).toHaveBeenCalledWith("marriage", expect.objectContaining({
+        expectedArchiveId: "relation-version", validTo: "1839-01-01"
+    }));
 
     fireEvent.change(validOn, { target: { value: "1810-01-01" } });
     expect(await screen.findByText("No profile for this date.")).toBeInTheDocument();

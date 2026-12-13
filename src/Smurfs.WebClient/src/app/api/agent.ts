@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { history } from '../..';
 import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
-import { CreatePersonRequest, Person, PersonCorrection, PersonSummary, PersonVersion, PersonVersionUpdate } from '../models/person';
+import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSummary, PersonVersion, PersonVersionUpdate, RelationProfile } from '../models/person';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -92,6 +92,14 @@ const Smurfs = {
 };
 
 const People = {
+    relations: (id: string, validOn: string, knownAt: string, pageNumber: number) =>
+        axios.get<PaginatedResult<PersonRelation[]>>(`/people/${id}/relations`, {
+            params: { validOn, knownAt, pageNumber }
+        }).then(responseBody),
+    createRelation: (profile: RelationProfile & { subjectPersonId: string; objectPersonId: string }) =>
+        requests.post<{ id: string; archiveId: string }>('/people/relations', profile),
+    reviseRelation: (id: string, profile: RelationProfile & { expectedArchiveId: string }) =>
+        requests.post<{ id: string; archiveId: string }>(`/people/relations/${id}/versions`, profile),
     delete: (id: string) => requests.del<void>(`/people/${id}`),
     create: (profile: CreatePersonRequest) => requests.post<{ id: string }>('/people', profile),
     list: (params: URLSearchParams) =>

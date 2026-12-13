@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Smurfs.Application.Encyclopedia;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence.EFCore.AppData;
+using Smurfs.Infrastructure.Encyclopedia;
 
 namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 
@@ -114,5 +115,41 @@ public sealed class CreatePersonRelationTests
         var openAssertion = await context.PersonRelationVersions.SingleAsync(version => version.ArchiveId == open.Value.ArchiveId, ct);
         Assert.Null(openAssertion.ValidFrom);
         Assert.Equal(DateOnly.MaxValue, openAssertion.ValidTo);
+
+        context.PersonVersions.AddRange(new PersonVersion(subject)
+        {
+            RecordedAt = now,
+            ValidFrom = start,
+            FirstName = "Ada"
+        }, new PersonVersion(target)
+        {
+            RecordedAt = now,
+            ValidFrom = start,
+            FirstName = "Grace"
+        });
+        await context.SaveChangesAsync(ct);
+
+        var revise = new RevisePersonRelation.Handler(factory);
+        var revision = new RevisePersonRelation.Revision(assertion.ArchiveId, "was married to", start, end.AddYears(-1));
+        var result = await revise.Handle(new(assertion.RelationId, revision), ct);
+        Assert.NotNull(result.Relation);
+        Assert.Equal(assertion.RelationId, result.Relation.Id);
+        Assert.NotEqual(assertion.ArchiveId, result.Relation.ArchiveId);
+        Assert.True((await revise.Handle(new(assertion.RelationId, revision), ct)).Conflict);
+        var reopened = await context.PersonRelationVersions.AsNoTracking()
+            .SingleAsync(version => version.ArchiveId == result.Relation.ArchiveId, ct);
+        var reads = new PersonReadService(context);
+        var oldView = await reads.FindRelationsAsync(subject.Id, end.AddMonths(-1), assertion.RecordedAt, ct);
+        Assert.NotNull(oldView);
+        Assert.Equal(assertion.ArchiveId, Assert.Single(oldView).ArchiveId);
+        var afterEnd = await reads.FindRelationsAsync(subject.Id, end.AddMonths(-1), reopened.RecordedAt, ct);
+        Assert.NotNull(afterEnd);
+        Assert.DoesNotContain(afterEnd, row => row.Id == assertion.RelationId);
+        var currentView = await reads.FindRelationsAsync(target.Id, start, reopened.RecordedAt, ct);
+        Assert.NotNull(currentView);
+        var revised = Assert.Single(currentView, row => row.Id == assertion.RelationId);
+        Assert.Equal(result.Relation.ArchiveId, revised.ArchiveId);
+        Assert.Equal("Ada", revised.SubjectName);
+        Assert.Equal("Grace", revised.ObjectName);
     }
 }

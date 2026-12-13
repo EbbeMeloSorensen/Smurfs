@@ -47,12 +47,12 @@ public sealed class PeopleController : BaseApiController
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IReadOnlyList<PersonRelationDto>>> GetRelations(
-        Guid id, [FromQuery] DateOnly? validOn, [FromQuery] DateTimeOffset? knownAt,
+    public async Task<ActionResult> GetRelations(
+        Guid id, [FromQuery] ListPersonRelations.RelationParams parameters,
         CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(new ListPersonRelations.Query(id, validOn, knownAt), cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : NotFound();
+        var result = await Mediator.Send(new ListPersonRelations.Query(id, parameters), cancellationToken);
+        return result is null ? NotFound() : HandlePagedResult(result);
     }
 
     /// <summary>
@@ -144,6 +144,32 @@ public sealed class PeopleController : BaseApiController
         }
 
         if (outcome.MissingPerson)
+        {
+            return NotFound();
+        }
+
+        return outcome.Conflict ? Conflict(outcome.Error) : BadRequest(outcome.Error);
+    }
+
+    /// <summary>
+    /// Records a revised assertion for an existing relationship.
+    /// </summary>
+    [HttpPost("relations/{relationId:guid}/versions")]
+    [ProducesResponseType<CreatePersonRelation.CreatedRelation>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<CreatePersonRelation.CreatedRelation>> ReviseRelation(Guid relationId,
+        [FromBody] RevisePersonRelation.Revision profile, CancellationToken cancellationToken)
+    {
+        var outcome = await Mediator.Send(new RevisePersonRelation.Command(relationId, profile), cancellationToken);
+        if (outcome.Relation is { } relation)
+        {
+            return StatusCode(StatusCodes.Status201Created, relation);
+        }
+
+        if (outcome.Missing)
         {
             return NotFound();
         }

@@ -45,6 +45,21 @@ export type PersonCorrection = PersonProfile & {
     expectedArchiveIds: string[];
 };
 
+export interface RelationProfile {
+    description: string;
+    validFrom: string | null;
+    validTo: string | null;
+}
+
+export interface PersonRelation extends RelationProfile {
+    id: string;
+    archiveId: string;
+    subjectPersonId: string;
+    objectPersonId: string;
+    subjectName: string | null;
+    objectName: string | null;
+}
+
 export function personName(person: PersonSummary) {
     return `${person.firstName ?? ""} ${person.surname ?? ""}`.trim() || "Unnamed person";
 }

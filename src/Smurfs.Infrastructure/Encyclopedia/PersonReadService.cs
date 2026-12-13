@@ -147,8 +147,9 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<PersonRelationDto>?> FindRelationsAsync(
-        Guid id, DateOnly validOn, DateTimeOffset knownAt, CancellationToken cancellationToken)
+    public async Task<PagedList<PersonRelationDto>?> FindRelationsAsync(
+        Guid id, DateOnly validOn, DateTimeOffset knownAt, CancellationToken cancellationToken,
+        int pageNumber = 1, int pageSize = 25)
     {
         knownAt = knownAt.ToUniversalTime();
         var knownPeople = VersionsKnownAt(knownAt).Select(version => version.PersonId);
@@ -157,23 +158,41 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             return null;
         }
 
+        var profiles = VersionsKnownAt(knownAt).Where(profile => profile.ValidFrom <= validOn &&
+            (profile.ValidTo == DateOnly.MaxValue || validOn < profile.ValidTo));
         var applicable = RelationVersionsKnownAt(knownAt)
             .Where(version => (version.ValidFrom == null || version.ValidFrom <= validOn) &&
                 (version.ValidTo == null || version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo));
 
         // Select the assertion first so a corrected participant cannot match an older overlapping assertion.
-        return await applicable.Where(version => version.ArchiveId == applicable
+        var matches = applicable.Where(version => version.ArchiveId == applicable
                 .Where(candidate => candidate.RelationId == version.RelationId)
                 .OrderByDescending(candidate => candidate.ValidFrom ?? DateOnly.MinValue)
                 .ThenByDescending(candidate => candidate.ArchiveId)
                 .Select(candidate => candidate.ArchiveId)
                 .FirstOrDefault())
             .Where(version => (version.SubjectPersonId == id || version.ObjectPersonId == id) &&
-                knownPeople.Contains(version.SubjectPersonId) && knownPeople.Contains(version.ObjectPersonId))
-            .OrderBy(version => version.RelationId)
+                knownPeople.Contains(version.SubjectPersonId) && knownPeople.Contains(version.ObjectPersonId));
+        var count = await matches.CountAsync(cancellationToken);
+        var offset = (pageNumber - 1L) * pageSize;
+        if (offset >= count)
+        {
+            return new PagedList<PersonRelationDto>([], count, pageNumber, pageSize);
+        }
+
+        var rows = await matches.OrderBy(version => version.RelationId).Skip((int) offset).Take(pageSize)
             .Select(version => new PersonRelationDto(version.RelationId, version.ArchiveId, version.SubjectPersonId,
-                version.ObjectPersonId, version.Description, version.ValidFrom, version.ValidTo))
+                version.ObjectPersonId, version.Description, version.ValidFrom, version.ValidTo,
+                profiles.Where(profile => profile.PersonId == version.SubjectPersonId)
+                    .OrderByDescending(profile => profile.ValidFrom).ThenByDescending(profile => profile.ArchiveId)
+                    .Select(profile => ((profile.FirstName ?? "") + " " + (profile.Surname ?? "")).Trim())
+                    .FirstOrDefault(),
+                profiles.Where(profile => profile.PersonId == version.ObjectPersonId)
+                    .OrderByDescending(profile => profile.ValidFrom).ThenByDescending(profile => profile.ArchiveId)
+                    .Select(profile => ((profile.FirstName ?? "") + " " + (profile.Surname ?? "")).Trim())
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
+        return new PagedList<PersonRelationDto>(rows, count, pageNumber, pageSize);
     }
 
     private IQueryable<PersonVersion> VersionsKnownAt(DateTimeOffset knownAt)

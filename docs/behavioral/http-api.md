@@ -163,7 +163,7 @@ The server requires two distinct active people, a nonblank description, and a fi
 
 ## Read a person's relations
 
-For [UC-016](../requirements/use-cases.md#uc-016-read-a-persons-relations), send an authenticated `GET /api/people/{id}/relations` using the local person ID. For example, `GET /api/people/{id}/relations?validOn=1975-01-01` asks what is known now about relations on that date. `validOn` defaults to today's UTC date and `knownAt` defaults to the current instant. The two parameters are independent.
+For [UC-016](../requirements/use-cases.md#uc-016-read-a-persons-relations), send an authenticated `GET /api/people/{id}/relations` using the local person ID. For example, `GET /api/people/{id}/relations?validOn=1975-01-01` asks what is known now about relations on that date. `validOn` defaults to today's UTC date and `knownAt` defaults to the current instant. The two parameters are independent. Relations use `pageNumber` and `pageSize` (defaults 1 and 25, maximum size 50) and return the page metadata in the `Pagination` header. Keep `validOn` and `knownAt` fixed across requests for one snapshot.
 
 The query selects the assertion visible at `knownAt` whose validity interval includes `validOn`. The start is inclusive and a finite end is exclusive. Unknown boundaries leave the relation eligible when the known boundaries allow it. The response preserves null dates and the open-end value `9999-12-31`. If applicable versions overlap, the latest validity start wins, with descending archive ID breaking ties. The selected assertion can match the requested person as subject or object.
 
@@ -208,6 +208,12 @@ Choose **Correct history** on a lifeline row to replace that version’s entire 
 ## WebClient person creation
 
 Choose **Create person** on the People list. The form accepts profile details and optional validity dates. A blank start uses today in UTC, and a blank end keeps the profile open-ended. Saving returns to the People list at the new profile's start date. Cancel returns to the previous list filters.
+
+## Revise a person relation
+
+Send `POST /api/people/relations/{relationId}/versions` with `expectedArchiveId`, `description`, `validFrom`, and `validTo`. A successful revision returns `201` with the same relation ID and a new archive ID. The API preserves both participants and supersedes the earlier assertion atomically. A stale archive ID returns `409`. Earlier `knownAt` queries retain the old wording and validity dates.
+
+In WebClient person details, **Relations** uses the selected **Valid on** date and loads additional pages as you scroll down. **Add relation** finds another person by name and lets you choose the direction of the wording. **Edit relation** revises the dates and description. An unknown end uses null. An open end uses `9999-12-31`. A known end is exclusive.
 
 ## WebClient creation
 
