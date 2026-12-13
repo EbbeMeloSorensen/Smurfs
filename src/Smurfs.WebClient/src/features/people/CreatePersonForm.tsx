@@ -44,7 +44,7 @@ export default function CreatePersonForm() {
         <Segment>
             <Header as="h1">Create person</Header>
             {error && <Message negative content={error} />}
-            <Form onSubmit={save}>
+            <Form className="person-profile-form" onSubmit={save}>
                 <PersonProfileFields profile={profile} disabled={saving}
                     onChange={changes => setProfile(previous => ({ ...previous, ...changes }))} />
                 <Form.Input id="create-person-from" label="Valid from" type="date" min="0001-01-01"

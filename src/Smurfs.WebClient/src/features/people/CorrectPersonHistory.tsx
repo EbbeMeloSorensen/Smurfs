@@ -72,7 +72,7 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
         <Segment>
             <Header as="h2">{source ? "Correct history" : "Add version"}</Header>
             {error && <Message negative content={error} />}
-            <Form onSubmit={save}>
+            <Form className="person-profile-form" onSubmit={save}>
                 {!source && versions.length > 0 && (
                     <Form.Field>
                         <label htmlFor="person-version-template">Copy details from</label>
@@ -131,9 +131,11 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
                     </div>
                 )}
                 {!changed && <p>No changes to save.</p>}
-                <Button primary type="submit" disabled={!canSave} loading={saving}>{source ? "Save correction" : "Save version"}</Button>
-                <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>
-                {stale && <Button type="button" onClick={onReload}>Reload lifeline and discard draft</Button>}
+                <div style={{ marginTop: "1em" }}>
+                    <Button primary type="submit" disabled={!canSave} loading={saving}>{source ? "Save correction" : "Save version"}</Button>
+                    <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>
+                    {stale && <Button type="button" onClick={onReload}>Reload lifeline and discard draft</Button>}
+                </div>
             </Form>
         </Segment>
     );

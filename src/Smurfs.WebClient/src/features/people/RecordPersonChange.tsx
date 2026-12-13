@@ -108,7 +108,7 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
             {error && <Message negative content={error} />}
             {!draft && !error && <Loader active inline="centered" role="status" content="Loading latest profile..." />}
             {draft && source && (
-                <Form onSubmit={save}>
+                <Form className="person-profile-form" onSubmit={save}>
                     <p>Based on the latest profile, valid from {source.validFrom}.</p>
                     {min && min <= max ? (
                         <Form.Field>
