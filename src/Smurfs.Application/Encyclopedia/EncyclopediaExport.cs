@@ -1,0 +1,36 @@
+using Smurfs.Domain.Encyclopedia;
+
+namespace Smurfs.Application.Encyclopedia;
+
+/// <summary>
+/// A native Encyclopedia snapshot containing one object per domain row.
+/// </summary>
+public sealed record EncyclopediaExport(
+    int FormatVersion,
+    IReadOnlyList<EncyclopediaExport.IdentityRow> People,
+    IReadOnlyList<EncyclopediaExport.PersonVersionRow> PersonVersions,
+    IReadOnlyList<EncyclopediaExport.IdentityRow> PersonRelations,
+    IReadOnlyList<EncyclopediaExport.PersonRelationVersionRow> PersonRelationVersions)
+{
+    /// <summary>
+    /// Stores the lifetime of a person or relation identity in recording time.
+    /// </summary>
+    public sealed record IdentityRow(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset? DeletedAt);
+
+    /// <summary>
+    /// Stores the scalar values and foreign key of one person profile version.
+    /// </summary>
+    public sealed record PersonVersionRow(
+        Guid ArchiveId, Guid PersonId, DateTimeOffset RecordedAt, DateTimeOffset SupersededAt,
+        DateOnly ValidFrom, DateOnly ValidTo, string? FirstName, string? Surname, string? Nickname,
+        string? Category, string? Description, Gender? Gender, string? StreetAddress, string? PostalCode,
+        string? City, string? Country, string? PhoneNumber, string? EmailAddress,
+        DateOnly? LatestPossibleBirthDate, DateOnly? EarliestPossibleDeathDate);
+
+    /// <summary>
+    /// Stores the scalar values and foreign keys of one relation version.
+    /// </summary>
+    public sealed record PersonRelationVersionRow(
+        Guid ArchiveId, Guid RelationId, Guid SubjectPersonId, Guid ObjectPersonId, string Description,
+        DateOnly? ValidFrom, DateOnly? ValidTo, DateTimeOffset RecordedAt, DateTimeOffset SupersededAt);
+}

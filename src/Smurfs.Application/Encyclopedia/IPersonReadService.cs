@@ -8,6 +8,11 @@ namespace Smurfs.Application.Encyclopedia;
 public interface IPersonReadService
 {
     /// <summary>
+    /// Reads all Encyclopedia domain rows from one consistent snapshot.
+    /// </summary>
+    Task<EncyclopediaExport> ExportAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads people at the supplied date and instant, with profile fields where a profile applies.
     /// </summary>
     Task<PagedList<PersonDto>> GetAsOfPageAsync(DateOnly validOn, DateTimeOffset knownAt,

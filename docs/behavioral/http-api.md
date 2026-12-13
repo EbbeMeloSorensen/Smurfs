@@ -38,6 +38,12 @@ An unauthenticated request returns `401`. An invalid body, an unexpected JSON pr
 
 [PlantUML source](diagrams/api-create-person.puml)
 
+## Export an Encyclopedia dataset
+
+Send an authenticated `GET /api/encyclopedia/export` to download `encyclopedia.json`. The response is `200 OK` with `Content-Type: application/json` and an attachment header. An unauthenticated request returns `401`.
+
+The file contains `formatVersion` set to 1 and four arrays named `people`, `personVersions`, `personRelations`, and `personRelationVersions`. Each object contains the row's scalar values and foreign keys. All four arrays come from one database snapshot, including soft-deleted identities and superseded versions. Original IDs, temporal timestamps, nulls, and maximum-date values are preserved. Legacy import references are outside the format. An empty Encyclopedia returns four empty arrays.
+
 ## Import an Encyclopedia dataset
 
 For [UC-011](../requirements/use-cases.md#uc-011-import-encyclopedia-people), send a JSON object with `People` and `PersonAssociations` arrays as the request body with `Content-Type: application/json` and an API bearer token:

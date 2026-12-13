@@ -21,6 +21,7 @@ rectangle "Smurfs" {
   usecase "UC-017\nSchedule a prospective person update" as SchedulePersonUpdate
   usecase "UC-018\nCorrect a person profile retroactively" as CorrectPersonProfile
   usecase "UC-019\nList current person versions" as ListPersonVersions
+  usecase "UC-020\nExport the Encyclopedia dataset" as ExportEncyclopedia
 }
 Operator -- Initialize
 Operator -- Create
@@ -41,4 +42,5 @@ Operator -- ReadPersonRelations
 Operator -- SchedulePersonUpdate
 Operator -- CorrectPersonProfile
 Operator -- ListPersonVersions
+Operator -- ExportEncyclopedia
 @enduml

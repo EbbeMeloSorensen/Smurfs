@@ -162,3 +162,9 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Supply the person ID and receive every non-superseded profile ordered by validity start.
 - **Exceptions** — A missing or deleted person returns a not-found response.
 - **Requirements** — See the [UC-019 mapping](../_generated/traceability.md#uc-019).
+
+## UC-020 Export the Encyclopedia dataset
+
+- **Actor and goal** — An authenticated operator downloads the native Encyclopedia dataset.
+- **Scenario** — Request the export. The API reads all four domain tables in one snapshot and returns a versioned JSON attachment.
+- **Requirements** — See the [UC-020 mapping](../_generated/traceability.md#uc-020).

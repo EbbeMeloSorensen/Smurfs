@@ -96,6 +96,11 @@ An authenticated API caller can replace a person's profile over a validity inter
 
 An authenticated API caller can retrieve the non-superseded timeline for an active person in ascending validity-start order, including each version's profile, archive ID and recording timestamp.
 
+### FR-023 Export the Encyclopedia dataset
+
+The authenticated HTTP API shall download one versioned JSON snapshot containing every person, person version, relation, and relation version, including deleted identities and superseded versions. The export shall preserve original keys, field values, and temporal bounds.
+
+
 ## Non-functional requirements
 
 ### Reliability

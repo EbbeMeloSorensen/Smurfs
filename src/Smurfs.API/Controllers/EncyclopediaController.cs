@@ -10,6 +10,21 @@ namespace Smurfs.API.Controllers;
 public sealed class EncyclopediaController : BaseApiController
 {
     /// <summary>
+    /// Downloads a native snapshot of all Encyclopedia people, relations, and their versions.
+    /// </summary>
+    [HttpGet("export")]
+    [Produces("application/json")]
+    [ProducesResponseType<EncyclopediaExport>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<EncyclopediaExport>> Export(
+        [FromServices] IPersonReadService readService, CancellationToken cancellationToken)
+    {
+        var snapshot = await readService.ExportAsync(cancellationToken);
+        Response.Headers.ContentDisposition = "attachment; filename=encyclopedia.json";
+        return new JsonResult(snapshot);
+    }
+
+    /// <summary>
     /// Permanently clears Encyclopedia people, relationships, their versions, and import references.
     /// </summary>
     [HttpDelete]

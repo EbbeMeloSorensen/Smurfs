@@ -104,4 +104,97 @@ public sealed class PersonReadServiceTests
         Assert.False(invalidPage.IsSuccess);
         Assert.False(invalidSort.IsSuccess);
     }
+
+    /// <summary>
+    /// Verifies the snapshot retains deleted identities and superseded versions with their original keys and dates.
+    /// </summary>
+    [Fact]
+    public async Task ExportsAllEncyclopediaRowsWithHistory()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SqliteDataContext>().UseSqlite(connection).Options;
+        await using var context = new SqliteDataContext(options);
+        await context.Database.MigrateAsync();
+        var service = new PersonReadService(context);
+        var ct = CancellationToken.None;
+
+        var empty = await service.ExportAsync(ct);
+        Assert.Equal(1, empty.FormatVersion);
+        Assert.Empty(empty.People);
+        Assert.Empty(empty.PersonVersions);
+        Assert.Empty(empty.PersonRelations);
+        Assert.Empty(empty.PersonRelationVersions);
+
+        var recorded = new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var corrected = recorded.AddDays(1);
+        var deleted = corrected.AddDays(1);
+        var date = new DateOnly(2000, 1, 1);
+        var subject = new Person { CreatedAt = recorded };
+        var other = new Person { CreatedAt = recorded };
+        var oldProfile = new PersonVersion(subject)
+        {
+            RecordedAt = recorded,
+            ValidFrom = date,
+            FirstName = "Ada",
+            Category = "Family"
+        };
+        var currentProfile = new PersonVersion(subject)
+        {
+            RecordedAt = corrected,
+            ValidFrom = date,
+            FirstName = "Ada",
+            Surname = "Example"
+        };
+        var relation = new PersonRelation { CreatedAt = recorded };
+        var oldRelation = new PersonRelationVersion(relation)
+        {
+            SubjectPersonId = subject.Id,
+            ObjectPersonId = other.Id,
+            Description = "knows",
+            RecordedAt = recorded
+        };
+        var currentRelation = new PersonRelationVersion(relation)
+        {
+            SubjectPersonId = subject.Id,
+            ObjectPersonId = other.Id,
+            Description = "is married to",
+            RecordedAt = corrected,
+            ValidFrom = date,
+            ValidTo = DateOnly.MaxValue
+        };
+
+        context.People.AddRange(subject, other);
+        context.PersonVersions.AddRange(oldProfile, currentProfile);
+        context.PersonRelationVersions.AddRange(oldRelation, currentRelation);
+        context.Entry(subject).Property(person => person.DeletedAt).CurrentValue = deleted;
+        context.Entry(relation).Property(row => row.DeletedAt).CurrentValue = deleted;
+        context.Entry(oldProfile).Property(row => row.SupersededAt).CurrentValue = corrected;
+        context.Entry(oldRelation).Property(row => row.SupersededAt).CurrentValue = corrected;
+        await context.SaveChangesAsync(ct);
+        context.ChangeTracker.Clear();
+
+        var snapshot = await service.ExportAsync(ct);
+
+        Assert.Equal(2, snapshot.People.Count);
+        Assert.Contains(new EncyclopediaExport.IdentityRow(subject.Id, recorded, deleted), snapshot.People);
+        Assert.Contains(new EncyclopediaExport.IdentityRow(other.Id, recorded, null), snapshot.People);
+        Assert.Equal(2, snapshot.PersonVersions.Count);
+        var historicalProfile = Assert.Single(snapshot.PersonVersions, row => row.ArchiveId == oldProfile.ArchiveId);
+        Assert.Equal(subject.Id, historicalProfile.PersonId);
+        Assert.Equal(date, historicalProfile.ValidFrom);
+        Assert.Equal("Family", historicalProfile.Category);
+        Assert.Equal(corrected, historicalProfile.SupersededAt);
+        Assert.Equal(DateTimeOffset.MaxValue,
+            Assert.Single(snapshot.PersonVersions, row => row.ArchiveId == currentProfile.ArchiveId).SupersededAt);
+        Assert.Equal(new EncyclopediaExport.IdentityRow(relation.Id, recorded, deleted),
+            Assert.Single(snapshot.PersonRelations));
+        Assert.Equal(2, snapshot.PersonRelationVersions.Count);
+        Assert.Contains(new EncyclopediaExport.PersonRelationVersionRow(oldRelation.ArchiveId, relation.Id,
+            subject.Id, other.Id, "knows", null, null, recorded, corrected), snapshot.PersonRelationVersions);
+        Assert.Contains(new EncyclopediaExport.PersonRelationVersionRow(currentRelation.ArchiveId, relation.Id,
+            subject.Id, other.Id, "is married to", date, DateOnly.MaxValue, corrected, DateTimeOffset.MaxValue),
+            snapshot.PersonRelationVersions);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
 }
