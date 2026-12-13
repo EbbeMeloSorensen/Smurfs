@@ -96,7 +96,10 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(details).toHaveBeenLastCalledWith("ada", (validOn as HTMLInputElement).value);
     expect(screen.getByText("Mathematician")).toBeInTheDocument();
     expect(screen.getByText("0012")).toBeInTheDocument();
-    expect(screen.getByText("Open-ended")).toBeInTheDocument();
+    expect(screen.getByText("Profile applies from 1815-12-10 onward.")).toBeInTheDocument();
+    expect(screen.queryByRole("rowheader", { name: "Valid from" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("rowheader", { name: "Valid to" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("rowheader", { name: "Nickname" })).not.toBeInTheDocument();
     const relations = agent.People.relations as jest.MockedFunction<typeof agent.People.relations>;
     const createRelation = agent.People.createRelation as jest.MockedFunction<typeof agent.People.createRelation>;
     const reviseRelation = agent.People.reviseRelation as jest.MockedFunction<typeof agent.People.reviseRelation>;
@@ -150,6 +153,7 @@ test("opens a read-only person profile and changes its valid date", async () => 
 
     fireEvent.change(validOn, { target: { value: "1830-01-01" } });
     expect(await screen.findByText("London")).toBeInTheDocument();
+    expect(screen.getByText("Profile applies from 1815-12-10 until 1835-01-01 (exclusive).")).toBeInTheDocument();
     expect(details).toHaveBeenLastCalledWith("ada", "1830-01-01");
 
     const versions = agent.People.versions as jest.MockedFunction<typeof agent.People.versions>;

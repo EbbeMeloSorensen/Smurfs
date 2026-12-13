@@ -79,10 +79,8 @@ export default function PersonDetails() {
         ["Phone number", person.phoneNumber],
         ["Email address", person.emailAddress],
         ["Latest possible birth date", person.latestPossibleBirthDate],
-        ["Earliest possible death date", person.earliestPossibleDeathDate],
-        ["Valid from", person.validFrom],
-        ["Valid to", person.validTo === "9999-12-31" ? "Open-ended" : person.validTo]
-    ] : [];
+        ["Earliest possible death date", person.earliestPossibleDeathDate]
+    ].filter(([, value]) => value?.trim()) : [];
 
     return (
         <>
@@ -102,6 +100,13 @@ export default function PersonDetails() {
                                 }} />
                         </Form.Field>
                     </Form>
+                    {person?.validFrom && (
+                        <p style={{ marginTop: "0.5em" }}>
+                            Profile applies from {person.validFrom}
+                            {person.validTo === "9999-12-31" ? " onward." :
+                                person.validTo ? ` until ${person.validTo} (exclusive).` : ". End date unknown."}
+                        </p>
+                    )}
                     {!editing && (
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5em", marginTop: "1em" }}>
                             {person && (
@@ -124,7 +129,7 @@ export default function PersonDetails() {
             {validOn && !selected && <Loader active inline="centered" role="status" content="Loading person..." />}
             {selected?.failed && <Message negative content="Unable to load this person." />}
             {selected && !selected.failed && !person && <Message info content="No profile for this date." />}
-            {person && !editing && (
+            {person && !editing && fields.length > 0 && (
                 <Table compact unstackable>
                     <Table.Body>
                         {fields.map(([label, value]) => (
@@ -133,7 +138,7 @@ export default function PersonDetails() {
                                     {label}
                                 </Table.Cell>
                                 <Table.Cell style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", verticalAlign: "top" }}>
-                                    {value?.trim() ? value : "Unknown"}
+                                    {value}
                                 </Table.Cell>
                             </Table.Row>
                         ))}
