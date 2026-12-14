@@ -127,8 +127,18 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                                 <List.Item key={person.id}>
                                     <List.Header as={Link} to={{ pathname: `/people/${person.id}`, search: "?" + profileParams.toString() }}>
                                         {person.archiveId ? personName(person) : "No profile for this date"}
+                                        {deceased && <>{" "}
+                                            <svg role="img" aria-label="Deceased" width="1.15em" height="1.15em"
+                                                viewBox="0 0 24 24" style={{ verticalAlign: "text-bottom" }}>
+                                                <title>Deceased</title>
+                                                <path fill="white" stroke="black" strokeWidth="0.8" strokeLinejoin="round"
+                                                    d="M12 2.5a8.5 8.5 0 0 0-8.5 8.5c0 3 1.7 5.2 4.5 6.3v3.2h8v-3.2c2.8-1.1 4.5-3.3 4.5-6.3A8.5 8.5 0 0 0 12 2.5Z" />
+                                                <circle cx="8.5" cy="11.5" r="1.55" />
+                                                <circle cx="15.5" cy="11.5" r="1.55" />
+                                                <path d="m12 13.7-1 1.8h2Z" />
+                                            </svg>
+                                        </>}
                                     </List.Header>
-                                    {deceased && <List.Description>Deceased</List.Description>}
                                 </List.Item>
                             );
                         })}

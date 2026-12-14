@@ -384,8 +384,8 @@ test("includes deceased people by name and opens their last profile with the lis
     fireEvent.change(screen.getByLabelText("Name contains"), { target: { value: "Ada Lovelace" } });
     fireEvent.click(screen.getByLabelText("Include dead"));
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    const person = await screen.findByRole("link", { name: "Ada Lovelace" });
-    expect(screen.getByText("Deceased")).toBeInTheDocument();
+    const person = await screen.findByRole("link", { name: "Ada Lovelace Deceased" });
+    expect(screen.getByRole("img", { name: "Deceased" })).toBeInTheDocument();
     const params = list.mock.calls[list.mock.calls.length - 1][0];
     expect(params.get("validOn")).toBe(date);
     expect(params.get("fullName")).toBe("Ada Lovelace");
@@ -395,7 +395,7 @@ test("includes deceased people by name and opens their last profile with the lis
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
     expect(details).toHaveBeenLastCalledWith("ada", deceased.validFrom);
     fireEvent.click(screen.getByRole("link", { name: "Back to People" }));
-    expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Ada Lovelace Deceased" })).toBeInTheDocument();
     expect(screen.getByLabelText("Valid on")).toHaveValue(date);
     expect(screen.getByLabelText("Include dead")).toBeChecked();
     expect(screen.getByLabelText("Name contains")).toHaveValue("Ada Lovelace");
