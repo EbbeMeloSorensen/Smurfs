@@ -33,7 +33,7 @@ public sealed class PersonReadServiceTests
         var ada = new Person { CreatedAt = now };
         var grace = new Person { CreatedAt = now.AddMilliseconds(1) };
         var supersededOnly = new Person { CreatedAt = now };
-        var old = new PersonVersion(ada) { RecordedAt = now, ValidFrom = date, FirstName = "Old name" };
+        var old = new PersonVersion(ada) { RecordedAt = now, ValidFrom = date, ValidTo = date.AddDays(1), FirstName = "Old name" };
         var winner = new PersonVersion(ada)
         {
             RecordedAt = now,
@@ -89,6 +89,13 @@ public sealed class PersonReadServiceTests
         var beyondEnd = await service.GetAsOfPageAsync(validOn, now, int.MaxValue, 100, false, ct);
         Assert.Empty(beyondEnd);
         Assert.Equal(2, beyondEnd.TotalCount);
+
+        var afterDeath = winner.ValidTo;
+        Assert.Empty(await service.GetAsOfPageAsync(afterDeath, now, 1, 5, false, ct, name: "Ada Lovelace"));
+        var deceased = await service.GetAsOfPageAsync(afterDeath, now, 1, 5, true, ct, name: "Ada Lovelace");
+        Assert.Equal(winner.ArchiveId, Assert.Single(deceased).ArchiveId);
+        Assert.Empty(await service.GetAsOfPageAsync(afterDeath, now, 1, 5, true, ct, name: "Old name"));
+        Assert.Empty(await service.GetAsOfPageAsync(date.AddDays(-1), now, 1, 5, true, ct));
 
         var detail = await service.FindAsync(ada.Id, ct, validOn, now);
         Assert.NotNull(detail);

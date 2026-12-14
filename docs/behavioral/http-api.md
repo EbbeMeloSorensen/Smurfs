@@ -103,7 +103,7 @@ The query first finds versions satisfying `RecordedAt <= knownAt < SupersededAt`
 
 A profile is selected independently within that snapshot using `ValidFrom <= validOn < ValidTo`. If eligible versions overlap, the greatest validity start date wins, with descending archive ID breaking a tie. A date between profiles can fall within the lifespan window, in which case the row still contains `id` and `createdAt`, and its profile fields, including `archiveId`, are null.
 
-The response is a flat JSON array of person objects with profile fields such as `firstName`, `surname`, `validFrom`, and `validTo` at the top level. The derived lifespan window is used for filtering. The list always excludes people before their derived start date. Set `includeDead=true` to also include people on or after their finite end date. Filtering applies before the usual `Pagination` header and paging. The same name filters and sorting options apply to temporal results. A name filter matches only an applicable profile. Name sorting places rows without a profile last. Person ID resolves ties.
+The response is a flat JSON array of person objects with profile fields such as `firstName`, `surname`, `validFrom`, and `validTo` at the top level. The derived lifespan window is used for filtering. The list always excludes people before their derived start date. Set `includeDead=true` to also include people on or after their finite end date. Filtering applies before the usual `Pagination` header and paging. The same name filters and sorting options apply to temporal results. For a deceased person included by `includeDead`, the result uses the last recorded profile at the requested knowledge time. The name filter and name sort use that profile. Name sorting places rows without a profile last. Person ID resolves ties.
 
 ![Encyclopedia as-of read sequence](../_generated/diagrams/behavioral/diagrams/api-people-as-of.svg)
 
@@ -211,7 +211,7 @@ Choose **Import / export** on the People list. **Export JSON** downloads the nat
 
 ## WebClient person details
 
-On the People list, **Valid on** defaults to today's UTC calendar date. **Search** applies the date with the name filter and sorting. Selecting a person opens the profile on the applied date. **Back to People** restores the list date, name filter, and sorting, even if the date was changed in details.
+On the People list, **Valid on** defaults to today's UTC calendar date. **Search** applies the date with the name filter and sorting. Select **Include dead** and click **Search** to also find deceased people by their last profile name. The list marks them as deceased. Opening a deceased result shows their last profile while preserving the applied list date and filters. Other results open on the applied date. **Back to People** restores the list date, name filter, and sorting, even if the date was changed in details.
 
 Opening `/people/{id}` directly without a date defaults to today's UTC calendar date. Changing it calls `GET /api/people/{id}?validOn=YYYY-MM-DD` and displays the profile effective on that date using current recorded knowledge. If the API returns `404`, the page shows that no profile is available for that date and keeps the picker available. The read-only table omits unknown profile fields. A line below **Valid on** shows the profile interval without a time zone conversion. Edit forms show all fields.
 

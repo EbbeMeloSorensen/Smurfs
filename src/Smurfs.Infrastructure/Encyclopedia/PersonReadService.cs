@@ -92,7 +92,13 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
 
         var applicable = known.Where(version => version.ValidFrom <= validOn &&
             (version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo));
-        var selected = SelectOneVersionPerPerson(applicable, applicable);
+        var candidates = includeDead
+            ? known.Where(version => (version.ValidFrom <= validOn &&
+                    (version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo)) ||
+                (version.ValidFrom < version.ValidTo && !known.Any(other => other.PersonId == version.PersonId &&
+                    (other.ValidTo == DateOnly.MaxValue || validOn < other.ValidTo))))
+            : applicable;
+        var selected = SelectOneVersionPerPerson(candidates, candidates);
         var matches = from window in lifespans
                       join identity in context.People.AsNoTracking() on window.PersonId equals identity.Id
                       join version in selected on window.PersonId equals version.PersonId into versions

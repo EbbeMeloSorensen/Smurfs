@@ -359,3 +359,44 @@ test("creates a person from the People list with optional validity dates", async
     expect(request).not.toHaveProperty("validFrom");
     expect(request).not.toHaveProperty("validTo");
 });
+
+test("includes deceased people by name and opens their last profile with the list filters intact", async () => {
+    const list = agent.People.list as jest.MockedFunction<typeof agent.People.list>;
+    const details = agent.People.details as jest.MockedFunction<typeof agent.People.details>;
+    const date = "1900-01-01";
+    const deceased = { id: "ada", archiveId: "last", firstName: "Ada", surname: "Lovelace",
+        validFrom: "1840-01-01", validTo: "1852-11-27" };
+    const empty = new PaginatedResult([], { currentPage: 1, itemsPerPage: 25, totalItems: 0, totalPages: 0 });
+    const result = new PaginatedResult([deceased], { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 });
+    list.mockResolvedValueOnce(empty).mockResolvedValueOnce(result).mockResolvedValueOnce(result);
+    details.mockResolvedValueOnce(deceased as Awaited<ReturnType<typeof agent.People.details>>);
+
+    render(
+        <MemoryRouter initialEntries={[`/people?validOn=${date}`]}>
+            <Switch>
+                <Route exact path="/people" component={PeopleDashboard} />
+                <Route exact path="/people/:id" component={PersonDetails} />
+            </Switch>
+        </MemoryRouter>
+    );
+    expect(await screen.findByText("No people found.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Include dead")).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText("Name contains"), { target: { value: "Ada Lovelace" } });
+    fireEvent.click(screen.getByLabelText("Include dead"));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    const person = await screen.findByRole("link", { name: "Ada Lovelace" });
+    expect(screen.getByText("Deceased")).toBeInTheDocument();
+    const params = list.mock.calls[list.mock.calls.length - 1][0];
+    expect(params.get("validOn")).toBe(date);
+    expect(params.get("fullName")).toBe("Ada Lovelace");
+    expect(params.get("includeDead")).toBe("true");
+
+    fireEvent.click(person);
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
+    expect(details).toHaveBeenLastCalledWith("ada", deceased.validFrom);
+    fireEvent.click(screen.getByRole("link", { name: "Back to People" }));
+    expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Valid on")).toHaveValue(date);
+    expect(screen.getByLabelText("Include dead")).toBeChecked();
+    expect(screen.getByLabelText("Name contains")).toHaveValue("Ada Lovelace");
+});

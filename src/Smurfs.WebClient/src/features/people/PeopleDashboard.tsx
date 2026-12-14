@@ -22,11 +22,13 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
             name: params.get("fullName") ?? "",
             validOn: params.get("validOn") || new Date().toISOString().slice(0, 10),
             sorting,
+            includeDead: params.get("includeDead") === "true",
             page: 1
         };
     });
     const [name, setName] = useState(request.name);
     const [validOn, setValidOn] = useState(request.validOn);
+    const [includeDead, setIncludeDead] = useState(request.includeDead);
     const [sorting, setSorting] = useState(request.sorting);
     const [people, setPeople] = useState<PersonSummary[]>([]);
     const [pagination, setPagination] = useState<Pagination>();
@@ -42,6 +44,7 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
             sorting: request.sorting,
             validOn: request.validOn
         });
+        if (request.includeDead) params.set("includeDead", "true");
         if (request.name) {
             params.set("fullName", request.name);
         }
@@ -61,6 +64,7 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
     }, [request]);
 
     const detailsParams = new URLSearchParams({ validOn: request.validOn, sorting: request.sorting });
+    if (request.includeDead) detailsParams.set("includeDead", "true");
     if (request.name) {
         detailsParams.set("fullName", request.name);
     }
@@ -69,6 +73,7 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
         if (!validOn) return;
 
         const params = new URLSearchParams({ validOn, sorting });
+        if (includeDead) params.set("includeDead", "true");
         if (name.trim()) {
             params.set("fullName", name.trim());
         }
@@ -113,13 +118,20 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
                     <List divided>
-                        {people.map(person => (
-                            <List.Item key={person.id}>
-                                <List.Header as={Link} to={{ pathname: `/people/${person.id}`, search: "?" + detailsParams.toString() }}>
-                                    {person.archiveId ? personName(person) : "No profile for this date"}
-                                </List.Header>
-                            </List.Item>
-                        ))}
+                        {people.map(person => {
+                            const deceased = !!person.validTo && person.validTo !== "9999-12-31" && person.validTo <= request.validOn;
+                            const profileParams = new URLSearchParams(detailsParams);
+                            if (deceased && person.validFrom) profileParams.set("profileOn", person.validFrom);
+
+                            return (
+                                <List.Item key={person.id}>
+                                    <List.Header as={Link} to={{ pathname: `/people/${person.id}`, search: "?" + profileParams.toString() }}>
+                                        {person.archiveId ? personName(person) : "No profile for this date"}
+                                    </List.Header>
+                                    {deceased && <List.Description>Deceased</List.Description>}
+                                </List.Item>
+                            );
+                        })}
                     </List>
                 </InfiniteScroll>
                 {loading && <Loader active inline="centered">Loading people</Loader>}
@@ -142,6 +154,12 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                         <label htmlFor="people-valid-on">Valid on</label>
                         <input id="people-valid-on" type="date" min="0001-01-01" max="9999-12-31" required
                             value={validOn} onChange={event => setValidOn(event.target.value)} />
+                    </Form.Field>
+                    <Form.Field>
+                        <label>
+                            <input type="checkbox" checked={includeDead} onChange={event => setIncludeDead(event.target.checked)} />
+                            {" "}Include dead
+                        </label>
                     </Form.Field>
                     <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
                         <legend>Sorting</legend>

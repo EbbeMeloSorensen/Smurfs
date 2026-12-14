@@ -3,6 +3,8 @@ export interface PersonSummary {
     archiveId: string | null;
     firstName: string | null;
     surname: string | null;
+    validFrom?: string | null;
+    validTo?: string | null;
 }
 
 export interface Person extends PersonSummary {
