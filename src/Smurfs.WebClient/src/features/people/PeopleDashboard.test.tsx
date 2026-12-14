@@ -35,7 +35,7 @@ test("searches from the first page using the full-name filter and chosen orderin
 
     render(<MemoryRouter><PeopleDashboard /></MemoryRouter>);
     expect(await screen.findByText("Grace Hopper")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Import / export" })).toHaveAttribute("href", "/people/data");
+    expect(screen.getByRole("link", { name: "Data tools" })).toHaveAttribute("href", "/people/data");
     expect(screen.getByText("No profile for this date")).toBeInTheDocument();
     expect(list.mock.calls[0][0].get("sorting")).toBe("name");
 
