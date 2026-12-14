@@ -121,7 +121,8 @@ public static class RetroactivePersonUpdate
 
             var intervals = planned.Select(item => (item.From, item.To))
                 .Append((From: profile.ValidFrom, To: profile.ValidTo)).OrderBy(item => item.From).ToArray();
-            var lifespanStart = intervals[0].From;
+            var first = intervals[0];
+            var last = intervals[^1];
             var lifespanEnd = intervals[0].To;
             foreach (var interval in intervals.Skip(1))
             {
@@ -136,14 +137,14 @@ public static class RetroactivePersonUpdate
                 }
             }
             if (profile.LatestPossibleBirthDate is { } birth &&
-                (birth < lifespanStart || (lifespanEnd != DateOnly.MaxValue && birth >= lifespanEnd)))
+                (birth < first.From || (first.To != DateOnly.MaxValue && birth >= first.To)))
             {
-                return new Outcome(Error: "LatestPossibleBirthDate must be within the resulting possible lifespan.");
+                return new Outcome(Error: "LatestPossibleBirthDate must be within the first resulting version's valid interval.");
             }
 
-            if (profile.EarliestPossibleDeathDate is { } death && (death < lifespanStart || death > lifespanEnd))
+            if (profile.EarliestPossibleDeathDate is { } death && (death < last.From || death > last.To))
             {
-                return new Outcome(Error: "EarliestPossibleDeathDate must be within the resulting possible lifespan.");
+                return new Outcome(Error: "EarliestPossibleDeathDate must be within the last resulting version's valid interval.");
             }
 
             var recordedAt = DateTimeOffset.UtcNow;

@@ -39,11 +39,17 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
         }
         if (interval.to > end) end = interval.to;
     }
+    const first = intervals[0];
+    const last = intervals[intervals.length - 1];
+    const birth = draft.latestPossibleBirthDate;
+    const death = draft.earliestPossibleDeathDate;
+    const invalidBirth = !!first && !!birth && (birth < first.from || (first.to !== openEnd && birth >= first.to));
+    const invalidDeath = !!last && !!death && (death < last.from || death > last.to);
     const changed = !source || draft.validFrom !== source.validFrom || draft.validTo !== source.validTo ||
         draft.gender !== source.gender || profileFields.some(([key]) => draft[key] !== source[key]);
     const duplicateNeighbor = intervals.some(interval => interval.profile &&
         (interval.to === draft.validFrom || interval.from === draft.validTo) && sameProfile(interval.profile, draft));
-    const canSave = validDates && !duplicateNeighbor && !gaps.length && changed && !saving && !stale;
+    const canSave = validDates && !invalidBirth && !invalidDeath && !duplicateNeighbor && !gaps.length && changed && !saving && !stale;
 
     async function save() {
         if (!canSave) return;
@@ -106,6 +112,8 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
                 <p>Birth and death bounds apply to every version in the lifeline.</p>
                 <Header as="h3">Resulting lifeline</Header>
                 {!validDates && <Message warning content="Valid from must be earlier than Valid to." />}
+                {invalidBirth && <Message negative content="Latest possible birth date must be within the first resulting version's valid interval." />}
+                {invalidDeath && <Message negative content="Earliest possible death date must be within the last resulting version's valid interval. It may equal the final Valid to date." />}
                 {gaps.length > 0 && <Message negative content={`The correction leaves a gap: ${gaps.join("; ")}.`} />}
                 {duplicateNeighbor && <Message negative content="This version would be adjacent to an identical profile." />}
                 {intervals.length > 0 && (

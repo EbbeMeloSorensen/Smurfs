@@ -268,6 +268,8 @@ test("opens a read-only person profile and changes its valid date", async () => 
     expect(screen.getByText("This version would be adjacent to an identical profile.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save version" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("City"), { target: { value: "Paris" } });
+    expect(screen.getByText(/birth date must be within the first resulting version/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Latest possible birth date"), { target: { value: "1810-01-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Save version" }));
     expect(await screen.findByText("Version added.")).toBeInTheDocument();
     expect(correct).toHaveBeenLastCalledWith("ada", expect.objectContaining({

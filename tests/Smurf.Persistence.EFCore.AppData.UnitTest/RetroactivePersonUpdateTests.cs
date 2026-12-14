@@ -42,13 +42,17 @@ public sealed class RetroactivePersonUpdateTests
 
         var factory = new UnitOfWorkFactory(scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>());
         var handler = new RetroactivePersonUpdate.Handler(factory);
-        var birth = changeBounds ? null : (DateOnly?) Date(1910);
+        var birth = changeBounds ? null : (DateOnly?) Date(1909);
         var death = changeBounds ? Date(2000) : (DateOnly?) null;
 
         Assert.NotNull((await handler.Handle(new(person.Id, Request(1880, 1890)), ct)).Error);
         Assert.NotNull((await handler.Handle(new(person.Id, Request(1920, 1920)), ct)).Error);
         Assert.NotNull((await handler.Handle(new(person.Id, Request(1900, 1910, Date(1899))), ct)).Error);
         Assert.NotNull((await handler.Handle(new(person.Id, Request(1900, 1910, deathBound: Date(2001))), ct)).Error);
+        Assert.Contains("first resulting version", (await handler.Handle(new(person.Id,
+            Request(1910, 1950, Date(1910))), ct)).Error);
+        Assert.Contains("last resulting version", (await handler.Handle(new(person.Id,
+            Request(1910, 1950, deathBound: Date(1959))), ct)).Error);
         Assert.True((await handler.Handle(new(Guid.NewGuid(), Request(1910, 1950)), ct)).MissingPerson);
         Assert.Equal(4, await context.PersonVersions.CountAsync(ct));
 
@@ -67,7 +71,7 @@ public sealed class RetroactivePersonUpdateTests
         var reads = new PersonReadService(context);
         var old = await reads.FindAsync(person.Id, ct, Date(1930), before);
         Assert.Equal(middle.ArchiveId, old?.ArchiveId);
-        Assert.Equal(Date(1910), old?.LatestPossibleBirthDate);
+        Assert.Equal(Date(1909), old?.LatestPossibleBirthDate);
         Assert.Null(await reads.FindAsync(person.Id, ct, Date(1942), before));
         var rows = await context.PersonVersions.AsNoTracking()
             .Where(row => row.SupersededAt == DateTimeOffset.MaxValue)
@@ -93,6 +97,7 @@ public sealed class RetroactivePersonUpdateTests
         Assert.Equal(Date(1935), right?.ValidFrom);
         Assert.Equal(Date(1950), right?.ValidTo);
 
+        birth = changeBounds ? null : Date(1899);
         var extension = await handler.Handle(new(person.Id, Request(1890, 1900, birth, death)), ct);
         Assert.NotNull(extension.ArchiveId);
         Assert.Equal(extension.ArchiveId, (await reads.FindAsync(person.Id, ct, Date(1890)))?.ArchiveId);
@@ -105,15 +110,17 @@ public sealed class RetroactivePersonUpdateTests
             ValidFrom = Date(1880),
             ValidTo = Date(1890),
             City = "Corrected",
-            LatestPossibleBirthDate = birth,
+            LatestPossibleBirthDate = changeBounds ? null : Date(1885),
             EarliestPossibleDeathDate = death
         }), ct);
         Assert.Contains("adjacent to an identical profile", duplicate.Error);
         Assert.Null(await reads.FindAsync(person.Id, ct, Date(1880)));
 
+        var splitVersion = await reads.FindAsync(person.Id, ct, Date(1930));
+        Assert.NotNull(splitVersion?.ArchiveId);
         var duplicateCorrection = await handler.Handle(new(person.Id, new()
         {
-            SourceArchiveId = split.ArchiveId,
+            SourceArchiveId = splitVersion.ArchiveId,
             ValidFrom = Date(1925),
             ValidTo = Date(1935),
             City = "Corrected",
@@ -124,7 +131,7 @@ public sealed class RetroactivePersonUpdateTests
 
         var gap = await handler.Handle(new(person.Id, new()
         {
-            SourceArchiveId = split.ArchiveId,
+            SourceArchiveId = splitVersion.ArchiveId,
             ValidFrom = Date(1926),
             ValidTo = Date(1935),
             City = "Corrected",
@@ -159,17 +166,19 @@ public sealed class RetroactivePersonUpdateTests
         Assert.NotNull(expanded.ArchiveId);
         Assert.Equal(expanded.ArchiveId, (await reads.FindAsync(person.Id, ct, Date(1880)))?.ArchiveId);
 
+        var latest = await reads.FindAsync(person.Id, ct, Date(1970));
+        Assert.NotNull(latest?.ArchiveId);
         var prospective = new ProspectivePersonUpdate.Handler(factory);
         var rejected = await prospective.Handle(new(person.Id, new()
         {
-            ExpectedArchiveId = rows[3].ArchiveId,
+            ExpectedArchiveId = latest.ArchiveId.Value,
             ValidFrom = Date(1970),
             LatestPossibleBirthDate = Date(1905)
         }), ct);
         Assert.NotNull(rejected.Error);
         var accepted = await prospective.Handle(new(person.Id, new()
         {
-            ExpectedArchiveId = rows[3].ArchiveId,
+            ExpectedArchiveId = latest.ArchiveId.Value,
             ValidFrom = Date(1970)
         }), ct);
         Assert.NotNull(accepted.Version);
@@ -183,7 +192,7 @@ public sealed class RetroactivePersonUpdateTests
             ValidFrom = Date(from),
             ValidTo = Date(to),
             City = city,
-            LatestPossibleBirthDate = Date(1910)
+            LatestPossibleBirthDate = Date(1909)
         };
     }
 
