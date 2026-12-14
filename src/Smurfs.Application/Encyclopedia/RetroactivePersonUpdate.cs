@@ -158,7 +158,7 @@ public static class RetroactivePersonUpdate
             var correction = profile.ToVersion(current[0].Person, recordedAt, profile.ValidFrom, profile.ValidTo);
             if ((profile.SourceArchiveId is not null || profile.ExpectedArchiveIds is not null) &&
                 planned.Any(item => (item.To == correction.ValidFrom || item.From == correction.ValidTo) &&
-                    ProfileValues(item.Version) == ProfileValues(correction)))
+                    PersonProfile.HasSameValues(item.Version, correction)))
             {
                 return new Outcome(Error: "This version would be adjacent to an identical profile.");
             }
@@ -173,10 +173,5 @@ public static class RetroactivePersonUpdate
                 ? new Outcome(correction.ArchiveId)
                 : new Outcome(Error: "The profile timeline has changed. Reload it and retry.", Conflict: true);
         }
-
-        private static (string?, string?, string?, Gender?, string?, string?, string?, string?, string?, string?, string?, string?)
-            ProfileValues(PersonVersion version) =>
-            (version.FirstName, version.Surname, version.Nickname, version.Gender, version.Category, version.Description,
-                version.StreetAddress, version.PostalCode, version.City, version.Country, version.PhoneNumber, version.EmailAddress);
     }
 }

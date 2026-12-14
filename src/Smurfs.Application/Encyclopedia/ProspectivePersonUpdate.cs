@@ -91,9 +91,24 @@ public static class ProspectivePersonUpdate
                 return new Outcome(Error: "Use a retroactive update to change the person's lifespan bounds.");
             }
 
+            if (current.LatestPossibleBirthDate is { } latestBirth && profile.ValidFrom <= latestBirth)
+            {
+                return new Outcome(Error: "ValidFrom must be after LatestPossibleBirthDate.");
+            }
+
+            if (current.EarliestPossibleDeathDate is { } earliestDeath && profile.ValidFrom > earliestDeath)
+            {
+                return new Outcome(Error: "ValidFrom must be on or before EarliestPossibleDeathDate.");
+            }
+
             var now = DateTimeOffset.UtcNow;
             var replacement = profile.ToVersion(current.Person, now, profile.ValidFrom, current.ValidTo,
                 current.LatestPossibleBirthDate, current.EarliestPossibleDeathDate);
+            if (PersonProfile.HasSameValues(current, replacement))
+            {
+                return new Outcome(Error: "Change at least one profile field before recording a new version.");
+            }
+
             var prefix = current.CopyForInterval(now, current.ValidFrom, profile.ValidFrom);
             if (!await unit.People.ReplaceVersionAsync(current.ArchiveId, replacement, prefix, cancellationToken))
             {

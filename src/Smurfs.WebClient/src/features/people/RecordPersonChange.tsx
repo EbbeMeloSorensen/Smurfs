@@ -24,6 +24,16 @@ function offsetDate(date: string, days: number) {
     return value.toISOString().slice(0, 10);
 }
 
+function effectiveDateRange(version: PersonVersion, today: string) {
+    const birth = version.latestPossibleBirthDate;
+    const death = version.earliestPossibleDeathDate;
+    const lowerBound = birth && birth > version.validFrom ? birth : version.validFrom;
+    const min = lowerBound < today ? offsetDate(lowerBound, 1) : undefined;
+    const lastValidDate = version.validTo <= today ? offsetDate(version.validTo, -1) : today;
+    const max = death && death < lastValidDate ? death : lastValidDate;
+    return { min, max };
+}
+
 function editableProfile(version: PersonVersion) {
     const { firstName, surname, nickname, gender, category, description, streetAddress, postalCode,
         city, country, phoneNumber, emailAddress } = version;
@@ -43,9 +53,11 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
     const [saving, setSaving] = useState(false);
     const [conflict, setConflict] = useState(false);
     const today = new Date().toISOString().slice(0, 10);
-    const min = source && source.validFrom < today ? offsetDate(source.validFrom, 1) : undefined;
-    const max = source && source.validTo <= today ? offsetDate(source.validTo, -1) : today;
+    const { min, max } = source ? effectiveDateRange(source, today) : { min: undefined, max: today };
     const validDate = !!(draft && min && draft.validFrom >= min && draft.validFrom <= max);
+
+    const profileChanged = !!source && !!draft && ((source.gender ?? null) !== (draft.gender ?? null) ||
+        textFields.some(([key]) => (source[key] ?? null) !== (draft[key] ?? null)));
 
     useEffect(() => {
         let active = true;
@@ -60,12 +72,11 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
                 return;
             }
 
-            const utcToday = new Date().toISOString().slice(0, 10);
-            const effectiveDate = latest.validTo <= utcToday ? offsetDate(latest.validTo, -1) : utcToday;
+            const range = effectiveDateRange(latest, new Date().toISOString().slice(0, 10));
             setSource(latest);
             setDraft({
                 ...editableProfile(latest),
-                validFrom: effectiveDate > latest.validFrom ? effectiveDate : "",
+                validFrom: range.min && range.min <= range.max ? range.max : "",
                 expectedArchiveId: latest.archiveId
             });
         }).catch(() => {
@@ -83,7 +94,7 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
     }
 
     async function save() {
-        if (!draft || !validDate || saving || conflict) return;
+        if (!draft || !validDate || !profileChanged || saving || conflict) return;
 
         setSaving(true);
         setError("");
@@ -95,7 +106,9 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
                 setConflict(true);
                 setError("The latest profile changed while you were editing. Reload it before saving.");
             } else {
-                setError("Unable to save the profile change.");
+                const reason = axios.isAxiosError(failure) && failure.response?.status === 400
+                    ? failure.response.data : null;
+                setError(typeof reason === "string" && reason ? reason : "Unable to save the profile change.");
             }
             return;
         }
@@ -110,6 +123,8 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
             {draft && source && (
                 <Form className="person-profile-form" onSubmit={save}>
                     <p>Based on the latest profile, valid from {source.validFrom}.</p>
+                    {source.latestPossibleBirthDate && <p>Effective date must be after {source.latestPossibleBirthDate} (latest possible birth date).</p>}
+                    {source.earliestPossibleDeathDate && <p>Effective date must be on or before {source.earliestPossibleDeathDate} (earliest possible death date).</p>}
                     {min && min <= max ? (
                         <Form.Field>
                             <label htmlFor="person-change-effective">Effective from</label>
@@ -145,8 +160,9 @@ export default function RecordPersonChange({ id, onCancel, onSaved }: {
                             <option value="Other">Other</option>
                         </select>
                     </Form.Field>
+                    {!profileChanged && <p>Change at least one profile field to save a new version.</p>}
                     <div className="person-actions">
-                        <Button primary type="submit" loading={saving} disabled={!validDate || saving || conflict}>
+                        <Button primary type="submit" loading={saving} disabled={!validDate || !profileChanged || saving || conflict}>
                             Save change
                         </Button>
                         <Button type="button" disabled={saving} onClick={onCancel}>Cancel</Button>

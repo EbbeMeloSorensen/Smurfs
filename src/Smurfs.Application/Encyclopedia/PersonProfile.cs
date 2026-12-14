@@ -106,4 +106,12 @@ public abstract class PersonProfile
             EarliestPossibleDeathDate = earliestPossibleDeathDate
         };
     }
+
+    internal static bool HasSameValues(PersonVersion left, PersonVersion right) =>
+        ProfileValues(left) == ProfileValues(right);
+
+    private static (string?, string?, string?, Gender?, string?, string?, string?, string?, string?, string?, string?, string?)
+        ProfileValues(PersonVersion version) =>
+        (version.FirstName, version.Surname, version.Nickname, version.Gender, version.Category, version.Description,
+            version.StreetAddress, version.PostalCode, version.City, version.Country, version.PhoneNumber, version.EmailAddress);
 }

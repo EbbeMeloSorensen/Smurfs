@@ -173,20 +173,28 @@ test("opens a read-only person profile and changes its valid date", async () => 
     const versions = agent.People.versions as jest.MockedFunction<typeof agent.People.versions>;
     const record = agent.People.recordChange as jest.MockedFunction<typeof agent.People.recordChange>;
     const latest = { ...profile, archiveId: "latest", validFrom: "1840-01-01", city: "Paris" };
-    versions.mockResolvedValueOnce([profile, latest]).mockResolvedValueOnce([{ ...latest, archiveId: "reloaded" }]);
+    const changeSource = { ...latest, latestPossibleBirthDate: "1840-01-02", earliestPossibleDeathDate: "1841-01-01" };
+    versions.mockResolvedValueOnce([profile, changeSource]).mockResolvedValueOnce([{ ...changeSource, archiveId: "reloaded" }]);
     record.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409 } })
         .mockResolvedValueOnce({ id: "ada", archiveId: "saved" });
     details.mockResolvedValueOnce({ ...latest, archiveId: "saved", city: "Berlin" });
 
     fireEvent.click(screen.getByRole("button", { name: "Record a change" }));
     const effective = await screen.findByLabelText("Effective from");
-    expect(effective).toHaveAttribute("min", "1840-01-02");
-    expect(effective).toHaveAttribute("max", new Date().toISOString().slice(0, 10));
+    expect(effective).toHaveAttribute("min", "1840-01-03");
+    expect(effective).toHaveAttribute("max", "1841-01-01");
+    expect(effective).toHaveValue("1841-01-01");
     expect(screen.getByLabelText("City")).toHaveValue("Paris");
-    fireEvent.change(effective, { target: { value: "9999-12-30" } });
+    fireEvent.change(effective, { target: { value: "1840-01-02" } });
     expect(screen.getByRole("button", { name: "Save change" })).toBeDisabled();
+    fireEvent.change(effective, { target: { value: "1841-01-02" } });
+    expect(screen.getByRole("button", { name: "Save change" })).toBeDisabled();
+    fireEvent.change(effective, { target: { value: "1840-12-31" } });
+    expect(screen.getByRole("button", { name: "Save change" })).toBeDisabled();
+    expect(record).not.toHaveBeenCalled();
     fireEvent.change(effective, { target: { value: "1841-01-01" } });
     fireEvent.change(screen.getByLabelText("City"), { target: { value: "Berlin" } });
+    expect(screen.getByRole("button", { name: "Save change" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Save change" }));
 
     expect(await screen.findByText(/latest profile changed/)).toBeInTheDocument();

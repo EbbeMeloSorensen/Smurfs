@@ -17,9 +17,9 @@ public sealed class ProspectivePersonUpdateTests
     /// Checks rollback, history, validity boundaries, and stale archive IDs.
     /// </summary>
     [Theory]
-    [InlineData(-30)]
-    [InlineData(-10)]
-    public async Task SplitsOnlyTheLatestVersionAndPreservesHistory(int latestStartOffset)
+    [InlineData(-30, true)]
+    [InlineData(-10, false)]
+    public async Task SplitsOnlyTheLatestVersionAndPreservesHistory(int latestStartOffset, bool withBounds)
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -36,6 +36,8 @@ public sealed class ProspectivePersonUpdateTests
         var effective = latestStart.AddDays(10);
         var end = latestStart.AddYears(1);
 
+        DateOnly? birth = withBounds ? effective.AddDays(-2) : null;
+        DateOnly? death = withBounds ? effective : null;
         var person = new Person { CreatedAt = before };
         var original = new PersonVersion(person)
         {
@@ -53,7 +55,9 @@ public sealed class ProspectivePersonUpdateTests
             ValidTo = end,
             FirstName = "Ada",
             City = "Latest",
-            Nickname = "Latest nickname"
+            Nickname = "Latest nickname",
+            LatestPossibleBirthDate = birth,
+            EarliestPossibleDeathDate = death
         };
         context.PersonVersions.AddRange(original, scheduled);
         await context.SaveChangesAsync(ct);
@@ -79,6 +83,29 @@ public sealed class ProspectivePersonUpdateTests
         Assert.NotNull((await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, DateOnly.MaxValue, "New")), ct)).Error);
         Assert.True((await handler.Handle(new(person.Id, Request(original.ArchiveId, effective, "New")), ct)).Conflict);
         Assert.True((await handler.Handle(new(person.Id, Request(Guid.NewGuid(), effective, "New")), ct)).Conflict);
+
+        if (withBounds)
+        {
+            foreach (var date in new[] { effective.AddDays(-3), effective.AddDays(-2) })
+            {
+                var tooEarly = await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, date, "New")), ct);
+                Assert.Contains("after LatestPossibleBirthDate", tooEarly.Error);
+            }
+
+            var tooLate = await handler.Handle(new(person.Id, Request(scheduled.ArchiveId, effective.AddDays(1), "New")), ct);
+            Assert.Contains("on or before EarliestPossibleDeathDate", tooLate.Error);
+        }
+
+        var unchanged = await handler.Handle(new(person.Id, new()
+        {
+            ExpectedArchiveId = scheduled.ArchiveId,
+            ValidFrom = effective,
+            FirstName = scheduled.FirstName,
+            City = scheduled.City,
+            Nickname = scheduled.Nickname
+        }), ct);
+        Assert.Contains("Change at least one profile field", unchanged.Error);
+        Assert.Equal(2, await context.PersonVersions.CountAsync(ct));
 
         await context.Database.ExecuteSqlRawAsync("""
             CREATE TRIGGER RejectProfileInsert BEFORE INSERT ON PersonVersions
