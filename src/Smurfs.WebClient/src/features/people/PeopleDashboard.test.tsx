@@ -400,3 +400,66 @@ test("includes deceased people by name and opens their last profile with the lis
     expect(screen.getByLabelText("Include dead")).toBeChecked();
     expect(screen.getByLabelText("Name contains")).toHaveValue("Ada Lovelace");
 });
+
+test("carries the timeline into read-only historical profiles, relations, and lifelines", async () => {
+    const list = agent.People.list as jest.MockedFunction<typeof agent.People.list>;
+    const details = agent.People.details as jest.MockedFunction<typeof agent.People.details>;
+    const relations = agent.People.relations as jest.MockedFunction<typeof agent.People.relations>;
+    const versions = agent.People.versions as jest.MockedFunction<typeof agent.People.versions>;
+    const validOn = "2001-06-07";
+    const localDate = "2021-08-09T14:15:16";
+    const instant = new Date(localDate).toISOString();
+    const profile = { id: "ada", archiveId: "snapshot-version", firstName: "Ada", surname: "Lovelace",
+        validFrom: "1990-01-01", validTo: "9999-12-31" };
+    const people = new PaginatedResult([profile], { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 });
+    list.mockResolvedValue(people);
+    details.mockResolvedValue(profile as Awaited<ReturnType<typeof agent.People.details>>);
+    versions.mockResolvedValue([profile as Awaited<ReturnType<typeof agent.People.versions>>[number]]);
+    relations.mockResolvedValueOnce(new PaginatedResult([{
+        id: "relation", archiveId: "assertion", subjectPersonId: "ada", objectPersonId: "other",
+        description: "knows", validFrom: null, validTo: null, subjectName: "Ada Lovelace", objectName: "Grace Hopper"
+    }], { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 }));
+
+    render(
+        <MemoryRouter initialEntries={["/people"]}>
+            <Switch>
+                <Route exact path="/people" component={PeopleDashboard} />
+                <Route exact path="/people/:id" component={PersonDetails} />
+                <Route exact path="/people/:id/lifeline" component={PersonLifeline} />
+            </Switch>
+        </MemoryRouter>
+    );
+    expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Bitemporal view" })).toBeVisible();
+    expect(screen.getByLabelText("Known at")).toHaveValue("current");
+    fireEvent.change(screen.getByLabelText("Valid on"), { target: { value: validOn } });
+    fireEvent.change(screen.getByLabelText("Known at"), { target: { value: "historical" } });
+    fireEvent.change(screen.getByLabelText("Known at date and time (local)"), { target: { value: localDate } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    const person = await screen.findByRole("link", { name: "Ada Lovelace" });
+    expect(list.mock.calls[list.mock.calls.length - 1][0].get("knownAt")).toBe(instant);
+    expect(screen.queryByRole("link", { name: "Create person" })).not.toBeInTheDocument();
+
+    fireEvent.click(person);
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeVisible();
+    expect(details).toHaveBeenLastCalledWith("ada", validOn, instant);
+    expect(await screen.findByRole("link", { name: "Grace Hopper" })).toHaveAttribute("href", expect.stringContaining("knownAt="));
+    expect(relations).toHaveBeenLastCalledWith("ada", validOn, instant, 1);
+    for (const action of ["Record a change", "Delete person", "Add relation", "Edit", "Delete"]) {
+        expect(screen.queryByRole("button", { name: action })).not.toBeInTheDocument();
+    }
+
+    fireEvent.click(screen.getByRole("link", { name: "View lifeline" }));
+    expect(await screen.findByRole("link", { name: "View profile starting 1990-01-01" })).toBeVisible();
+    expect(versions).toHaveBeenLastCalledWith("ada", instant);
+    expect(screen.queryByRole("button", { name: "Add version" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Correct history/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: "Back to person" }));
+    fireEvent.click(screen.getByRole("link", { name: "Back to People" }));
+    expect(await screen.findByRole("link", { name: "Ada Lovelace" })).toBeVisible();
+    expect(screen.getByLabelText("Valid on")).toHaveValue(validOn);
+    expect(screen.getByLabelText("Known at")).toHaveValue("historical");
+    const restoredTime = screen.getByLabelText("Known at date and time (local)") as HTMLInputElement;
+    expect(new Date(restoredTime.value).toISOString()).toBe(instant);
+});

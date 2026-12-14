@@ -88,16 +88,16 @@ public sealed class PeopleController : BaseApiController
     }
 
     /// <summary>
-    /// Returns every non-superseded profile version for an active person.
+    /// Returns the profile timeline currently recorded or visible at the supplied knowledge instant.
     /// </summary>
     [HttpGet("{id:guid}/versions")]
     [ProducesResponseType<IReadOnlyList<PersonDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<PersonDto>>> GetVersions(Guid id,
-        CancellationToken cancellationToken)
+        [FromQuery] DateTimeOffset? knownAt, CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(new ListPersonVersions.Query(id), cancellationToken);
+        var result = await Mediator.Send(new ListPersonVersions.Query(id, knownAt), cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : NotFound();
     }
 

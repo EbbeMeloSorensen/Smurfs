@@ -175,11 +175,14 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<PersonDto>?> FindVersionsAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PersonDto>?> FindVersionsAsync(Guid id, CancellationToken cancellationToken,
+        DateTimeOffset? knownAt = null)
     {
-        var versions = await context.PersonVersions.AsNoTracking()
-            .Where(version => version.PersonId == id && version.Person.DeletedAt == null &&
-                version.SupersededAt == DateTimeOffset.MaxValue)
+        var visible = knownAt is { } instant
+            ? VersionsKnownAt(instant.ToUniversalTime())
+            : context.PersonVersions.AsNoTracking().Where(version =>
+                version.Person.DeletedAt == null && version.SupersededAt == DateTimeOffset.MaxValue);
+        var versions = await visible.Where(version => version.PersonId == id)
             .OrderBy(version => version.ValidFrom)
             .ThenByDescending(version => version.ArchiveId)
             .Select(ToPerson)
@@ -190,7 +193,8 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             return versions;
         }
 
-        return await context.People.AnyAsync(person => person.Id == id && person.DeletedAt == null, cancellationToken)
+        return knownAt is null &&
+            await context.People.AnyAsync(person => person.Id == id && person.DeletedAt == null, cancellationToken)
             ? versions
             : null;
     }

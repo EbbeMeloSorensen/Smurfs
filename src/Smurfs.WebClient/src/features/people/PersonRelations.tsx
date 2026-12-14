@@ -9,12 +9,12 @@ import { Person, PersonRelation, PersonSummary, personName } from "../../app/mod
 
 const openEnd = "9999-12-31";
 
-export default function PersonRelations({ person, validOn, search }: { person: Person; validOn: string; search: string }) {
+export default function PersonRelations({ person, validOn, search, knownAt }: { person: Person; validOn: string; search: string; knownAt?: string }) {
     const [relations, setRelations] = useState<PersonRelation[]>();
     const [failed, setFailed] = useState(false);
     const [pagination, setPagination] = useState<Pagination>();
     const [loading, setLoading] = useState(true);
-    const [request, setRequest] = useState(() => ({ page: 1, knownAt: new Date().toISOString() }));
+    const [request, setRequest] = useState(() => ({ page: 1, knownAt: knownAt ?? new Date().toISOString() }));
     const [deletingId, setDeletingId] = useState<string>();
     const [deleteFailed, setDeleteFailed] = useState(false);
     const [draft, setDraft] = useState<PersonRelation | "new">();
@@ -76,7 +76,7 @@ export default function PersonRelations({ person, validOn, search }: { person: P
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center",
                 justifyContent: "space-between", gap: "0.5em", marginBottom: "0.75em" }}>
                 <Header as="h2" style={{ margin: 0 }}>Relations</Header>
-                {!draft && <Button type="button" disabled={!!deletingId} onClick={() => setDraft("new")}>Add relation</Button>}
+                {!knownAt && !draft && <Button type="button" disabled={!!deletingId} onClick={() => setDraft("new")}>Add relation</Button>}
             </div>
             {deleteFailed && <Message negative content="Unable to delete this relation. Please try again." />}
             {draft && <RelationForm person={person} validOn={validOn} relation={draft === "new" ? undefined : draft}
@@ -101,7 +101,7 @@ export default function PersonRelations({ person, validOn, search }: { person: P
                                 <span>{subject ? personName(person) : link} {relation.description} {subject ? link : personName(person)}</span>
                                 {dates && <div><small>{dates}</small></div>}
                             </div>
-                            {!draft && (
+                            {!knownAt && !draft && (
                                 <div className="person-actions" style={{ flexShrink: 0 }}>
                                     <Button size="small" type="button" disabled={!!deletingId}
                                         onClick={() => setDraft(relation)}>Edit</Button>

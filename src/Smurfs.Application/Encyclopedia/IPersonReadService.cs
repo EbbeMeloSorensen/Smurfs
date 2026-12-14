@@ -31,9 +31,9 @@ public interface IPersonReadService
         DateOnly? validOn = null, DateTimeOffset? knownAt = null);
 
     /// <summary>
-    /// Reads the non-superseded timeline, or returns null for a missing or deleted person.
+    /// Reads the current timeline or the versions visible at a supplied knowledge instant.
     /// </summary>
-    Task<IReadOnlyList<PersonDto>?> FindVersionsAsync(Guid id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PersonDto>?> FindVersionsAsync(Guid id, CancellationToken cancellationToken, DateTimeOffset? knownAt = null);
 
     /// <summary>
     /// Reads relations for either participant, or returns null if the person is absent at the knowledge instant.

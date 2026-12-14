@@ -135,6 +135,8 @@ An active person with no versions returns an empty array. A missing or deleted p
 
 [PlantUML source](diagrams/api-list-person-versions.puml)
 
+The person versions endpoint also accepts an optional `knownAt` instant. With this parameter it returns all versions visible at that instant, including any versions superseded later.
+
 ## Schedule a prospective person update
 
 For [UC-017](../requirements/use-cases.md#uc-017-schedule-a-prospective-person-update), fetch the current timeline with `GET /api/people/{id}/versions` and read the `archiveId` of the version with the greatest `validFrom`. Send an authenticated `POST /api/people/{id}/versions` with `expectedArchiveId`, `validFrom`, and the complete replacement profile. It accepts the same profile fields as person creation. Omitted or null profile fields are cleared, with the exception of the two lifespan bounds, which are inherited. To change either lifespan bound, use a retroactive update. The server derives the end date from the version being replaced.
@@ -221,7 +223,7 @@ Select **Check data** to see how many current records were checked and review an
 
 ## WebClient person details
 
-On the People list, **Valid on** defaults to today's UTC calendar date. **Search** applies the date with the name filter and sorting. Select **Include dead** and click **Search** to also find deceased people by their last profile name. The list marks them as deceased. Opening a deceased result shows their last profile while preserving the applied list date and filters. Other results open on the applied date. **Back to People** restores the list date, name filter, and sorting, even if the date was changed in details.
+On the People list, **Bitemporal view** sits above **Filters**. **Valid on** defaults to today's UTC calendar date. **Known at** defaults to **Current knowledge**. Select **Historical snapshot** to enter a local date and time, which the WebClient sends as a UTC instant. **Search** applies both timeline settings, the filters, and sorting. Select **Include dead** and click **Search** to also find deceased people by their last profile name. The list marks them as deceased. Opening a deceased result shows their last profile while preserving the applied list date and filters. Other results open on the applied date. **Back to People** restores both timeline settings and the list filters, even if Valid on was changed in details. Historical profiles, relations, and lifelines use the same knowledge instant and are read-only.
 
 Opening `/people/{id}` directly without a date defaults to today's UTC calendar date. Changing it calls `GET /api/people/{id}?validOn=YYYY-MM-DD` and displays the profile effective on that date using current recorded knowledge. If the API returns `404`, the page shows that no profile is available for that date and keeps the picker available. The read-only table omits unknown profile fields. A line below **Valid on** shows the profile interval without a time zone conversion. Edit forms show all fields.
 
@@ -229,7 +231,7 @@ In person details, **Record a change** loads the latest version and prefills an 
 
 **Delete person** asks for confirmation, then soft-deletes the person and returns to the People list with the previous filters.
 
-**View lifeline** opens the current recorded timeline in ascending valid-time order, with **Valid from** and **Valid to** first. Finite end dates are exclusive. **View profile** opens details at the row's start date. **Back to person** restores the date that was selected when the lifeline opened. The People list retains its original date and filters.
+**View lifeline** opens the timeline visible at the selected knowledge instant in ascending valid-time order, with **Valid from** and **Valid to** first. Finite end dates are exclusive. **View profile** opens details at the row's start date. **Back to person** restores the date that was selected when the lifeline opened. The People list retains its original date and filters.
 
 Choose **Correct history** on a lifeline row to replace that version’s entire old interval. Edit profile values and both dates, including the outer dates, then review the resulting intervals. Leave **Valid to** blank to remove a finite end date. A gap prevents saving. The WebClient sends the selected row’s `sourceArchiveId` and the preview’s `expectedArchiveIds` to the retroactive endpoint. The API checks the resulting lifespan bounds and returns `409` if the reviewed timeline changed. Requests without `sourceArchiveId` continue to apply a correction over the supplied interval while preserving the previous coverage outside it.
 

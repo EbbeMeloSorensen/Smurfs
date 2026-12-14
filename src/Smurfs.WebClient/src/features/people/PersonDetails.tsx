@@ -9,12 +9,13 @@ import PersonRelations from "./PersonRelations";
 export default function PersonDetails() {
     const { id } = useParams<{ id: string }>();
     const { search } = useLocation();
+    const knownAt = new URLSearchParams(search).get("knownAt") ?? undefined;
     const history = useHistory();
     const [validOn, setValidOn] = useState(() => {
         const params = new URLSearchParams(search);
         return (params.get("profileOn") ?? params.get("validOn")) || new Date().toISOString().slice(0, 10);
     });
-    const [result, setResult] = useState<{ id: string; validOn: string; person: Person | null; failed?: boolean }>();
+    const [result, setResult] = useState<{ id: string; validOn: string; knownAt?: string; person: Person | null; failed?: boolean }>();
 
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -25,13 +26,14 @@ export default function PersonDetails() {
         if (!validOn) return;
 
         let active = true;
-        agent.People.details(id, validOn).then(person => {
-            if (active) setResult({ id, validOn, person });
+        const request = knownAt ? agent.People.details(id, validOn, knownAt) : agent.People.details(id, validOn);
+        request.then(person => {
+            if (active) setResult({ id, validOn, knownAt, person });
         }).catch(() => {
-            if (active) setResult({ id, validOn, person: null, failed: true });
+            if (active) setResult({ id, validOn, knownAt, person: null, failed: true });
         });
         return () => { active = false; };
-    }, [id, validOn, reload]);
+    }, [id, validOn, knownAt, reload]);
 
     function showSavedProfile(date: string) {
         setEditing(false);
@@ -43,7 +45,7 @@ export default function PersonDetails() {
         }
     }
 
-    const selected = result?.id === id && result.validOn === validOn ? result : undefined;
+    const selected = result?.id === id && result.validOn === validOn && result.knownAt === knownAt ? result : undefined;
     const person = selected?.person;
     const listParams = new URLSearchParams(search);
     listParams.delete("profileOn");
@@ -51,7 +53,7 @@ export default function PersonDetails() {
     if (validOn) lifelineParams.set("profileOn", validOn);
 
     async function deletePerson() {
-        if (!person || deleting || !window.confirm(`Delete ${personName(person)} from People?`)) return;
+        if (knownAt || !person || deleting || !window.confirm(`Delete ${personName(person)} from People?`)) return;
 
         setDeleting(true);
         setDeleteFailed(false);
@@ -90,6 +92,7 @@ export default function PersonDetails() {
                     <Link to={{ pathname: "/people", search: listParams.toString() }}>Back to People</Link>
                 </Segment>
                 <Segment>
+                    {knownAt && <Message info content={`Historical snapshot. Known at ${new Date(knownAt).toLocaleString()}. Read-only.`} />}
                     <Form as="div">
                         <Form.Field>
                             <label htmlFor="person-valid-on">Valid on</label>
@@ -109,12 +112,12 @@ export default function PersonDetails() {
                     )}
                     {!editing && (
                         <div className="person-actions" style={{ marginTop: "1em" }}>
-                            {person && (
+                            {person && !knownAt && (
                                 <Button type="button" disabled={deleting} onClick={() => setEditing(true)}>Record a change</Button>
                             )}
                             <Link className="ui button" to={{ pathname: `/people/${id}/lifeline`,
                                 search: lifelineParams.toString() }}>View lifeline</Link>
-                            {person && (
+                            {person && !knownAt && (
                                 <Button type="button" negative loading={deleting} disabled={deleting}
                                     onClick={deletePerson}>Delete person</Button>
                             )}
@@ -123,7 +126,7 @@ export default function PersonDetails() {
                 </Segment>
             </Segment.Group>
             {deleteFailed && <Message negative content="Unable to delete this person. Please try again." />}
-            {editing && <RecordPersonChange key={id} id={id} onCancel={() => setEditing(false)}
+            {editing && !knownAt && <RecordPersonChange key={id} id={id} onCancel={() => setEditing(false)}
                 onSaved={showSavedProfile} />}
             {!validOn && <Message info content="Choose a date to view the person's profile." />}
             {validOn && !selected && <Loader active inline="centered" role="status" content="Loading person..." />}
@@ -145,7 +148,7 @@ export default function PersonDetails() {
                     </Table.Body>
                 </Table>
             )}
-            {person && !editing && <PersonRelations key={id + validOn} person={person} validOn={validOn}
+            {person && !editing && <PersonRelations key={`${id}:${validOn}:${knownAt ?? ""}`} person={person} validOn={validOn} knownAt={knownAt}
                 search={listParams.toString()} />}
         </>
     );

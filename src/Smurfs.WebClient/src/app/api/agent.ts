@@ -106,12 +106,13 @@ const People = {
     create: (profile: CreatePersonRequest) => requests.post<{ id: string }>('/people', profile),
     list: (params: URLSearchParams) =>
         axios.get<PaginatedResult<PersonSummary[]>>('/people', { params }).then(responseBody),
-    details: (id: string, validOn: string) =>
+    details: (id: string, validOn: string, knownAt?: string) =>
         axios.get<Person>('/people/' + id, {
-            params: { validOn },
+            params: { validOn, knownAt },
             validateStatus: status => (status >= 200 && status < 300) || status === 404
         }).then(response => response.status === 404 ? null : response.data),
-    versions: (id: string) => requests.get<PersonVersion[]>(`/people/${id}/versions`),
+    versions: (id: string, knownAt?: string) =>
+        axios.get<PersonVersion[]>(`/people/${id}/versions`, { params: { knownAt } }).then(responseBody),
     recordChange: (id: string, profile: PersonVersionUpdate) => requests.post<{ id: string; archiveId: string }>(
         `/people/${id}/versions`, profile),
     correctHistory: (id: string, profile: PersonCorrection) => requests.post<{ id: string; archiveId: string }>(

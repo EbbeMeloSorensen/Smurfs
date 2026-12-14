@@ -8,6 +8,12 @@ import { Pagination, PagingParams } from "../../app/models/pagination";
 
 type Sorting = "name" | "created";
 
+function localDateTime(instant: string) {
+    const date = new Date(instant);
+    if (!Number.isFinite(date.getTime())) return "";
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
+}
+
 export default function PeopleDashboard() {
     const location = useLocation();
     return <PeopleSearch key={location.search} searchParams={location.search} />;
@@ -22,12 +28,17 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
             name: params.get("fullName") ?? "",
             validOn: params.get("validOn") || new Date().toISOString().slice(0, 10),
             sorting,
+            knownAt: params.get("knownAt") ?? "",
             includeDead: params.get("includeDead") === "true",
             page: 1
         };
     });
     const [name, setName] = useState(request.name);
     const [validOn, setValidOn] = useState(request.validOn);
+    const [historical, setHistorical] = useState(!!request.knownAt);
+    const [knownAtLocal, setKnownAtLocal] = useState(() => localDateTime(request.knownAt || new Date().toISOString()));
+    const knownAtDate = new Date(knownAtLocal);
+    const validKnownAt = !historical || Number.isFinite(knownAtDate.getTime());
     const [includeDead, setIncludeDead] = useState(request.includeDead);
     const [sorting, setSorting] = useState(request.sorting);
     const [people, setPeople] = useState<PersonSummary[]>([]);
@@ -44,6 +55,7 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
             sorting: request.sorting,
             validOn: request.validOn
         });
+        if (request.knownAt) params.set("knownAt", request.knownAt);
         if (request.includeDead) params.set("includeDead", "true");
         if (request.name) {
             params.set("fullName", request.name);
@@ -64,15 +76,20 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
     }, [request]);
 
     const detailsParams = new URLSearchParams({ validOn: request.validOn, sorting: request.sorting });
+    if (request.knownAt) detailsParams.set("knownAt", request.knownAt);
     if (request.includeDead) detailsParams.set("includeDead", "true");
     if (request.name) {
         detailsParams.set("fullName", request.name);
     }
 
     function search() {
-        if (!validOn) return;
+        if (!validOn || !validKnownAt) return;
 
         const params = new URLSearchParams({ validOn, sorting });
+        if (historical) {
+            const knownAt = localDateTime(request.knownAt) === knownAtLocal ? request.knownAt : knownAtDate.toISOString();
+            params.set("knownAt", knownAt);
+        }
         if (includeDead) params.set("includeDead", "true");
         if (name.trim()) {
             params.set("fullName", name.trim());
@@ -110,10 +127,10 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center",
                     justifyContent: "space-between", gap: "0.5em", marginBottom: "1em" }}>
                     <Header as="h1" style={{ margin: 0 }}>People</Header>
-                    <div className="person-actions">
+                    {!request.knownAt && <div className="person-actions">
                         <Link className="ui button" to={{ pathname: "/people/new", search: searchParams }}>Create person</Link>
                         <Link className="ui button" to={{ pathname: "/people/data", search: searchParams }}>Data tools</Link>
-                    </div>
+                    </div>}
                 </div>
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
@@ -154,16 +171,30 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                 {!loading && !failed && people.length === 0 && <p>No people found.</p>}
             </Grid.Column>
             <Grid.Column width={6}>
-                <Header as="h2" icon="filter" attached color="teal" content="Filters" />
                 <Form onSubmit={search}>
-                    <Form.Field>
-                        <label htmlFor="people-name-filter">Name contains</label>
-                        <input id="people-name-filter" value={name} onChange={event => setName(event.target.value)} />
-                    </Form.Field>
+                    <Header as="h2" icon="clock" color="teal" content="Bitemporal view" />
                     <Form.Field>
                         <label htmlFor="people-valid-on">Valid on</label>
                         <input id="people-valid-on" type="date" min="0001-01-01" max="9999-12-31" required
                             value={validOn} onChange={event => setValidOn(event.target.value)} />
+                    </Form.Field>
+                    <Form.Field>
+                        <label htmlFor="people-known-at-mode">Known at</label>
+                        <select id="people-known-at-mode" value={historical ? "historical" : "current"}
+                            onChange={event => setHistorical(event.target.value === "historical")}>
+                            <option value="current">Current knowledge</option>
+                            <option value="historical">Historical snapshot</option>
+                        </select>
+                    </Form.Field>
+                    {historical && <Form.Field>
+                        <label htmlFor="people-known-at">Known at date and time (local)</label>
+                        <input id="people-known-at" type="datetime-local" step="1" required
+                            value={knownAtLocal} onChange={event => setKnownAtLocal(event.target.value)} />
+                    </Form.Field>}
+                    <Header as="h2" icon="filter" color="teal" content="Filters" />
+                    <Form.Field>
+                        <label htmlFor="people-name-filter">Name contains</label>
+                        <input id="people-name-filter" value={name} onChange={event => setName(event.target.value)} />
                     </Form.Field>
                     <Form.Field>
                         <label>
@@ -186,7 +217,7 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                             </label>
                         </Form.Field>
                     </fieldset>
-                    <Button type="submit" floated="right">Search</Button>
+                    <Button type="submit" floated="right" disabled={!validOn || !validKnownAt}>Search</Button>
                 </Form>
             </Grid.Column>
         </Grid>

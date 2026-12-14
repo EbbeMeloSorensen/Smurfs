@@ -8,7 +8,8 @@ import CorrectPersonHistory from "./CorrectPersonHistory";
 export default function PersonLifeline() {
     const { id } = useParams<{ id: string }>();
     const { search } = useLocation();
-    const [result, setResult] = useState<{ id: string; versions: PersonVersion[] | null }>();
+    const knownAt = new URLSearchParams(search).get("knownAt") ?? undefined;
+    const [result, setResult] = useState<{ id: string; knownAt?: string; versions: PersonVersion[] | null }>();
 
     const [correction, setCorrection] = useState<PersonVersion>();
     const [reload, setReload] = useState(0);
@@ -17,15 +18,16 @@ export default function PersonLifeline() {
 
     useEffect(() => {
         let active = true;
-        agent.People.versions(id).then(versions => {
-            if (active) setResult({ id, versions });
+        const request = knownAt ? agent.People.versions(id, knownAt) : agent.People.versions(id);
+        request.then(versions => {
+            if (active) setResult({ id, knownAt, versions });
         }).catch(() => {
-            if (active) setResult({ id, versions: null });
+            if (active) setResult({ id, knownAt, versions: null });
         });
         return () => { active = false; };
-    }, [id, reload]);
+    }, [id, knownAt, reload]);
 
-    const selected = result?.id === id ? result : undefined;
+    const selected = result?.id === id && result.knownAt === knownAt ? result : undefined;
     const versions = selected?.versions;
     const personPath = `/people/${id}`;
 
@@ -40,6 +42,7 @@ export default function PersonLifeline() {
         <>
             <Header as="h1">Person lifeline</Header>
             <Link to={{ pathname: personPath, search }}>Back to person</Link>
+            {knownAt && <Message info content={`Historical snapshot. Known at ${new Date(knownAt).toLocaleString()}. Read-only.`} />}
             {saved && (
                 <Message positive style={{ paddingRight: "3.5em" }}>
                     <p role="status">{saved}</p>
@@ -50,11 +53,11 @@ export default function PersonLifeline() {
                     </button>
                 </Message>
             )}
-            {versions && versions.length > 0 && !adding && !correction && (
+            {!knownAt && versions && versions.length > 0 && !adding && !correction && (
                 <Button type="button" style={{ marginLeft: "0.5em" }}
                     onClick={() => { setSaved(""); setAdding(true); }}>Add version</Button>
             )}
-            {(adding || correction?.id === id) && versions && (
+            {!knownAt && (adding || correction?.id === id) && versions && (
                 <CorrectPersonHistory key={correction?.archiveId ?? "add"} id={id} source={correction} versions={versions}
                     onCancel={() => { setCorrection(undefined); setAdding(false); }} onReload={refresh}
                     onSaved={() => { setSaved(adding ? "Version added." : "History corrected."); refresh(); }} />
@@ -89,7 +92,7 @@ export default function PersonLifeline() {
                                                 aria-label={`View profile starting ${version.validFrom}`}>
                                                 View profile
                                             </Link>
-                                            {!correction && !adding && (
+                                            {!knownAt && !correction && !adding && (
                                                 <Button size="small" type="button" style={{ marginLeft: "0.5em" }}
                                                     aria-label={`Correct history starting ${version.validFrom}`}
                                                     onClick={() => { setSaved(""); setCorrection(version); }}>

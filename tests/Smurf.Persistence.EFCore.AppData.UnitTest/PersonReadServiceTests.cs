@@ -271,6 +271,9 @@ public sealed class PersonReadServiceTests
         Assert.NotNull(originalHistory);
         Assert.Equal(originalHistory.ArchiveId, restoredHistory?.ArchiveId);
         Assert.Null(await targetRead.FindAsync(subject.Id, ct, validOn, deleted));
+        var historicalTimeline = await targetRead.FindVersionsAsync(subject.Id, ct, recorded);
+        Assert.Equal(oldProfile.ArchiveId, Assert.Single(historicalTimeline!).ArchiveId);
+        Assert.Null(await targetRead.FindVersionsAsync(subject.Id, ct, deleted));
         var originalRelations = await service.FindRelationsAsync(subject.Id, validOn, corrected, ct);
         var restoredRelations = await targetRead.FindRelationsAsync(subject.Id, validOn, corrected, ct);
         Assert.Equal(Assert.Single(originalRelations!).ArchiveId, Assert.Single(restoredRelations!).ArchiveId);
