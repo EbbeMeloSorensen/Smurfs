@@ -119,6 +119,7 @@ const People = {
 };
 
 const Encyclopedia = {
+    clear: () => requests.del<void>('/encyclopedia'),
     check: () => requests.get<DataCheckReport>('/encyclopedia/check'),
     exportJson: () => axios.get<Blob>('/encyclopedia/export', { responseType: 'blob' }).then(responseBody),
     importJson: (file: File, dryRun: boolean) =>

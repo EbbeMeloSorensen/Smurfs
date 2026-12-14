@@ -7,7 +7,7 @@ import EncyclopediaData from "./EncyclopediaData";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { Encyclopedia: { exportJson: jest.fn(), importJson: jest.fn(), check: jest.fn() } }
+    default: { Encyclopedia: { exportJson: jest.fn(), importJson: jest.fn(), check: jest.fn(), clear: jest.fn() } }
 }));
 
 const importJson = agent.Encyclopedia.importJson as jest.MockedFunction<typeof agent.Encyclopedia.importJson>;
@@ -146,4 +146,43 @@ test("reports dataset violations with links to the affected records", async () =
     expect(screen.getByText("1815-12-10 to 1840-01-01")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ada Lovelace" })).toHaveAttribute("href", "/people/ada/lifeline");
     expect(screen.getByRole("link", { name: "knows" })).toHaveAttribute("href", "/people/ada?profileOn=1840-01-01");
+});
+
+test("requires typed confirmation and revalidates the same file after clearing", async () => {
+    const clear = agent.Encyclopedia.clear as jest.MockedFunction<typeof agent.Encyclopedia.clear>;
+    clear.mockResolvedValueOnce(undefined);
+    importJson.mockResolvedValueOnce(preview).mockResolvedValueOnce(preview)
+        .mockResolvedValueOnce({ ...preview, dryRun: false, restored: true });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+
+    const file = chooseFile("snapshot.json");
+    const validate = screen.getByRole("button", { name: "Validate file" });
+    const restore = screen.getByRole("button", { name: "Restore Encyclopedia" });
+    fireEvent.click(validate);
+    await screen.findByText("Validation passed. The file is ready to restore.");
+    expect(restore).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear Encyclopedia" }));
+    const confirmation = screen.getByLabelText("Type CLEAR to confirm");
+    const confirm = screen.getByRole("button", { name: "Confirm clear" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(confirmation, { target: { value: "clear" } });
+    expect(confirm).toBeDisabled();
+    expect(clear).not.toHaveBeenCalled();
+    fireEvent.change(confirmation, { target: { value: "CLEAR" } });
+    fireEvent.click(confirm);
+
+    expect(await screen.findByText("Encyclopedia cleared. Validate the selected file again before restoring.")).toBeVisible();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(restore).toBeDisabled();
+    expect(validate).toBeEnabled();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    fireEvent.click(validate);
+    await screen.findByText("Validation passed. The file is ready to restore.");
+    expect(importJson).toHaveBeenLastCalledWith(file, true);
+    expect(restore).toBeEnabled();
+    fireEvent.click(restore);
+    expect(await screen.findByText("Encyclopedia restored.")).toBeVisible();
+    expect(importJson).toHaveBeenLastCalledWith(file, false);
 });

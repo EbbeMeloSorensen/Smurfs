@@ -17,10 +17,13 @@ export default function EncyclopediaData() {
     const [file, setFile] = useState<File>();
     const [report, setReport] = useState<NativeImportReport>();
     const [importErrors, setImportErrors] = useState<string[]>([]);
-    const [pending, setPending] = useState<"validate" | "restore">();
+    const [pending, setPending] = useState<"validate" | "restore" | "clear">();
     const inFlight = useRef(false);
     const [exporting, setExporting] = useState(false);
     const [exportFailed, setExportFailed] = useState(false);
+    const [confirmation, setConfirmation] = useState<string>();
+    const [clearStatus, setClearStatus] = useState<"success" | "failure">();
+    const [checkRevision, setCheckRevision] = useState(0);
     const canRestore = report?.dryRun && !report.targetNotEmpty && report.issues.length === 0;
 
     async function download() {
@@ -65,6 +68,26 @@ export default function EncyclopediaData() {
         } catch {
             setReport(undefined);
             setImportErrors([dryRun ? "Unable to validate the file." : "Unable to restore the Encyclopedia."]);
+        } finally {
+            inFlight.current = false;
+            setPending(undefined);
+        }
+    }
+
+    async function clearEncyclopedia() {
+        if (confirmation !== "CLEAR" || inFlight.current) return;
+        inFlight.current = true;
+        setPending("clear");
+        setClearStatus(undefined);
+        setReport(undefined);
+        setImportErrors([]);
+        try {
+            await agent.Encyclopedia.clear();
+            setConfirmation(undefined);
+            setCheckRevision(revision => revision + 1);
+            setClearStatus("success");
+        } catch {
+            setClearStatus("failure");
         } finally {
             inFlight.current = false;
             setPending(undefined);
@@ -126,7 +149,34 @@ export default function EncyclopediaData() {
                 <Button primary type="button" style={{ marginTop: "1rem" }} onClick={() => importFile(false)}
                     disabled={!canRestore || !!pending} loading={pending === "restore"}>Restore Encyclopedia</Button>
             </Segment>
-            <EncyclopediaDataCheck />
+            <EncyclopediaDataCheck key={checkRevision} />
+            <Segment>
+                <Header as="h2">Clear Encyclopedia</Header>
+                <p>Permanently delete all Encyclopedia people, relations, and their history.</p>
+                {clearStatus === "success" && <Message positive role="status" content={
+                    file ? "Encyclopedia cleared. Validate the selected file again before restoring." : "Encyclopedia cleared."
+                } />}
+                {clearStatus === "failure" && <Message negative role="alert" content="Unable to confirm that Encyclopedia was cleared." />}
+                {confirmation === undefined ? (
+                    <Button type="button" negative disabled={!!pending} onClick={() => {
+                        setClearStatus(undefined);
+                        setConfirmation("");
+                    }}>Clear Encyclopedia</Button>
+                ) : (
+                    <Form onSubmit={clearEncyclopedia}>
+                        <Form.Field>
+                            <label htmlFor="encyclopedia-clear-confirm">Type CLEAR to confirm</label>
+                            <input id="encyclopedia-clear-confirm" value={confirmation} autoComplete="off"
+                                disabled={!!pending} onChange={event => setConfirmation(event.target.value)} />
+                        </Form.Field>
+                        <div className="person-actions">
+                            <Button negative type="submit" disabled={confirmation !== "CLEAR" || !!pending}
+                                loading={pending === "clear"}>Confirm clear</Button>
+                            <Button type="button" disabled={!!pending} onClick={() => setConfirmation(undefined)}>Cancel</Button>
+                        </div>
+                    </Form>
+                )}
+            </Segment>
         </>
     );
 }
