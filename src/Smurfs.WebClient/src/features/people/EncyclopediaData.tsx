@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Button, Form, Header, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
 import { NativeImportReport } from "../../app/models/encyclopedia";
+import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
 
 const collections = {
     people: "People",
@@ -125,6 +126,7 @@ export default function EncyclopediaData() {
                 <Button primary type="button" style={{ marginTop: "1rem" }} onClick={() => importFile(false)}
                     disabled={!canRestore || !!pending} loading={pending === "restore"}>Restore Encyclopedia</Button>
             </Segment>
+            <EncyclopediaDataCheck />
         </>
     );
 }

@@ -275,4 +275,78 @@ public sealed class PersonReadServiceTests
         var restoredRelations = await targetRead.FindRelationsAsync(subject.Id, validOn, corrected, ct);
         Assert.Equal(Assert.Single(originalRelations!).ArchiveId, Assert.Single(restoredRelations!).ArchiveId);
     }
+
+    /// <summary>
+    /// Checks current stored violations while excluding deleted identities and superseded history.
+    /// </summary>
+    [Fact]
+    public async Task ChecksCurrentEncyclopediaWithoutChangingRows()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SqliteDataContext>().UseSqlite(connection).Options;
+        await using var context = new SqliteDataContext(options);
+        await context.Database.MigrateAsync();
+        var ct = CancellationToken.None;
+        var now = DateTimeOffset.UtcNow;
+        var start = new DateOnly(1900, 1, 1);
+        var change = start.AddYears(20);
+        var end = start.AddYears(40);
+        var person = new Person { CreatedAt = now };
+        var deleted = new Person(Guid.NewGuid(), now) { CreatedAt = now };
+        var old = new PersonVersion(person, Guid.NewGuid(), now)
+        {
+            RecordedAt = now.AddDays(-1),
+            ValidFrom = start,
+            FirstName = "Former"
+        };
+        var first = new PersonVersion(person)
+        {
+            RecordedAt = now,
+            ValidFrom = start,
+            ValidTo = change,
+            FirstName = "Ada",
+            LatestPossibleBirthDate = change,
+            EarliestPossibleDeathDate = change.AddDays(-1)
+        };
+        var last = new PersonVersion(person)
+        {
+            RecordedAt = now,
+            ValidFrom = change,
+            ValidTo = end,
+            FirstName = "Ada",
+            LatestPossibleBirthDate = change,
+            EarliestPossibleDeathDate = change.AddDays(-1)
+        };
+        var relation = new PersonRelation { CreatedAt = now };
+        var assertion = new PersonRelationVersion(relation)
+        {
+            SubjectPersonId = person.Id,
+            ObjectPersonId = deleted.Id,
+            Description = "knows",
+            RecordedAt = now
+        };
+        context.People.AddRange(person, deleted);
+        context.PersonVersions.AddRange(old, first, last);
+        context.PersonRelationVersions.Add(assertion);
+        await context.SaveChangesAsync(ct);
+        context.ChangeTracker.Clear();
+
+        var service = new PersonReadService(context);
+        var handler = new CheckEncyclopedia.Handler(service);
+        var before = JsonSerializer.Serialize(await service.ExportAsync(ct));
+        var report = await handler.Handle(new CheckEncyclopedia.Query(), ct);
+        Assert.Equal(1, report.People);
+        Assert.Equal(2, report.PersonVersions);
+        Assert.Equal(1, report.Relations);
+        Assert.Equal(1, report.RelationVersions);
+        Assert.Equal(new[] { "person.birth-bound", "person.death-bound", "person.identical-neighbors", "relation.inactive-participant" },
+            report.Findings.Select(finding => finding.Rule));
+        var relationFinding = report.Findings[^1];
+        Assert.Equal(relation.Id, relationFinding.RelationId);
+        Assert.Equal(person.Id, relationFinding.PersonId);
+        Assert.Equal(change, relationFinding.ProfileOn);
+        Assert.Equal(assertion.ArchiveId, Assert.Single(relationFinding.Intervals).ArchiveId);
+        Assert.Equal(before, JsonSerializer.Serialize(await service.ExportAsync(ct)));
+    }
 }

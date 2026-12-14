@@ -175,3 +175,9 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit the file to preview it. Submit it with dry run disabled to restore all four collections atomically.
 - **Exceptions** — An invalid snapshot or a nonempty target prevents all writes.
 - **Requirements** — See the [UC-021 mapping](../_generated/traceability.md#uc-021).
+
+## UC-022 Check current Encyclopedia data
+
+- **Actor and goal** — An authenticated operator checks the active dataset against current business rules.
+- **Scenario** — Select **Check data** and review the counts and findings. Follow a record link to inspect the affected lifeline or a relation participant.
+- **Requirements** — See the [UC-022 mapping](../_generated/traceability.md#uc-022).

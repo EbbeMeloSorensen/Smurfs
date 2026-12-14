@@ -7,7 +7,7 @@ import EncyclopediaData from "./EncyclopediaData";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { Encyclopedia: { exportJson: jest.fn(), importJson: jest.fn() } }
+    default: { Encyclopedia: { exportJson: jest.fn(), importJson: jest.fn(), check: jest.fn() } }
 }));
 
 const importJson = agent.Encyclopedia.importJson as jest.MockedFunction<typeof agent.Encyclopedia.importJson>;
@@ -121,4 +121,29 @@ test("downloads the native JSON with the export filename", async () => {
         if (revokeUrl) Object.defineProperty(URL, "revokeObjectURL", revokeUrl);
         else Reflect.deleteProperty(URL, "revokeObjectURL");
     }
+});
+
+test("reports dataset violations with links to the affected records", async () => {
+    const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
+    check.mockResolvedValueOnce({
+        people: 1, personVersions: 2, relations: 1, relationVersions: 1,
+        findings: [
+            {
+                rule: "person.birth-bound", recordName: "Ada Lovelace", message: "Birth bound is outside the first interval.",
+                personId: "ada", relationId: null, profileOn: null,
+                intervals: [{ archiveId: "first", validFrom: "1815-12-10", validTo: "1840-01-01" }]
+            },
+            {
+                rule: "relation.inactive-participant", recordName: "knows", message: "A participant is inactive.",
+                personId: "ada", relationId: "relation-id", profileOn: "1840-01-01", intervals: []
+            }
+        ]
+    });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    expect(check).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Check data" }));
+    expect(await screen.findByText("2 violations")).toBeInTheDocument();
+    expect(screen.getByText("1815-12-10 to 1840-01-01")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ada Lovelace" })).toHaveAttribute("href", "/people/ada/lifeline");
+    expect(screen.getByRole("link", { name: "knows" })).toHaveAttribute("href", "/people/ada?profileOn=1840-01-01");
 });

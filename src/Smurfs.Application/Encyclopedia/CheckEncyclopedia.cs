@@ -1,0 +1,215 @@
+using MediatR;
+
+namespace Smurfs.Application.Encyclopedia;
+
+/// <summary>
+/// Checks stored Encyclopedia data against current business rules without changing it.
+/// </summary>
+public static class CheckEncyclopedia
+{
+    /// <summary>
+    /// Requests a check of the current dataset.
+    /// </summary>
+    public sealed record Query : IRequest<DataCheckReport>;
+
+    /// <summary>
+    /// Summarizes the active identities and versions checked.
+    /// </summary>
+    public sealed record DataCheckReport(int People, int PersonVersions, int Relations, int RelationVersions,
+        IReadOnlyList<DataCheckFinding> Findings);
+
+    /// <summary>
+    /// Identifies a rule violation, its affected rows, and an available profile to open.
+    /// </summary>
+    public sealed record DataCheckFinding(string Rule, string RecordName, string Message, Guid? PersonId,
+        Guid? RelationId, DateOnly? ProfileOn, IReadOnlyList<DataCheckInterval> Intervals);
+
+    /// <summary>
+    /// Identifies a version and its validity dates in the checked snapshot.
+    /// </summary>
+    public sealed record DataCheckInterval(Guid ArchiveId, DateOnly? ValidFrom, DateOnly? ValidTo);
+
+    /// <summary>
+    /// Evaluates active identities and non-superseded versions from a single snapshot.
+    /// </summary>
+    public sealed class Handler(IPersonReadService readService) : IRequestHandler<Query, DataCheckReport>
+    {
+        /// <inheritdoc />
+        public async Task<DataCheckReport> Handle(Query request, CancellationToken cancellationToken)
+        {
+            var snapshot = await readService.ReadCurrentSnapshotAsync(cancellationToken);
+            var people = snapshot.People.Where(row => row.DeletedAt is null).ToDictionary(row => row.Id);
+            var relations = snapshot.PersonRelations.Where(row => row.DeletedAt is null).ToArray();
+            var profiles = snapshot.PersonVersions.Where(row => people.ContainsKey(row.PersonId))
+                .OrderBy(row => row.ValidFrom).ThenByDescending(row => row.ArchiveId).ToLookup(row => row.PersonId);
+            var assertions = snapshot.PersonRelationVersions.ToLookup(row => row.RelationId);
+            var findings = new List<DataCheckFinding>();
+
+            foreach (var person in people.Values)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                CheckLifeline(person.Id, profiles[person.Id].ToArray(), findings);
+            }
+
+            var relationVersionCount = 0;
+            foreach (var relation in relations)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var versions = assertions[relation.Id].ToArray();
+                relationVersionCount += versions.Length;
+                CheckRelation(relation.Id, versions, people, profiles, findings);
+            }
+
+            return new DataCheckReport(people.Count, profiles.Sum(group => group.Count()), relations.Length,
+                relationVersionCount, findings);
+        }
+
+        private static void CheckLifeline(Guid id, EncyclopediaExport.PersonVersionRow[] versions,
+            List<DataCheckFinding> findings)
+        {
+            var name = versions.LastOrDefault() is { } latest
+                ? $"{latest.FirstName} {latest.Surname}".Trim()
+                : "";
+            void Report(string rule, string message, params EncyclopediaExport.PersonVersionRow[] rows) =>
+                findings.Add(new DataCheckFinding(rule, string.IsNullOrEmpty(name) ? "Unnamed person" : name,
+                    message, id, null, null, rows.DistinctBy(row => row.ArchiveId).Select(row => new DataCheckInterval(
+                        row.ArchiveId, row.ValidFrom, row.ValidTo)).ToArray()));
+
+            if (versions.Length == 0)
+            {
+                Report("person.missing-version", "The person has no current profile version.");
+                return;
+            }
+
+            var first = versions[0];
+            var last = versions[^1];
+            var coverage = first;
+            var birthBounds = new HashSet<DateOnly>();
+            var deathBounds = new HashSet<DateOnly>();
+            for (var index = 0; index < versions.Length; index++)
+            {
+                var row = versions[index];
+                if (row.ValidFrom > row.ValidTo)
+                {
+                    Report("person.invalid-interval", "Valid from is after Valid to.", row);
+                }
+
+                if (row.LatestPossibleBirthDate != first.LatestPossibleBirthDate ||
+                    row.EarliestPossibleDeathDate != first.EarliestPossibleDeathDate)
+                {
+                    Report("person.inconsistent-lifespan-bounds", "Lifespan bounds differ across current versions.", first, row);
+                }
+
+                if (row.LatestPossibleBirthDate is { } birth && birthBounds.Add(birth) &&
+                    !PersonProfile.ContainsBirthBound(first.ValidFrom, first.ValidTo, birth))
+                {
+                    Report("person.birth-bound", $"The birth bound {birth:yyyy-MM-dd} is outside the first valid interval.", first, row);
+                }
+
+                if (row.EarliestPossibleDeathDate is { } death && deathBounds.Add(death) &&
+                    !PersonProfile.ContainsDeathBound(last.ValidFrom, last.ValidTo, death))
+                {
+                    Report("person.death-bound", $"The death bound {death:yyyy-MM-dd} is outside the last valid interval.", last, row);
+                }
+
+                if (index == 0)
+                {
+                    continue;
+                }
+
+                if (row.ValidFrom > coverage.ValidTo)
+                {
+                    Report("person.gap", "There is a gap between valid intervals.", coverage, row);
+                }
+                else if (row.ValidFrom < coverage.ValidTo)
+                {
+                    Report("person.overlap", "Current valid intervals overlap.", coverage, row);
+                }
+
+                var previous = versions[index - 1];
+                if (previous.ValidTo == row.ValidFrom && ProfileFields(previous) == ProfileFields(row))
+                {
+                    Report("person.identical-neighbors", "Consecutive valid intervals have identical profile values.", previous, row);
+                }
+
+                if (row.ValidTo > coverage.ValidTo)
+                {
+                    coverage = row;
+                }
+            }
+        }
+
+        private static EncyclopediaExport.PersonVersionRow ProfileFields(EncyclopediaExport.PersonVersionRow row) =>
+            row with
+            {
+                ArchiveId = default,
+                PersonId = default,
+                ValidFrom = default,
+                ValidTo = default,
+                RecordedAt = default,
+                SupersededAt = default,
+                LatestPossibleBirthDate = null,
+                EarliestPossibleDeathDate = null
+            };
+
+        private static void CheckRelation(Guid id, EncyclopediaExport.PersonRelationVersionRow[] versions,
+            IReadOnlyDictionary<Guid, EncyclopediaExport.IdentityRow> people,
+            ILookup<Guid, EncyclopediaExport.PersonVersionRow> profiles, List<DataCheckFinding> findings)
+        {
+            if (versions.Length == 0)
+            {
+                findings.Add(new DataCheckFinding("relation.missing-version", "Relation", "The relation has no current version.",
+                    null, id, null, []));
+                return;
+            }
+
+            foreach (var row in versions)
+            {
+                var personId = new[] { row.SubjectPersonId, row.ObjectPersonId }
+                    .Where(people.ContainsKey).Select(id => (Guid?) id).FirstOrDefault();
+                var profileOn = personId is { } participant ? RelationProfileDate(row, profiles[participant]) : null;
+                void Report(string rule, string message) =>
+                    findings.Add(new DataCheckFinding(rule, string.IsNullOrWhiteSpace(row.Description) ? "Relation" : row.Description,
+                        message, personId, id, profileOn, [new DataCheckInterval(row.ArchiveId, row.ValidFrom, row.ValidTo)]));
+
+                if (versions.Length > 1)
+                {
+                    Report("relation.multiple-current-versions", "The relation has more than one current assertion.");
+                }
+                if (row.SubjectPersonId == row.ObjectPersonId)
+                {
+                    Report("relation.same-participant", "The two participants must be distinct.");
+                }
+                if (!people.ContainsKey(row.SubjectPersonId) || !people.ContainsKey(row.ObjectPersonId))
+                {
+                    Report("relation.inactive-participant", "A participant is missing or soft-deleted.");
+                }
+
+                if (string.IsNullOrWhiteSpace(row.Description))
+                {
+                    Report("relation.missing-description", "A description is required.");
+                }
+                if (row.ValidFrom >= row.ValidTo && row.ValidTo != DateOnly.MaxValue)
+                {
+                    Report("relation.invalid-interval", "Valid to must be later than Valid from.");
+                }
+            }
+        }
+
+        private static DateOnly? RelationProfileDate(EncyclopediaExport.PersonRelationVersionRow relation,
+            IEnumerable<EncyclopediaExport.PersonVersionRow> profiles)
+        {
+            foreach (var profile in profiles.Reverse())
+            {
+                var start = relation.ValidFrom is { } from && from > profile.ValidFrom ? from : profile.ValidFrom;
+                if ((profile.ValidTo == DateOnly.MaxValue || start < profile.ValidTo) &&
+                    (relation.ValidTo is null || relation.ValidTo == DateOnly.MaxValue || start < relation.ValidTo))
+                {
+                    return start;
+                }
+            }
+
+            return null;
+        }
+    }
+}

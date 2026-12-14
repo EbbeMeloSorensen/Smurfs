@@ -13,6 +13,11 @@ public interface IPersonReadService
     Task<EncyclopediaExport> ExportAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads identities and non-superseded versions from one consistent snapshot for data checks.
+    /// </summary>
+    Task<EncyclopediaExport> ReadCurrentSnapshotAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads people at the supplied date and instant, with profile fields where a profile applies.
     /// </summary>
     Task<PagedList<PersonDto>> GetAsOfPageAsync(DateOnly validOn, DateTimeOffset knownAt,

@@ -424,6 +424,14 @@
       "implementation": "Implemented in the authenticated HTTP API",
       "design": ["api-import-native-encyclopedia", "webclient-encyclopedia-data"],
       "automated": ["IT-041", "WT-043"]
+    },
+    "FR-025": {
+      "classification": "Functionality",
+      "status": "Approved (request to check current Encyclopedia data)",
+      "method": "SQLite integration and WebClient verification",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-check-encyclopedia", "webclient-encyclopedia-data"],
+      "automated": ["IT-044", "WT-045"]
     }
   },
   "useCases": {
@@ -499,7 +507,8 @@
     "UC-018": ["FR-021"],
     "UC-019": ["FR-022"],
     "UC-020": ["FR-023"],
-    "UC-021": ["FR-024"]
+    "UC-021": ["FR-024"],
+    "UC-022": ["FR-025"]
   },
   "acceptance": {
     "AT-001": {
@@ -821,6 +830,11 @@
       "title": "WebClient Encyclopedia data",
       "path": "behavioral/http-api.md",
       "anchor": "webclient-encyclopedia-data"
+    },
+    "api-check-encyclopedia": {
+      "title": "HTTP API Encyclopedia data check",
+      "path": "behavioral/http-api.md",
+      "anchor": "check-encyclopedia-data"
     }
   },
   "automated": {
@@ -1068,6 +1082,16 @@
       "title": "Validate and preview the selected native file before restore",
       "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
       "symbol": "validates the selected file and previews counts before allowing a restore"
+    },
+    "IT-044": {
+      "title": "Check current Encyclopedia records without writing",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PersonReadServiceTests.cs",
+      "symbol": "ChecksCurrentEncyclopediaWithoutChangingRows"
+    },
+    "WT-045": {
+      "title": "Report dataset violations with links",
+      "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
+      "symbol": "reports dataset violations with links to the affected records"
     }
   }
 }

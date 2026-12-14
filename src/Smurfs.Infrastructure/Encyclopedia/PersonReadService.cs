@@ -39,7 +39,14 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     };
 
     /// <inheritdoc />
-    public async Task<EncyclopediaExport> ExportAsync(CancellationToken cancellationToken)
+    public Task<EncyclopediaExport> ExportAsync(CancellationToken cancellationToken) =>
+        ReadSnapshotAsync(currentOnly: false, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<EncyclopediaExport> ReadCurrentSnapshotAsync(CancellationToken cancellationToken) =>
+        ReadSnapshotAsync(currentOnly: true, cancellationToken);
+
+    private async Task<EncyclopediaExport> ReadSnapshotAsync(bool currentOnly, CancellationToken cancellationToken)
     {
         var isolation = context.Database.IsSqlite() ? IsolationLevel.Serializable : IsolationLevel.RepeatableRead;
         await using var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken);
@@ -48,6 +55,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             .Select(person => new EncyclopediaExport.IdentityRow(person.Id, person.CreatedAt, person.DeletedAt))
             .ToListAsync(cancellationToken);
         var personVersions = await context.PersonVersions.AsNoTracking()
+            .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
             .Select(version => new EncyclopediaExport.PersonVersionRow(
                 version.ArchiveId, version.PersonId, version.RecordedAt, version.SupersededAt,
                 version.ValidFrom, version.ValidTo, version.FirstName, version.Surname, version.Nickname,
@@ -59,6 +67,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             .Select(relation => new EncyclopediaExport.IdentityRow(relation.Id, relation.CreatedAt, relation.DeletedAt))
             .ToListAsync(cancellationToken);
         var relationVersions = await context.PersonRelationVersions.AsNoTracking()
+            .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
             .Select(version => new EncyclopediaExport.PersonRelationVersionRow(
                 version.ArchiveId, version.RelationId, version.SubjectPersonId, version.ObjectPersonId,
                 version.Description, version.ValidFrom, version.ValidTo, version.RecordedAt, version.SupersededAt))

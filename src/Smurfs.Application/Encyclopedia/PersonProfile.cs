@@ -107,6 +107,12 @@ public abstract class PersonProfile
         };
     }
 
+    internal static bool ContainsBirthBound(DateOnly from, DateOnly to, DateOnly birth) =>
+        from <= birth && (to == DateOnly.MaxValue || birth < to);
+
+    internal static bool ContainsDeathBound(DateOnly from, DateOnly to, DateOnly death) =>
+        from <= death && death <= to;
+
     internal static bool HasSameValues(PersonVersion left, PersonVersion right) =>
         ProfileValues(left) == ProfileValues(right);
 

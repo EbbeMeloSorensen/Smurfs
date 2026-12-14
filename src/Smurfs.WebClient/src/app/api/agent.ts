@@ -4,7 +4,7 @@ import { history } from '../..';
 import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
 import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSummary, PersonVersion, PersonVersionUpdate, RelationProfile } from '../models/person';
-import { NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
+import { DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -119,6 +119,7 @@ const People = {
 };
 
 const Encyclopedia = {
+    check: () => requests.get<DataCheckReport>('/encyclopedia/check'),
     exportJson: () => axios.get<Blob>('/encyclopedia/export', { responseType: 'blob' }).then(responseBody),
     importJson: (file: File, dryRun: boolean) =>
         axios.post<NativeImportReport | NativeImportProblem>('/encyclopedia/import', file, {

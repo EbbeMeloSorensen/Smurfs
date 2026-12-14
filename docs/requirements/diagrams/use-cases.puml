@@ -23,6 +23,7 @@ rectangle "Smurfs" {
   usecase "UC-019\nList current person versions" as ListPersonVersions
   usecase "UC-020\nExport the Encyclopedia dataset" as ExportEncyclopedia
   usecase "UC-021\nRestore a native Encyclopedia export" as RestoreEncyclopedia
+  usecase "UC-022\nCheck current Encyclopedia data" as CheckEncyclopedia
 }
 Operator -- Initialize
 Operator -- Create
@@ -45,4 +46,5 @@ Operator -- CorrectPersonProfile
 Operator -- ListPersonVersions
 Operator -- ExportEncyclopedia
 Operator -- RestoreEncyclopedia
+Operator -- CheckEncyclopedia
 @enduml

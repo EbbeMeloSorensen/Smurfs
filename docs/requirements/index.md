@@ -104,6 +104,10 @@ The authenticated HTTP API shall download one versioned JSON snapshot containing
 
 The authenticated HTTP API shall validate native export files in a dry run by default. An explicit restore shall preserve all exported identities, values, and history in one transaction and shall require an empty Encyclopedia.
 
+### FR-025 Check current Encyclopedia data
+
+An authenticated operator can check stored current Encyclopedia data against business rules without changing any rows. The report identifies affected records and intervals and links to the relevant WebClient views when available.
+
 
 ## Non-functional requirements
 

@@ -44,6 +44,12 @@ Send an authenticated `GET /api/encyclopedia/export` to download the indented `e
 
 The file contains `formatVersion` set to 1 and four arrays named `people`, `personVersions`, `personRelations`, and `personRelationVersions`. Each object contains the row's scalar values and foreign keys. All four arrays come from one database snapshot, including soft-deleted identities and superseded versions. Original IDs, temporal timestamps, nulls, and maximum-date values are preserved. Legacy import references are outside the format. People and relations are sorted by creation time. Their versions are sorted by recording time. All arrays are oldest first, with the row ID or archive ID breaking ties. An empty Encyclopedia returns four empty arrays.
 
+## Check Encyclopedia data
+
+Send an authenticated `GET /api/encyclopedia/check` for counts and findings from a consistent read-only snapshot. The check covers non-superseded person and relation versions, including past valid-time intervals. It skips soft-deleted identities and reports active relations that refer to inactive participants.
+
+Findings include missing versions, invalid or overlapping intervals, gaps in lifelines, inconsistent or out-of-range lifespan bounds, identical adjacent profiles, and invalid relation assertions. Each finding includes a rule code, record identifiers, and any relevant interval dates and archive IDs. The check applies rules that can be evaluated from stored data.
+
 ## Restore a native Encyclopedia export
 
 Send a format version 1 export as the JSON body of an authenticated `POST /api/encyclopedia/import`. The default `dryRun=true` validates the snapshot and checks that Encyclopedia is empty. Add `?dryRun=false` to restore. Both modes return per-collection counts and report whether data was restored.
@@ -208,6 +214,8 @@ The People tab opens the authenticated `/people` page. Enter a name substring an
 ## WebClient Encyclopedia data
 
 Choose **Import / export** on the People list. **Export JSON** downloads the native snapshot. To import, select a native JSON file and click **Validate file**. The dry run shows the four collection counts and any validation issues, including row numbers when available. **Restore Encyclopedia** becomes available after a successful validation against an empty Encyclopedia. Selecting another file clears the preview and requires a new validation. A restore rechecks that Encyclopedia is empty and reports a conflict if data has been added. **Back to People** restores the list filters.
+
+Select **Check data** to see how many current records were checked and review any findings. Links open the affected person's lifeline or a participant's details on an applicable date.
 
 ## WebClient person details
 

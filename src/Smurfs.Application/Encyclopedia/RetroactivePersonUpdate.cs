@@ -137,12 +137,12 @@ public static class RetroactivePersonUpdate
                 }
             }
             if (profile.LatestPossibleBirthDate is { } birth &&
-                (birth < first.From || (first.To != DateOnly.MaxValue && birth >= first.To)))
+                !PersonProfile.ContainsBirthBound(first.From, first.To, birth))
             {
                 return new Outcome(Error: "LatestPossibleBirthDate must be within the first resulting version's valid interval.");
             }
 
-            if (profile.EarliestPossibleDeathDate is { } death && (death < last.From || death > last.To))
+            if (profile.EarliestPossibleDeathDate is { } death && !PersonProfile.ContainsDeathBound(last.From, last.To, death))
             {
                 return new Outcome(Error: "EarliestPossibleDeathDate must be within the last resulting version's valid interval.");
             }

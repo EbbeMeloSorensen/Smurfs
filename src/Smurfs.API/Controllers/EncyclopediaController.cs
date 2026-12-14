@@ -13,6 +13,17 @@ namespace Smurfs.API.Controllers;
 public sealed class EncyclopediaController : BaseApiController
 {
     /// <summary>
+    /// Reports current Encyclopedia business-rule violations without changing the dataset.
+    /// </summary>
+    [HttpGet("check")]
+    [ProducesResponseType<CheckEncyclopedia.DataCheckReport>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<CheckEncyclopedia.DataCheckReport>> Check(CancellationToken cancellationToken)
+    {
+        return Ok(await Mediator.Send(new CheckEncyclopedia.Query(), cancellationToken));
+    }
+
+    /// <summary>
     /// Downloads a native snapshot of all Encyclopedia people, relations, and their versions.
     /// </summary>
     [HttpGet("export")]

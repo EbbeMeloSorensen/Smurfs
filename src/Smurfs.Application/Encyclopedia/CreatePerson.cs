@@ -46,12 +46,12 @@ public static class CreatePerson
             }
 
             if (request.LatestPossibleBirthDate is { } birth &&
-                (birth < validFrom || (request.ValidTo != DateOnly.MaxValue && birth >= request.ValidTo)))
+                !PersonProfile.ContainsBirthBound(validFrom, request.ValidTo, birth))
             {
                 return Result<Guid>.Failure("LatestPossibleBirthDate must be within the initial version's valid interval.");
             }
 
-            if (request.EarliestPossibleDeathDate is { } death && (death < validFrom || death > request.ValidTo))
+            if (request.EarliestPossibleDeathDate is { } death && !PersonProfile.ContainsDeathBound(validFrom, request.ValidTo, death))
             {
                 return Result<Guid>.Failure("EarliestPossibleDeathDate must be within the initial version's valid interval.");
             }
