@@ -64,6 +64,21 @@ public sealed class CreatePersonTests
         Assert.NotNull(omittedStart);
         Assert.Null(omittedStart.ValidFrom);
 
+        var end = validFrom.AddYears(1);
+        var start = explicitStart ? validFrom : (DateOnly?) null;
+        foreach (var request in new CreatePerson.Command[]
+        {
+            new() { ValidFrom = start, LatestPossibleBirthDate = validFrom.AddDays(-1) },
+            new() { ValidFrom = start, EarliestPossibleDeathDate = validFrom.AddDays(-1) },
+            new() { ValidFrom = validFrom, ValidTo = end, LatestPossibleBirthDate = end },
+            new() { ValidFrom = validFrom, ValidTo = end, EarliestPossibleDeathDate = end.AddDays(1) }
+        })
+        {
+            Assert.False((await handler.Handle(request, CancellationToken.None)).IsSuccess);
+        }
+
+        Assert.Empty(await context.People.ToListAsync());
+
         var created = await handler.Handle(new CreatePerson.Command
         {
             ValidFrom = explicitStart ? validFrom : null,
@@ -71,7 +86,9 @@ public sealed class CreatePersonTests
             Gender = Gender.Other,
             Category = "Example category",
             Description = "Example description",
-            LatestPossibleBirthDate = new DateOnly(2000, 1, 1)
+            ValidTo = explicitStart ? end : DateOnly.MaxValue,
+            LatestPossibleBirthDate = explicitStart ? validFrom : null,
+            EarliestPossibleDeathDate = explicitStart ? end : null
         }, CancellationToken.None);
 
         Assert.True(created.IsSuccess);
@@ -85,11 +102,12 @@ public sealed class CreatePersonTests
         Assert.Equal(DateTimeOffset.MaxValue, version.SupersededAt);
         Assert.Equal(explicitStart ? validFrom : DateOnly.FromDateTime(version.RecordedAt.UtcDateTime),
             version.ValidFrom);
-        Assert.Equal(DateOnly.MaxValue, version.ValidTo);
+        Assert.Equal(explicitStart ? end : DateOnly.MaxValue, version.ValidTo);
         Assert.Equal("Ada", version.FirstName);
         Assert.Equal(Gender.Other, version.Gender);
         Assert.Equal("Example category", version.Category);
         Assert.Equal("Example description", version.Description);
-        Assert.Equal(new DateOnly(2000, 1, 1), version.LatestPossibleBirthDate);
+        Assert.Equal(explicitStart ? validFrom : null, version.LatestPossibleBirthDate);
+        Assert.Equal(explicitStart ? end : null, version.EarliestPossibleDeathDate);
     }
 }

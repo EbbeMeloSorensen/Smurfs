@@ -45,6 +45,17 @@ public static class CreatePerson
                 return Result<Guid>.Failure("ValidTo must be on or after ValidFrom.");
             }
 
+            if (request.LatestPossibleBirthDate is { } birth &&
+                (birth < validFrom || (request.ValidTo != DateOnly.MaxValue && birth >= request.ValidTo)))
+            {
+                return Result<Guid>.Failure("LatestPossibleBirthDate must be within the initial version's valid interval.");
+            }
+
+            if (request.EarliestPossibleDeathDate is { } death && (death < validFrom || death > request.ValidTo))
+            {
+                return Result<Guid>.Failure("EarliestPossibleDeathDate must be within the initial version's valid interval.");
+            }
+
             var person = new Person { CreatedAt = now };
             var version = request.ToVersion(person, now, validFrom, request.ValidTo);
 

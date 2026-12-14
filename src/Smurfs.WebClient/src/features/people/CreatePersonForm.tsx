@@ -16,10 +16,15 @@ export default function CreatePersonForm() {
     const inFlight = useRef(false);
     const [error, setError] = useState("");
     const today = new Date().toISOString().slice(0, 10);
-    const invalidRange = !!validTo && validTo <= (validFrom || today);
+    const start = validFrom || today;
+    const invalidRange = !!validTo && validTo <= start;
+    const { latestPossibleBirthDate: birth, earliestPossibleDeathDate: death } = profile;
+    const invalidBirth = !!birth && (birth < start || (!!validTo && validTo !== "9999-12-31" && birth >= validTo));
+    const invalidDeath = !!death && (death < start || (!!validTo && death > validTo));
+    const invalidDates = invalidRange || invalidBirth || invalidDeath;
 
     async function save() {
-        if (inFlight.current || invalidRange) return;
+        if (inFlight.current || invalidDates) return;
         inFlight.current = true;
         setSaving(true);
         setError("");
@@ -58,11 +63,13 @@ export default function CreatePersonForm() {
                     <p>Leave Valid from blank to start today in UTC. Leave Valid to blank for an open-ended profile.</p>
                 </> : null}
                 {invalidRange && <Message negative content="Valid to must be later than Valid from." />}
+                {invalidBirth && <Message negative content="Latest possible birth date must be within the initial version's valid interval." />}
+                {invalidDeath && <Message negative content="Earliest possible death date must be within the initial version's valid interval. It may equal Valid to." />}
                 <div className="person-actions">
                     {!expanded && (
                         <Button type="button" disabled={saving} onClick={() => setExpanded(true)}>Show more details</Button>
                     )}
-                    <Button primary type="submit" disabled={saving || invalidRange} loading={saving}>Create person</Button>
+                    <Button primary type="submit" disabled={saving || invalidDates} loading={saving}>Create person</Button>
                     {saving ? <Button type="button" disabled>Cancel</Button> :
                         <Link className="ui button" to={{ pathname: "/people", search }}>Cancel</Link>}
                 </div>

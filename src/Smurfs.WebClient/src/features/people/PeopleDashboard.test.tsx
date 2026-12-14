@@ -341,6 +341,16 @@ test("creates a person from the People list with optional validity dates", async
     expect(screen.getByLabelText("Valid from")).toBeInTheDocument();
     expect(screen.getByLabelText("First name")).toHaveValue("Grace");
     expect(screen.queryByRole("button", { name: "Show more details" })).not.toBeInTheDocument();
+    const birth = screen.getByLabelText("Latest possible birth date");
+    const death = screen.getByLabelText("Earliest possible death date");
+    const submit = screen.getByRole("button", { name: "Create person" });
+    fireEvent.change(birth, { target: { value: "1900-01-01" } });
+    expect(submit).toBeDisabled();
+    fireEvent.change(birth, { target: { value: "" } });
+    fireEvent.change(death, { target: { value: "1900-01-01" } });
+    expect(submit).toBeDisabled();
+    fireEvent.change(death, { target: { value: "" } });
+    expect(submit).toBeEnabled();
     fireEvent.change(screen.getByLabelText("Surname"), { target: { value: "Hopper" } });
     fireEvent.click(screen.getByRole("button", { name: "Create person" }));
     expect(await screen.findByRole("link", { name: "Grace Hopper" })).toBeInTheDocument();
