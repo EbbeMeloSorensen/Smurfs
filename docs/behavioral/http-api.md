@@ -18,7 +18,7 @@ On startup, the WebClient uses its saved token to call `GET /api/account`. The A
 
 For [UC-003](../requirements/use-cases.md#uc-003-list-smurfs), send `GET /api/smurfs?pageNumber=1&pageSize=2` with the `Authorization: Bearer <token>` header. The API authenticates the request before dispatching the shared list query through MediatR. The read service projects the requested page into Smurf summaries.
 
-- A valid request returns 200 with a JSON array and a `Pagination` header containing `currentPage`, `itemsPerPage`, `totalCount` and `totalPages`.
+- A valid request returns 200 with a JSON array and a `Pagination` header containing `currentPage`, `itemsPerPage`, `totalItems`, and `totalPages`.
 - A missing or invalid token returns 401.
 - Nonpositive paging inputs return 400 for an authenticated caller. A page beyond the available rows returns an empty array with pagination metadata.
 
@@ -107,7 +107,7 @@ For example, `GET /api/people` uses all defaults, and `GET /api/people?validOn=1
 
 The query first finds versions satisfying `RecordedAt <= knownAt < SupersededAt` for identities visible at that instant. For each person, the earliest `ValidFrom` is the inclusive lower lifespan bound, and the latest `ValidTo` is the exclusive upper bound. An open-ended version makes the upper bound open. `CreatedAt` can be a source timestamp and does not determine when Encyclopedia first recorded a version.
 
-A profile is selected independently within that snapshot using `ValidFrom <= validOn < ValidTo`. If eligible versions overlap, the greatest validity start date wins, with descending archive ID breaking a tie. A date between profiles can fall within the lifespan window, in which case the row still contains `id` and `createdAt`, and its profile fields, including `archiveId`, are null.
+An applicable profile satisfies `ValidFrom <= validOn` and has either an open end or a `ValidTo` later than `validOn`. If eligible versions overlap, the greatest validity start date wins, with descending archive ID breaking a tie. A date between profiles can fall within the lifespan window, in which case the row still contains `id` and `createdAt`, and its profile fields, including `archiveId`, are null.
 
 The response is a flat JSON array of person objects with profile fields such as `firstName`, `surname`, `validFrom`, and `validTo` at the top level. The derived lifespan window is used for filtering. The list always excludes people before their derived start date. Set `includeDead=true` to also include people on or after their finite end date. Filtering applies before the usual `Pagination` header and paging. The same name filters and sorting options apply to temporal results. For a deceased person included by `includeDead`, the result uses the last recorded profile at the requested knowledge time. The name filter and name sort use that profile. Name sorting places rows without a profile last. Person ID resolves ties.
 
@@ -119,7 +119,7 @@ The response is a flat JSON array of person objects with profile fields such as 
 
 For [UC-012](../requirements/use-cases.md#uc-012-delete-an-encyclopedia-person), send an authenticated `DELETE /api/people/{id}` using the local person ID and an empty body. An existing person returns `204 No Content`, including on a repeated delete. The person and active relations involving them in their current assertions receive the same deletion timestamp in one transaction. Earlier `knownAt` queries retain those relation assertions. An unknown ID returns `404`. An unauthenticated request returns `401`.
 
-The API sets `DeletedAt` only on records that are still active. Repeated or concurrent requests preserve the timestamp recorded by the first successful update. List and detail reads exclude the person before filtering and pagination. Versions and import references remain stored, and importing the same source ID reports it as deleted without creating a person.
+The API sets `DeletedAt` only on records that are still active. Repeated or concurrent requests preserve the timestamp recorded by the first successful update. At or after that deletion timestamp, list reads exclude the person before filtering and pagination, and detail reads return `404`. Earlier `knownAt` queries can still find the person. Versions and import references remain stored, and importing the same source ID reports it as deleted without creating a person.
 
 ![Encyclopedia person deletion sequence](../_generated/diagrams/behavioral/diagrams/api-delete-person.svg)
 
@@ -135,7 +135,7 @@ An active person with no versions returns an empty array. A missing or deleted p
 
 [PlantUML source](diagrams/api-list-person-versions.puml)
 
-The person versions endpoint also accepts an optional `knownAt` instant. With this parameter it returns all versions visible at that instant, including any versions superseded later.
+Pass `knownAt` to return the versions visible at that instant in the same order, including versions superseded later and profiles of people later soft-deleted. A snapshot with no visible versions for the person returns `404`.
 
 ## Schedule a prospective person update
 
@@ -143,7 +143,7 @@ For [UC-017](../requirements/use-cases.md#uc-017-schedule-a-prospective-person-u
 
 The effective date must be on or before today's UTC date. It must be strictly after the greatest `ValidFrom` among non-superseded versions, including any future-scheduled version, and before that version's `ValidTo`. It must be strictly after the latest possible birth date and on or before the earliest possible death date when those bounds are known. A prospective update must change at least one profile field. In one transaction, the API closes the latest version's recording interval and inserts the replacement and a copy of the previous profile up to the effective date. The response is `201 Created` with the person `id` and replacement `archiveId`.
 
-Invalid input or a validity gap returns `400`. A missing or deleted person returns `404`. A stale archive ID returns `409`. Historical reads with a `knownAt` before the write still see the original interval.
+A deceased person's latest profile can be split when the effective date is eligible. The replacement keeps the finite end date. An invalid date or a date-only update returns `400`. A missing or deleted person returns `404`. A stale archive ID returns `409`. Historical reads with a `knownAt` before the write still see the original interval.
 
 ![Prospective person update sequence](../_generated/diagrams/behavioral/diagrams/api-prospective-person-update.svg)
 
@@ -153,7 +153,7 @@ Invalid input or a validity gap returns `400`. A missing or deleted person retur
 
 For [UC-018](../requirements/use-cases.md#uc-018-correct-a-person-profile-retroactively), send an authenticated `POST /api/people/{id}/versions/retroactive` with `validFrom`, `validTo`, and the complete replacement profile. The start is inclusive and the end is exclusive. Use `9999-12-31` for an open end. A successful response is `201 Created` with the person `id` and correction `archiveId`.
 
-The correction supersedes overlapping versions and preserves any portions outside its interval. The interval must overlap or touch the existing timeline. It can fill a gap or extend the recorded lifespan without introducing a detached interval.
+When `sourceArchiveId` is supplied, the correction replaces the selected version's entire interval and can move the outer boundaries of the lifeline. Otherwise, the new interval must overlap or touch the existing timeline. The API supersedes covered versions and retains uncovered portions of overlapping versions. With `sourceArchiveId` or `expectedArchiveIds`, the API also checks the resulting timeline for gaps and rejects an adjacent pair with identical profiles when the new version is one of the pair. A stale selection or reviewed timeline returns `409`.
 
 The supplied `latestPossibleBirthDate` and `earliestPossibleDeathDate` apply across the person's timeline. An omitted or null bound is recorded as unknown. If a bound changes, the API re-records the other current versions with that bound while preserving their profile values and valid dates. A known birth bound must fall within the first resulting version's valid interval. A known death bound must fall within the last resulting version's valid interval and may equal its final `ValidTo`. The bounds can leave the person with no period of definite life.
 
@@ -193,7 +193,7 @@ For [UC-016](../requirements/use-cases.md#uc-016-read-a-persons-relations), send
 
 The query returns active and ended assertions visible at `knownAt`. Assertions with a start after `validOn` are hidden. The start is inclusive, and the WebClient labels a relation **Ended** from its finite `ValidTo` date onward and shows that date. The response preserves unknown dates and the open-end value `9999-12-31`. If several assertions qualify for one relation, an active assertion takes precedence, then the latest validity start and descending archive ID break ties. The selected assertion can match the requested person as subject or object.
 
-The API returns a flat array with `id`, `archiveId`, `subjectPersonId`, `objectPersonId`, `description`, `validFrom`, and `validTo`, ordered by relation ID. Each relation appears once in its stored direction. The relation and both people must be visible at `knownAt`. A participant's lifespan does not restrict the validity of the relation.
+The API returns a flat array with `id`, `archiveId`, `subjectPersonId`, `objectPersonId`, `description`, `validFrom`, `validTo`, `subjectName`, and `objectName`, ordered by relation ID. Participant names are resolved from profiles applicable at the requested times and can be null. Each relation appears once in its stored direction. The relation and both people must be visible at `knownAt`. A participant's lifespan does not restrict the validity of the relation.
 
 An unknown person or one hidden at `knownAt` returns `404`. A visible person with no matching relations returns `200 OK` with an empty array.
 
@@ -213,7 +213,9 @@ The API deletes relationship versions and identities, import references, and per
 
 ## WebClient People page
 
-The People tab opens the authenticated `/people` page. Enter a name substring and select **Name** or **Newest first**, then select **Search**. The WebClient uses the API temporal defaults, sends the name filter as `fullName`, and loads matching pages as the list scrolls. It labels rows without matching profile values. Search restarts at the first page.
+The People tab opens the authenticated `/people` page. **Bitemporal view** contains **Valid on** and **Known at**. **Valid on** starts at today's UTC date. **Today** appears when the picker differs from today's date and resets it. **Known at** starts at **Current knowledge**. Choosing **Historical snapshot** reveals a local date and time picker. The WebClient sends the corresponding UTC instant.
+
+Use **Name contains**, **Include dead**, and **Sorting** under **Filters**. **Search** applies both timeline settings and the filters, restarts at the first page, and loads more results as you scroll. The WebClient sends the name filter as `fullName`. **Include dead** finds deceased people by their last recorded profile and marks their names with a skull icon labeled **Deceased**. Rows with a gap in their profile timeline are labeled **No profile for this date**.
 
 ## WebClient Encyclopedia data
 
@@ -227,11 +229,11 @@ Select **Check data** to see how many current records were checked and review an
 
 Person details shows **Date of birth** when the latest possible birth date equals the earliest valid start visible at the selected **Known at** instant. It shows **Date of death** when the earliest possible death date equals the final version's finite valid end at that same instant. The exact death date is hidden when **Valid on** is earlier than that date. When the date of birth is exact and the selected valid date is within the person's lifespan, **Age** shows completed years on that date.
 
-On the People list, **Bitemporal view** sits above **Filters**. **Valid on** defaults to today's UTC calendar date. Click **Today** beside the picker to reset the date before applying the search. **Known at** defaults to **Current knowledge**. Select **Historical snapshot** to enter a local date and time, which the WebClient sends as a UTC instant. **Search** applies both timeline settings, the filters, and sorting. Select **Include dead** and click **Search** to also find deceased people by their last profile name. The list marks them as deceased. Details opens on the applied list date. For a person who was already deceased, it shows the last recorded profile with an explanation and shows the date of death when known. Age is hidden for that date. **Back to People** restores both timeline settings and the list filters, even if Valid on was changed in details. Historical profiles, relations, and lifelines use the same knowledge instant and are read-only.
+Details opens on the **Valid on** date applied to the People list. A direct visit without a date uses today's UTC date. Changing **Valid on** reloads the profile at that date and the same **Known at** instant. **Back to People** restores the list's applied dates and filters. Historical snapshots show the selected knowledge instant and keep person details, relations, and lifelines read-only.
 
-Opening `/people/{id}` directly without a date defaults to today's UTC calendar date. Changing it calls `GET /api/people/{id}?validOn=YYYY-MM-DD` and displays the profile effective on that date using current recorded knowledge. If the API returns `404`, the page shows that no profile is available for that date and keeps the picker available. The read-only table omits unknown profile fields. A line below **Valid on** shows the profile interval without a time zone conversion. Edit forms show all fields.
+If the person was already deceased on the selected date, details loads their last recorded profile at the same knowledge instant and explains why it is shown. The date picker keeps the selected date. The page shows **Date of death** when known and omits **Age**. If no profile applies and there is no deceased-profile fallback, the page shows **No profile for this date** and keeps the date picker available. The read-only table omits unknown fields. The line beneath the picker displays the dates of the profile shown.
 
-In person details, **Record a change** loads the latest version and prefills an editable profile. **Effective from** must be on or before today in UTC and strictly inside that version's validity interval. The WebClient sends the source archive ID and the full edited profile to the prospective update endpoint. Lifespan bounds are inherited. After saving, the details view opens on the effective date. If the source version changed, the draft stays visible and the user can reload the latest version.
+**Record a change** loads the latest version and prefills an editable profile. **Effective from** must be strictly inside that version's validity interval and on or before today in UTC. It must also be after a known latest possible birth date and on or before a known earliest possible death date. Change at least one profile field to enable saving. These rules also apply to deceased people. The replacement inherits the lifespan bounds and the previous version's end date. After saving, details opens on the effective date. If the source version changed during editing, the draft stays visible and the user can reload the latest version.
 
 **Delete person** asks for confirmation, then soft-deletes the person and returns to the People list with the previous filters.
 
@@ -249,11 +251,11 @@ Choose **Create person** on the People list. The form starts with first name, su
 
 Send `POST /api/people/relations/{relationId}/versions` with `expectedArchiveId`, `description`, `validFrom`, and `validTo`. A successful revision returns `201` with the same relation ID and a new archive ID. The API preserves both participants and supersedes the earlier assertion atomically. A stale archive ID returns `409`. The replacement becomes the relation's single non-superseded version. Earlier versions remain stored so a historical `knownAt` query can return the wording and validity dates recorded at that instant.
 
-In WebClient person details, **Relations** uses the selected **Valid on** date and loads additional pages as you scroll down. **Add relation** finds another person by name and lets you choose the direction of the wording. **Edit relation** revises the dates and description. An unknown end uses null. An open end uses `9999-12-31`. A known end is exclusive.
+In WebClient person details, **Relations** uses both selected dates and loads more pages as you scroll. **Add relation** finds another person by name and lets you choose the direction of the wording. **Edit** revises the dates and description. The end field supports **Unknown**, **Open-ended**, and **Known date**. A finite end is exclusive. Historical snapshots hide the editing actions.
 
 ## Delete a person relation
 
-Send `DELETE /api/people/relations/{relationId}` to soft-delete a relation. An existing relation returns `204`, including on a repeated delete. An unknown ID returns `404`. Earlier `knownAt` queries retain the relation if it applied on the requested date. In WebClient, **Delete** next to **Edit** asks for confirmation before removing the relation from the list.
+Send `DELETE /api/people/relations/{relationId}` to soft-delete a relation. An existing relation returns `204`, including on a repeated delete. An unknown ID returns `404`. Earlier `knownAt` queries can still return the relation when its start is unknown or on or before the requested valid date. In WebClient, **Delete** next to **Edit** asks for confirmation before removing the relation from the list.
 
 ## WebClient creation
 

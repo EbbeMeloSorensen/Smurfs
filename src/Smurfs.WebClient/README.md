@@ -1,46 +1,29 @@
-# Getting Started with Create React App
+# Smurfs WebClient
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Run the Smurfs API with its HTTP launch profile from the repository root.
 
-## Available Scripts
+```powershell
+dotnet run --project src/Smurfs.API --launch-profile http
+```
 
-In the project directory, you can run:
+From `src/Smurfs.WebClient`, install the dependencies and start the development server.
 
-### `npm start`
+```text
+npm ci
+npm start
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+Open [the WebClient](http://localhost:3000) and sign in. The development client calls `http://localhost:5040/api`. The production client calls `/api` on the same origin.
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## Workflows
 
-### `npm test`
+- **Smurfs** opens the catalog. Search by name and infection status, choose the sort order, or open a Smurf to edit or delete it.
+- **People** opens the Encyclopedia. Set **Valid on** and **Known at** in **Bitemporal view**, then apply the settings with **Search**. **Include dead** adds deceased people to the results. Person details, relations, and lifelines are read-only when viewing a historical snapshot.
+- **Data tools** on the People list opens the native JSON export and restore tools, the read-only dataset check, and the typed confirmation for clearing the Encyclopedia. Validate a selected file before restoring it into an empty Encyclopedia.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+See the [WebClient and HTTP API workflows](../../docs/behavioral/http-api.md) for the full behavior and the [use-case catalog](../../docs/requirements/use-cases.md) for scenarios and exceptions.
 
-### `npm run build`
+## Tests and build
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
+- `npm test` runs the WebClient tests in watch mode. Use `npm test -- --watchAll=false --runInBand` for one run.
+- `npm run build --ignore-scripts` creates the production bundle in `build`. Use the deployment steps in the [Smurfs API README](../Smurfs.API/README.md) to publish it through the API.
