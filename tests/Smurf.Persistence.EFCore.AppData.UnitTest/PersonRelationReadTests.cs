@@ -115,15 +115,18 @@ public sealed class PersonRelationReadTests
         Assert.NotNull(previous);
         Assert.Equal(parent.RelationId, Assert.Single(previous).Id);
 
-        foreach (var outside in new[] { start.AddDays(-1), end })
-        {
-            var rows = await reads.FindRelationsAsync(subject.Id, outside, corrected, ct);
-            Assert.NotNull(rows);
-            var remaining = Assert.Single(rows);
-            Assert.Equal(parent.RelationId, remaining.Id);
-            Assert.Equal(previousObject.Id, remaining.SubjectPersonId);
-            Assert.Equal(subject.Id, remaining.ObjectPersonId);
-        }
+        var beforeStart = await reads.FindRelationsAsync(subject.Id, start.AddDays(-1), corrected, ct);
+        Assert.NotNull(beforeStart);
+        Assert.Equal(parent.RelationId, Assert.Single(beforeStart).Id);
+
+        var atEnd = await reads.FindRelationsAsync(subject.Id, end, corrected, ct);
+        Assert.NotNull(atEnd);
+        var ended = Assert.Single(atEnd, row => row.Id == marriage.Id);
+        Assert.Equal(revised.ArchiveId, ended.ArchiveId);
+        Assert.Equal(end, ended.ValidTo);
+        var previouslyKnown = await reads.FindRelationsAsync(subject.Id, end.AddDays(1), corrected.AddTicks(-1), ct);
+        Assert.NotNull(previouslyKnown);
+        Assert.Equal(old.ArchiveId, Assert.Single(previouslyKnown, row => row.Id == marriage.Id).ArchiveId);
 
         var afterLife = await reads.FindRelationsAsync(subject.Id, new DateOnly(2020, 1, 1), relationDeleted, ct);
         Assert.NotNull(afterLife);

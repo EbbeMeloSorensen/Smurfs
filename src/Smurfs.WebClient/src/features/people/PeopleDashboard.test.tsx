@@ -438,7 +438,7 @@ test("carries the timeline into read-only historical profiles, relations, and li
     ]);
     relations.mockResolvedValueOnce(new PaginatedResult([{
         id: "relation", archiveId: "assertion", subjectPersonId: "ada", objectPersonId: "other",
-        description: "knows", validFrom: null, validTo: null, subjectName: "Ada Lovelace", objectName: "Grace Hopper"
+        description: "was married to", validFrom: null, validTo: "2001-06-07", subjectName: "Ada Lovelace", objectName: "Grace Hopper"
     }], { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 }));
 
     render(
@@ -470,6 +470,7 @@ test("carries the timeline into read-only historical profiles, relations, and li
     expect(screen.getByRole("row", { name: "Age 20" })).toBeVisible();
     expect(await screen.findByRole("link", { name: "Grace Hopper" })).toHaveAttribute("href", expect.stringContaining("knownAt="));
     expect(relations).toHaveBeenLastCalledWith("ada", validOn, instant, 1);
+    expect(screen.getByText("Ended · Valid to 2001-06-07")).toBeVisible();
     for (const action of ["Record a change", "Delete person", "Add relation", "Edit", "Delete"]) {
         expect(screen.queryByRole("button", { name: action })).not.toBeInTheDocument();
     }

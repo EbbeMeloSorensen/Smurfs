@@ -90,9 +90,11 @@ export default function PersonRelations({ person, validOn, search, knownAt }: { 
                     const params = new URLSearchParams(search);
                     params.set("profileOn", validOn);
                     const link = <Link to={{ pathname: `/people/${other}`, search: params.toString() }}>{otherName}</Link>;
+                    const ended = !!relation.validTo && relation.validTo !== openEnd && relation.validTo <= validOn;
                     const dates = [
+                        ended && "Ended",
                         relation.validFrom && `From ${relation.validFrom}`,
-                        relation.validTo === openEnd ? "Open-ended" : relation.validTo && `To ${relation.validTo}`
+                        relation.validTo === openEnd ? "Open-ended" : relation.validTo && `Valid to ${relation.validTo}`
                     ].filter(Boolean).join(" · ");
                     return (
                         <div key={relation.id} style={{ display: "flex", justifyContent: "space-between",

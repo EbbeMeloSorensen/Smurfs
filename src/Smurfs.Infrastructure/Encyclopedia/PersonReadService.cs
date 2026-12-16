@@ -213,14 +213,15 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
 
         var profiles = VersionsKnownAt(knownAt).Where(profile => profile.ValidFrom <= validOn &&
             (profile.ValidTo == DateOnly.MaxValue || validOn < profile.ValidTo));
-        var applicable = RelationVersionsKnownAt(knownAt)
-            .Where(version => (version.ValidFrom == null || version.ValidFrom <= validOn) &&
-                (version.ValidTo == null || version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo));
+        var started = RelationVersionsKnownAt(knownAt)
+            .Where(version => version.ValidFrom == null || version.ValidFrom <= validOn);
 
-        // Select the assertion first so a corrected participant cannot match an older overlapping assertion.
-        var matches = applicable.Where(version => version.ArchiveId == applicable
+        // Choose the assertion before matching participants. Prefer an active interval if legacy assertions overlap.
+        var matches = started.Where(version => version.ArchiveId == started
                 .Where(candidate => candidate.RelationId == version.RelationId)
-                .OrderByDescending(candidate => candidate.ValidFrom ?? DateOnly.MinValue)
+                .OrderByDescending(candidate => candidate.ValidTo == null ||
+                    candidate.ValidTo == DateOnly.MaxValue || validOn < candidate.ValidTo)
+                .ThenByDescending(candidate => candidate.ValidFrom ?? DateOnly.MinValue)
                 .ThenByDescending(candidate => candidate.ArchiveId)
                 .Select(candidate => candidate.ArchiveId)
                 .FirstOrDefault())
