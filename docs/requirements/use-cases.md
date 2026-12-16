@@ -81,30 +81,32 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 
 ## UC-008 Create an Encyclopedia person
 
-- **Actor and goal** — An authenticated API caller creates a person record.
-- **Scenario** — Submit initial details with an optional validity start date. The API uses today's UTC date when the start date is omitted. The API stores the person and its initial version in one commit and returns the person identifier.
-- **Exceptions** — Missing authentication or invalid input is rejected. A failed save does not confirm creation.
+- **Actor and goal** — An authenticated operator creates an Encyclopedia person through the API or **Create person** in the WebClient.
+- **Scenario** — Enter the initial profile. The WebClient starts with the basic fields and offers additional details and validity dates. A blank start uses today's UTC date and a blank end is open-ended. The API saves the person and initial version together. After creating a profile with a finite end, the WebClient returns to the previous People list date and filters.
+- **Exceptions** — An invalid interval or lifespan bound prevents creation. Either bound may be unknown. A supplied birth bound must fall within the initial interval. A supplied death bound must also fall within the interval and may equal its end.
 - **Requirements** — See the [UC-008 mapping](../_generated/traceability.md#uc-008).
 
 ## UC-009 List Encyclopedia people
 
-- **Actor and goal** — An authenticated API caller browses Encyclopedia profiles.
-- **Scenario** — Request a page with optional name and sorting parameters. The API returns a filtered page and its pagination metadata.
+- **Actor and goal** — An authenticated operator browses and searches the People list.
+- **Scenario** — Search by a substring of the full name and sort by full name or newest first. The WebClient applies the selected settings together, restarts at the first page, and loads additional pages while scrolling. **Include dead** adds deceased people, displays a deceased indicator, and uses their last recorded profile for name matching and sorting.
 - **Exceptions** — Invalid paging or sorting is rejected. A page beyond the available rows is empty.
 - **Requirements** — See the [UC-009 mapping](../_generated/traceability.md#uc-009).
 
 ## UC-010 Inspect an Encyclopedia person
 
-- **Actor and goal** — An authenticated API caller opens an Encyclopedia profile by person ID.
-- **Scenario** — Request the person ID. The API returns the selected profile.
-- **Exceptions** — An unknown person or unavailable profile returns not found.
+- **Actor and goal** — An authenticated operator inspects an Encyclopedia person's profile.
+- **Scenario** — Open a person from the People list to inspect their profile on its applied **Valid on** date. Details can change the valid date while retaining the selected knowledge instant. **Back to People** restores the list's dates and filters.
+- **Deceased person** — If the person had already died by **Valid on**, details shows their last recorded profile with an explanation and retains the selected date. It shows the exact **Date of death** when known and omits **Age**.
+- **Lifespan display** — A birth bound matching the first visible interval's start is shown as **Date of birth**. A death bound matching the last visible interval's finite end is shown as **Date of death** on or after that date. Other supplied bounds retain their approximate labels. An exact birth date supports **Age** in completed years when **Valid on** falls within the person's lifespan.
+- **Exceptions** — An unknown person or unavailable profile returns not found from the API. The WebClient displays that no profile is available when it cannot show one on the selected date.
 - **Requirements** — See the [UC-010 mapping](../_generated/traceability.md#uc-010).
 
 ## UC-011 Import Encyclopedia people
 
 - **Actor and goal** — An authenticated operator imports a legacy dataset of people and their directed associations.
-- **Scenario** — Preview the JSON array with a stable source name, review the report, and submit the same file with commit enabled.
-- **Exceptions** — Invalid input prevents all writes. Previously imported identities are skipped and changed records are reported. A concurrent identity conflict rolls back the competing commit.
+- **Scenario** — Preview a JSON object with people and associations, or a people-only JSON array, using a stable source name. Review the report and submit the same file with commit enabled. Association participant IDs resolve to the people in the supplied dataset.
+- **Exceptions** — Invalid input prevents all writes. Reruns skip previously imported identities and report changed person records. A concurrent identity conflict rolls back the competing commit.
 - **Requirements** — See the [UC-011 mapping](../_generated/traceability.md#uc-011).
 
 ## UC-012 Delete an Encyclopedia person
@@ -116,68 +118,71 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 
 ## UC-013 Read Encyclopedia people as of two times
 
-- **Actor and goal** — An authenticated API caller browses people as they were recorded at a knowledge instant for a selected valid date.
-- **Scenario** — Supply either or both coordinates, or use the current UTC defaults. The API returns a page of people within the derived lifespan windows, with any applicable profile fields. In WebClient person details, choose a **Valid on** date to inspect that person's effective profile using current recorded knowledge.
-- **Exceptions** — Invalid parameters are rejected. People before their derived birth boundary are always excluded. People at or after their finite end boundary are included only when requested.
+- **Actor and goal** — An authenticated operator browses the Encyclopedia at a selected valid date and knowledge instant.
+- **Scenario** — Use **Bitemporal view** to select **Valid on** and **Known at**. The defaults are today's UTC date and current knowledge. **Today** resets the valid-date picker. **Historical snapshot** accepts a local date and time. **Search** applies both settings with the list filters. Person details, relations, and lifelines use the selected knowledge instant. Historical WebClient views are read-only.
+- **Exceptions** — Invalid parameters are rejected. People before their derived lifespan start are excluded. People on or after their finite lifespan end are included only with **Include dead**. A person inside the derived lifespan may have no profile for a date where the recorded timeline has a gap.
 - **Requirements** — See the [UC-013 mapping](../_generated/traceability.md#uc-013).
 
 ## UC-014 Clear Encyclopedia
 
-- **Actor and goal** — An authenticated API caller clears the Encyclopedia dataset.
-- **Scenario** — Send the clear request. The API commits removal of people, versions, and import references and returns per-table counts.
+- **Actor and goal** — An authenticated operator permanently empties the Encyclopedia.
+- **Scenario** — In **Data tools**, choose **Clear Encyclopedia**, type `CLEAR`, and confirm. The API removes people, relations, their versions, and legacy import references in one transaction. This includes soft-deleted identities and superseded history. The API returns per-table counts. A selected import file stays in place and requires fresh validation before restore.
 - **Exceptions** — A database failure rolls back the operation. Clearing an empty dataset succeeds with zero counts.
 - **Requirements** — See the [UC-014 mapping](../_generated/traceability.md#uc-014).
 
 ## UC-015 Create a person relation
 
-- **Actor and goal** — An authenticated API caller records a relation between two people.
-- **Scenario** — Submit the subject, object, description, and known validity dates. The API saves the relation identity and its first version and returns their IDs.
-- **Exceptions** — Invalid participants, a blank description, or an invalid date range prevent creation.
+- **Actor and goal** — An authenticated operator records or maintains a relation between two people.
+- **Scenario** — Submit the subject, object, description, and any known valid dates. A relation represents one relationship interval. Separate occurrences use separate relations. The API saves the identity and its first version together.
+- **Revise** — Use **Edit** to correct the description or validity dates. The replacement keeps the relation ID and becomes its single non-superseded version. Earlier assertions remain available to historical **Known at** queries.
+- **Delete** — Use **Delete** and confirm to soft-delete the relation. It disappears from current reads. Historical snapshots before deletion can still show it. Repeating the deletion preserves the original deletion timestamp.
+- **Exceptions** — Invalid participants, a blank description, or an invalid date range prevent saving. A stale version prevents revision. An unknown relation cannot be revised or deleted.
 - **Requirements** — See the [UC-015 mapping](../_generated/traceability.md#uc-015).
 
 ## UC-016 Read a person's relations
 
-- **Actor and goal** — An authenticated API caller views a person's relations at a selected date and recording instant.
-- **Scenario** — Supply the person ID and optionally either time parameter. The API selects relations involving that person and returns their assertions.
-- **Exceptions** — An unknown or hidden identity returns not found. A visible person with no matching relations returns an empty list.
+- **Actor and goal** — An authenticated operator views a person's relations at a selected valid date and knowledge instant.
+- **Scenario** — Open **Relations** in person details to see directional assertions involving that person. **Known at** determines which assertion and participants are visible. **Valid on** includes active and ended relations and excludes relations whose known start is later. The WebClient labels an ended relation **Ended** from its finite end date and shows that date. The list loads more results as you scroll.
+- **Exceptions** — An unknown or hidden person returns not found. A visible person with no matching relations returns an empty list.
 - **Requirements** — See the [UC-016 mapping](../_generated/traceability.md#uc-016).
 
 ## UC-017 Schedule a prospective person update
 
-- **Actor and goal** — An authenticated API caller records profile values that take effect on or before today in UTC, strictly inside the latest non-superseded version's validity interval.
-- **Scenario** — Submit the effective date, the expected version archive ID, and the complete replacement profile. The API records the change while preserving prior knowledge and earlier validity intervals.
-- **Exceptions** — An invalid effective date, gap, missing identity, or stale archive ID leaves the stored versions unchanged.
+- **Actor and goal** — An authenticated operator records a profile change with **Record a change**.
+- **Scenario** — Edit at least one profile field and choose an effective date on or before today in UTC, strictly inside the latest version's valid interval. The date must be after a known latest possible birth date and on or before a known earliest possible death date. The new version inherits the lifespan bounds and the previous interval's end. This also allows recording a change for a deceased person when the effective date is eligible.
+- **Exceptions** — An invalid date, a date-only update, a missing person, or a stale version prevents the change.
 - **Requirements** — See the [UC-017 mapping](../_generated/traceability.md#uc-017).
 
 ## UC-018 Correct a person profile retroactively
 
-- **Actor and goal** — An authenticated API caller corrects an existing person's profile history.
-- **Scenario** — Submit a complete profile with inclusive start and exclusive end dates. The API replaces covered versions, preserves uncovered profile intervals, and applies corrected lifespan bounds across the timeline. In the WebClient, Correct history replaces the selected version and previews the resulting intervals before saving.
-- **Exceptions** — A detached interval, invalid lifespan bound, missing identity, or concurrent timeline change prevents the correction.
+- **Actor and goal** — An authenticated operator corrects a person's recorded lifeline.
+- **Scenario** — Use **Correct history** to replace a selected version, including changes to either outer date. Use **Add version** to add an interval and optionally copy another profile's details. Review the resulting intervals before saving. A blank **Valid to** opens the interval. The API retains coverage outside an added interval and keeps earlier recording history.
+- **Lifespan bounds** — A supplied birth bound belongs in the first resulting interval. A supplied death bound belongs in the last resulting interval and may equal its end. Either may be unknown. A changed bound applies across the resulting lifeline.
+- **Exceptions** — The WebClient prevents gaps and consecutive versions with identical profile values. The API applies these checks to the reviewed timeline and rejects a save if that timeline changed. A detached addition, invalid bound, or missing person prevents the correction.
 - **Requirements** — See the [UC-018 mapping](../_generated/traceability.md#uc-018).
 
 ## UC-019 List current person versions
 
-- **Actor and goal** — An authenticated API caller reviews the current recorded timeline for one person.
-- **Scenario** — Supply the person ID and receive every non-superseded profile ordered by validity start.
-- **Exceptions** — A missing or deleted person returns a not-found response.
+- **Actor and goal** — An authenticated operator reviews a person's lifeline.
+- **Scenario** — Open **View lifeline** to see versions in valid-time order. The current view shows non-superseded versions. A historical view shows versions visible at **Known at**, including those superseded later, and is read-only. A row can open its profile at the start of its interval.
+- **Exceptions** — A missing person, or one unavailable at the requested knowledge instant, returns not found.
 - **Requirements** — See the [UC-019 mapping](../_generated/traceability.md#uc-019).
 
 ## UC-020 Export the Encyclopedia dataset
 
 - **Actor and goal** — An authenticated operator downloads the native Encyclopedia dataset.
-- **Scenario** — Request the export. The API reads all four domain tables in one snapshot and returns a versioned JSON attachment.
+- **Scenario** — Select **Export JSON** in **Data tools**. The API reads all four domain collections in one snapshot and returns versioned, indented JSON with original IDs and temporal fields. It includes soft-deleted identities and superseded versions. Identities are ordered by creation time and versions by recording time, oldest first, with IDs resolving ties.
 - **Requirements** — See the [UC-020 mapping](../_generated/traceability.md#uc-020).
 
 ## UC-021 Restore a native Encyclopedia export
 
 - **Actor and goal** — An authenticated operator restores a native snapshot into an empty Encyclopedia.
-- **Scenario** — Submit the file to preview it. Submit it with dry run disabled to restore all four collections atomically.
-- **Exceptions** — An invalid snapshot or a nonempty target prevents all writes.
+- **Scenario** — Select a file and run **Validate file** to preview counts and issues. After a successful dry run, select **Restore Encyclopedia** to restore all four collections atomically, preserving IDs and history.
+- **Exceptions** — An invalid file or a nonempty target prevents all writes. Changing the selected file or clearing the Encyclopedia requires validation again. The restore rechecks emptiness and rejects the operation if data was added after validation.
 - **Requirements** — See the [UC-021 mapping](../_generated/traceability.md#uc-021).
 
 ## UC-022 Check current Encyclopedia data
 
 - **Actor and goal** — An authenticated operator checks the active dataset against current business rules.
-- **Scenario** — Select **Check data** and review the counts and findings. Follow a record link to inspect the affected lifeline or a relation participant.
+- **Scenario** — In **Data tools**, select **Check data** to review counts and findings from a read-only snapshot. The check covers non-superseded person and relation versions on active records, including deceased people and past valid-time intervals. Findings identify issues such as lifespan bounds, gaps, overlaps, identical neighboring profiles, and inactive relation participants. Follow available links to inspect affected records.
 - **Requirements** — See the [UC-022 mapping](../_generated/traceability.md#uc-022).
