@@ -177,6 +177,8 @@ For [UC-015](../requirements/use-cases.md#uc-015-create-a-person-relation), send
 }
 ```
 
+Each relation represents one relationship interval and has exactly one non-superseded version. Record separate occurrences as separate relations, even when both participants are the same.
+
 The inclusive start and exclusive end use calendar dates. Omit a date or send null when it is unknown. Use `9999-12-31` as the end for an open-ended assertion. For a biological parent relation, the child's known birth date is the conventional start and the end is open. For a marriage with known dates, supply its start and end.
 
 The server requires two distinct active people, a nonblank description, and a finite end after the start when both dates are supplied. It assigns the ID and archive ID, sets the relation creation and version recording timestamps to the same UTC instant, and saves both rows together. The successful response is `201 Created` with `id` and `archiveId`. Invalid assertions return `400`.
@@ -245,7 +247,7 @@ Choose **Create person** on the People list. The form starts with first name, su
 
 ## Revise a person relation
 
-Send `POST /api/people/relations/{relationId}/versions` with `expectedArchiveId`, `description`, `validFrom`, and `validTo`. A successful revision returns `201` with the same relation ID and a new archive ID. The API preserves both participants and supersedes the earlier assertion atomically. A stale archive ID returns `409`. Earlier `knownAt` queries retain the old wording and validity dates.
+Send `POST /api/people/relations/{relationId}/versions` with `expectedArchiveId`, `description`, `validFrom`, and `validTo`. A successful revision returns `201` with the same relation ID and a new archive ID. The API preserves both participants and supersedes the earlier assertion atomically. A stale archive ID returns `409`. The replacement becomes the relation's single non-superseded version. Earlier versions remain stored so a historical `knownAt` query can return the wording and validity dates recorded at that instant.
 
 In WebClient person details, **Relations** uses the selected **Valid on** date and loads additional pages as you scroll down. **Add relation** finds another person by name and lets you choose the direction of the wording. **Edit relation** revises the dates and description. An unknown end uses null. An open end uses `9999-12-31`. A known end is exclusive.
 

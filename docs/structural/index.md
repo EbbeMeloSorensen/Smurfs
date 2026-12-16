@@ -37,7 +37,9 @@ The two lifespan bounds are person-wide assertions. At a given recording instant
 
 A prospective update splits the latest validity interval and inherits the lifespan bounds. A retroactive update replaces covered profiles and can extend the recorded window without introducing a gap. It re-records the remaining timeline when a lifespan bound changes. Both operations preserve recording history and commit in one transaction. Narrowing the outer window would require a separate operation.
 
-A `PersonRelation` is a stable identity. Its `PersonRelationVersion` rows carry the subject and object person references, directional description, validity dates, and recording dates. The first version uses the identity's UTC creation timestamp as its recording start. The database restricts deletion of an identity referenced by a relationship version. The person-scoped API query selects one relation version at the requested validity and recording times, then checks the visibility of both participants.
+A `PersonRelation` identifies one relationship over one valid-time interval. Separate occurrences, such as two marriages between the same people, have separate relation identities. Each relation has exactly one non-superseded `PersonRelationVersion`. Its version holds the subject and object references, directional description, validity dates, and recording dates.
+
+Creation starts the first version's recording interval at the relation's UTC creation timestamp. A correction supersedes the current version and records its replacement under the same relation ID. Earlier versions are retained so a historical **Known at** query can return the assertion recorded at that instant. The person-scoped read also checks that the relation had started by **Valid on** and that both participants were visible at **Known at**. The database restricts deletion of an identity referenced by a relationship version.
 
 ## Persistence architecture
 

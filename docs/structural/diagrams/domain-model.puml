@@ -63,6 +63,10 @@ class PersonRelationVersion {
   +RecordedAt : DateTimeOffset
   +SupersededAt : DateTimeOffset
 }
+note right of PersonRelation
+  One non-superseded version.
+  Superseded versions support historical Known at queries.
+end note
 PersonRelationVersion "0..*" --> "1" PersonRelation : Relation
 PersonRelationVersion "0..*" --> "1" Person : SubjectPerson
 PersonRelationVersion "0..*" --> "1" Person : ObjectPerson

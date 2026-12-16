@@ -1,7 +1,8 @@
 namespace Smurfs.Domain.Encyclopedia;
 
 /// <summary>
-/// Identifies a relationship across corrections to its recorded assertions.
+/// Identifies a single relationship interval with one non-superseded version.
+/// Superseded versions preserve the assertions visible at earlier knowledge instants.
 /// </summary>
 public sealed class PersonRelation
 {
