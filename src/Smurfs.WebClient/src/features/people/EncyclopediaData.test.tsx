@@ -172,7 +172,10 @@ test("requires typed confirmation and revalidates the same file after clearing",
     fireEvent.change(confirmation, { target: { value: "CLEAR" } });
     fireEvent.click(confirm);
 
-    expect(await screen.findByText("Encyclopedia cleared. Validate the selected file again before restoring.")).toBeVisible();
+    const cleared = await screen.findByText("Encyclopedia cleared. Validate the selected file again before restoring.");
+    expect(cleared).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss success message" }));
+    expect(cleared).not.toBeInTheDocument();
     expect(clear).toHaveBeenCalledTimes(1);
     expect(restore).toBeDisabled();
     expect(validate).toBeEnabled();

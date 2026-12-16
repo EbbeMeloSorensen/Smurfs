@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Button, Form, Header, Message, Segment, Table } from "semantic-ui-react";
+import { Button, Form, Header, Icon, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
 import { NativeImportReport } from "../../app/models/encyclopedia";
 import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
@@ -153,9 +153,18 @@ export default function EncyclopediaData() {
             <Segment>
                 <Header as="h2">Clear Encyclopedia</Header>
                 <p>Permanently delete all Encyclopedia people, relations, and their history.</p>
-                {clearStatus === "success" && <Message positive role="status" content={
-                    file ? "Encyclopedia cleared. Validate the selected file again before restoring." : "Encyclopedia cleared."
-                } />}
+                {clearStatus === "success" && (
+                    <Message positive style={{ paddingRight: "3.5em" }}>
+                        <p role="status">{file
+                            ? "Encyclopedia cleared. Validate the selected file again before restoring."
+                            : "Encyclopedia cleared."}</p>
+                        <button className="ui basic icon button" type="button" aria-label="Dismiss success message"
+                            style={{ position: "absolute", top: "0.5em", right: "0.5em", margin: 0 }}
+                            onClick={() => setClearStatus(undefined)}>
+                            <Icon name="close" />
+                        </button>
+                    </Message>
+                )}
                 {clearStatus === "failure" && <Message negative role="alert" content="Unable to confirm that Encyclopedia was cleared." />}
                 {confirmation === undefined ? (
                     <Button type="button" negative disabled={!!pending} onClick={() => {
