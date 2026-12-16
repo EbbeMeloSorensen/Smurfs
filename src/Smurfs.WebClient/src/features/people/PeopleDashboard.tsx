@@ -35,6 +35,7 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
     });
     const [name, setName] = useState(request.name);
     const [validOn, setValidOn] = useState(request.validOn);
+    const today = new Date().toISOString().slice(0, 10);
     const [historical, setHistorical] = useState(!!request.knownAt);
     const [knownAtLocal, setKnownAtLocal] = useState(() => localDateTime(request.knownAt || new Date().toISOString()));
     const knownAtDate = new Date(knownAtLocal);
@@ -136,13 +137,12 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
                     <List divided>
                         {people.map(person => {
-                            const deceased = !!person.validTo && person.validTo !== "9999-12-31" && person.validTo <= request.validOn;
-                            const profileParams = new URLSearchParams(detailsParams);
-                            if (deceased && person.validFrom) profileParams.set("profileOn", person.validFrom);
+                            const { validTo } = person;
+                            const deceased = !!validTo && validTo !== "9999-12-31" && validTo <= request.validOn;
 
                             return (
                                 <List.Item key={person.id}>
-                                    <List.Header as={Link} to={{ pathname: `/people/${person.id}`, search: "?" + profileParams.toString() }}>
+                                    <List.Header as={Link} to={{ pathname: `/people/${person.id}`, search: "?" + detailsParams.toString() }}>
                                         {person.archiveId ? personName(person) : "No profile for this date"}
                                         {deceased && <>{" "}
                                             <svg role="img" aria-label="Deceased" width="1.15em" height="1.15em"
@@ -175,8 +175,15 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                     <Header as="h2" icon="clock" color="teal" content="Bitemporal view" />
                     <Form.Field>
                         <label htmlFor="people-valid-on">Valid on</label>
-                        <input id="people-valid-on" type="date" min="0001-01-01" max="9999-12-31" required
-                            value={validOn} onChange={event => setValidOn(event.target.value)} />
+                        <div style={{ display: "flex", gap: "0.5em" }}>
+                            <input id="people-valid-on" type="date" min="0001-01-01" max="9999-12-31" required
+                                style={{ minWidth: 0 }} value={validOn} onChange={event => setValidOn(event.target.value)} />
+                            {validOn !== today && (
+                                <Button type="button" style={{ flexShrink: 0, margin: 0 }} onClick={() => setValidOn(today)}>
+                                    Today
+                                </Button>
+                            )}
+                        </div>
                     </Form.Field>
                     <Form.Field>
                         <label htmlFor="people-known-at-mode">Known at</label>

@@ -43,7 +43,9 @@ export default function CreatePersonForm() {
             setError(messages || (typeof reason === "string" && reason ? reason : "Unable to create the person."));
             return;
         }
-        history.push({ pathname: "/people", search: validFrom ? `?validOn=${validFrom}` : "" });
+        const hasFiniteEnd = !!validTo && validTo !== "9999-12-31";
+        const returnSearch = hasFiniteEnd ? search : validFrom ? `?validOn=${validFrom}` : "";
+        history.push({ pathname: "/people", search: returnSearch });
     }
 
     return (

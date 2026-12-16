@@ -19,6 +19,7 @@ jest.mock("react-infinite-scroller", () => ({ children, hasMore, loadMore }: {
 }) => <>{children}{hasMore && <button onClick={loadMore}>Load next page</button>}</>);
 
 beforeEach(() => {
+    (agent.People.versions as jest.MockedFunction<typeof agent.People.versions>).mockResolvedValue([]);
     (agent.People.relations as jest.MockedFunction<typeof agent.People.relations>).mockResolvedValue(new PaginatedResult([], { currentPage: 1, itemsPerPage: 25, totalItems: 0, totalPages: 0 }));
 });
 
@@ -41,6 +42,12 @@ test("searches from the first page using the full-name filter and chosen orderin
 
     fireEvent.change(screen.getByLabelText("Name contains"), { target: { value: "  Ada Lovelace  " } });
     fireEvent.click(screen.getByLabelText("Newest first"));
+    fireEvent.change(screen.getByLabelText("Valid on"), { target: { value: "1840-01-01" } });
+    const requestsBeforeToday = list.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(screen.getByLabelText("Valid on")).toHaveValue(new Date().toISOString().slice(0, 10));
+    expect(list).toHaveBeenCalledTimes(requestsBeforeToday);
+    expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Valid on"), { target: { value: "1840-01-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
@@ -369,7 +376,11 @@ test("includes deceased people by name and opens their last profile with the lis
     const empty = new PaginatedResult([], { currentPage: 1, itemsPerPage: 25, totalItems: 0, totalPages: 0 });
     const result = new PaginatedResult([deceased], { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 });
     list.mockResolvedValueOnce(empty).mockResolvedValueOnce(result).mockResolvedValueOnce(result);
-    details.mockResolvedValueOnce(deceased as Awaited<ReturnType<typeof agent.People.details>>);
+    details.mockResolvedValueOnce(null);
+    const versions = agent.People.versions as jest.MockedFunction<typeof agent.People.versions>;
+    const lastProfile = { ...deceased, latestPossibleBirthDate: deceased.validFrom,
+        earliestPossibleDeathDate: deceased.validTo } as Awaited<ReturnType<typeof agent.People.versions>>[number];
+    versions.mockResolvedValueOnce([lastProfile]);
 
     render(
         <MemoryRouter initialEntries={[`/people?validOn=${date}`]}>
@@ -393,7 +404,11 @@ test("includes deceased people by name and opens their last profile with the lis
 
     fireEvent.click(person);
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
-    expect(details).toHaveBeenLastCalledWith("ada", deceased.validFrom);
+    expect(details).toHaveBeenLastCalledWith("ada", date);
+    expect(screen.getByLabelText("Valid on")).toHaveValue(date);
+    expect(screen.getByText("The person was already deceased on the selected date. Showing their last recorded profile.")).toBeVisible();
+    expect(screen.getByRole("row", { name: "Date of death 1852-11-27" })).toBeVisible();
+    expect(screen.queryByText("Age")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Back to People" }));
     expect(await screen.findByRole("link", { name: "Ada Lovelace Deceased" })).toBeInTheDocument();
     expect(screen.getByLabelText("Valid on")).toHaveValue(date);
@@ -410,11 +425,17 @@ test("carries the timeline into read-only historical profiles, relations, and li
     const localDate = "2021-08-09T14:15:16";
     const instant = new Date(localDate).toISOString();
     const profile = { id: "ada", archiveId: "snapshot-version", firstName: "Ada", surname: "Lovelace",
-        validFrom: "1990-01-01", validTo: "9999-12-31" };
-    const people = new PaginatedResult([profile], { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 });
+        latestPossibleBirthDate: "1980-06-08", earliestPossibleDeathDate: "2010-01-01",
+        validFrom: "1990-01-01", validTo: "2005-01-01" };
+    const people = new PaginatedResult([{ ...profile, validTo: "9999-12-31" }], { currentPage: 1, itemsPerPage: 25, totalItems: 1, totalPages: 1 });
     list.mockResolvedValue(people);
     details.mockResolvedValue(profile as Awaited<ReturnType<typeof agent.People.details>>);
-    versions.mockResolvedValue([profile as Awaited<ReturnType<typeof agent.People.versions>>[number]]);
+    const selected = profile as Awaited<ReturnType<typeof agent.People.versions>>[number];
+    versions.mockResolvedValue([
+        { ...selected, archiveId: "first", validFrom: "1980-06-08", validTo: "1990-01-01" },
+        selected,
+        { ...selected, archiveId: "last", validFrom: "2005-01-01", validTo: "2010-01-01" }
+    ]);
     relations.mockResolvedValueOnce(new PaginatedResult([{
         id: "relation", archiveId: "assertion", subjectPersonId: "ada", objectPersonId: "other",
         description: "knows", validFrom: null, validTo: null, subjectName: "Ada Lovelace", objectName: "Grace Hopper"
@@ -443,11 +464,18 @@ test("carries the timeline into read-only historical profiles, relations, and li
     fireEvent.click(person);
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeVisible();
     expect(details).toHaveBeenLastCalledWith("ada", validOn, instant);
+    expect(await screen.findByText("Date of birth")).toBeVisible();
+    expect(screen.queryByText("Date of death")).not.toBeInTheDocument();
+    expect(screen.queryByText("Earliest possible death date")).not.toBeInTheDocument();
+    expect(screen.getByRole("row", { name: "Age 20" })).toBeVisible();
     expect(await screen.findByRole("link", { name: "Grace Hopper" })).toHaveAttribute("href", expect.stringContaining("knownAt="));
     expect(relations).toHaveBeenLastCalledWith("ada", validOn, instant, 1);
     for (const action of ["Record a change", "Delete person", "Add relation", "Edit", "Delete"]) {
         expect(screen.queryByRole("button", { name: action })).not.toBeInTheDocument();
     }
+
+    fireEvent.change(screen.getByLabelText("Valid on"), { target: { value: "2001-06-08" } });
+    expect(await screen.findByRole("row", { name: "Age 21" })).toBeVisible();
 
     fireEvent.click(screen.getByRole("link", { name: "View lifeline" }));
     expect(await screen.findByRole("link", { name: "View profile starting 1990-01-01" })).toBeVisible();
@@ -462,4 +490,31 @@ test("carries the timeline into read-only historical profiles, relations, and li
     expect(screen.getByLabelText("Known at")).toHaveValue("historical");
     const restoredTime = screen.getByLabelText("Known at date and time (local)") as HTMLInputElement;
     expect(new Date(restoredTime.value).toISOString()).toBe(instant);
+});
+
+test("preserves the People list date and filters after creating a deceased person", async () => {
+    const list = agent.People.list as jest.MockedFunction<typeof agent.People.list>;
+    const create = agent.People.create as jest.MockedFunction<typeof agent.People.create>;
+    list.mockResolvedValueOnce(new PaginatedResult([], {
+        currentPage: 1, itemsPerPage: 25, totalItems: 0, totalPages: 0
+    }));
+    create.mockResolvedValueOnce({ id: "deceased" });
+    render(
+        <MemoryRouter initialEntries={["/people/new?validOn=2020-06-01&includeDead=true&fullName=Ole"]}>
+            <Switch>
+                <Route exact path="/people" component={PeopleDashboard} />
+                <Route exact path="/people/new" component={CreatePersonForm} />
+            </Switch>
+        </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Show more details" }));
+    fireEvent.change(screen.getByLabelText("Valid from"), { target: { value: "1944-07-15" } });
+    fireEvent.change(screen.getByLabelText("Valid to (exclusive)"), { target: { value: "2017-12-21" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create person" }));
+
+    expect(await screen.findByText("No people found.")).toBeVisible();
+    expect(screen.getByLabelText("Valid on")).toHaveValue("2020-06-01");
+    expect(screen.getByLabelText("Include dead")).toBeChecked();
+    expect(screen.getByLabelText("Name contains")).toHaveValue("Ole");
 });

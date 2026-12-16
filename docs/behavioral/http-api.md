@@ -223,7 +223,9 @@ Select **Check data** to see how many current records were checked and review an
 
 ## WebClient person details
 
-On the People list, **Bitemporal view** sits above **Filters**. **Valid on** defaults to today's UTC calendar date. **Known at** defaults to **Current knowledge**. Select **Historical snapshot** to enter a local date and time, which the WebClient sends as a UTC instant. **Search** applies both timeline settings, the filters, and sorting. Select **Include dead** and click **Search** to also find deceased people by their last profile name. The list marks them as deceased. Opening a deceased result shows their last profile while preserving the applied list date and filters. Other results open on the applied date. **Back to People** restores both timeline settings and the list filters, even if Valid on was changed in details. Historical profiles, relations, and lifelines use the same knowledge instant and are read-only.
+Person details shows **Date of birth** when the latest possible birth date equals the earliest valid start visible at the selected **Known at** instant. It shows **Date of death** when the earliest possible death date equals the final version's finite valid end at that same instant. The exact death date is hidden when **Valid on** is earlier than that date. When the date of birth is exact and the selected valid date is within the person's lifespan, **Age** shows completed years on that date.
+
+On the People list, **Bitemporal view** sits above **Filters**. **Valid on** defaults to today's UTC calendar date. Click **Today** beside the picker to reset the date before applying the search. **Known at** defaults to **Current knowledge**. Select **Historical snapshot** to enter a local date and time, which the WebClient sends as a UTC instant. **Search** applies both timeline settings, the filters, and sorting. Select **Include dead** and click **Search** to also find deceased people by their last profile name. The list marks them as deceased. Details opens on the applied list date. For a person who was already deceased, it shows the last recorded profile with an explanation and shows the date of death when known. Age is hidden for that date. **Back to People** restores both timeline settings and the list filters, even if Valid on was changed in details. Historical profiles, relations, and lifelines use the same knowledge instant and are read-only.
 
 Opening `/people/{id}` directly without a date defaults to today's UTC calendar date. Changing it calls `GET /api/people/{id}?validOn=YYYY-MM-DD` and displays the profile effective on that date using current recorded knowledge. If the API returns `404`, the page shows that no profile is available for that date and keeps the picker available. The read-only table omits unknown profile fields. A line below **Valid on** shows the profile interval without a time zone conversion. Edit forms show all fields.
 
@@ -239,7 +241,7 @@ Choose **Correct history** on a lifeline row to replace that version’s entire 
 
 ## WebClient person creation
 
-Choose **Create person** on the People list. The form starts with first name, surname, gender, and description. **Show more details** reveals the remaining profile fields and optional validity dates. A blank start uses today in UTC, and a blank end keeps the profile open-ended. Saving returns to the People list at the new profile's start date. Cancel returns to the previous list filters.
+Choose **Create person** on the People list. The form starts with first name, surname, gender, and description. **Show more details** reveals the remaining profile fields and optional validity dates. A blank start uses today in UTC, and a blank end keeps the profile open-ended. Saving an open-ended profile returns to the People list at the new profile's start date. Saving a profile with a finite end date or canceling returns to the previous list date and filters.
 
 ## Revise a person relation
 

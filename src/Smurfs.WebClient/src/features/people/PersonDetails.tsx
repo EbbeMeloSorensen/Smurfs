@@ -15,7 +15,7 @@ export default function PersonDetails() {
         const params = new URLSearchParams(search);
         return (params.get("profileOn") ?? params.get("validOn")) || new Date().toISOString().slice(0, 10);
     });
-    const [result, setResult] = useState<{ id: string; validOn: string; knownAt?: string; person: Person | null; failed?: boolean }>();
+    const [result, setResult] = useState<{ id: string; validOn: string; knownAt?: string; person: Person | null; lifelineStart?: string; lifelineEnd?: string; showingLastProfile?: boolean; failed?: boolean }>();
 
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -27,8 +27,26 @@ export default function PersonDetails() {
 
         let active = true;
         const request = knownAt ? agent.People.details(id, validOn, knownAt) : agent.People.details(id, validOn);
-        request.then(person => {
-            if (active) setResult({ id, validOn, knownAt, person });
+        request.then(async person => {
+            if (!active) return;
+            if (person) {
+                setResult({ id, validOn, knownAt, person });
+                if (!person.latestPossibleBirthDate && !person.earliestPossibleDeathDate) return;
+            }
+
+            try {
+                const timeline = await agent.People.versions(id, knownAt, !person);
+                if (!active) return;
+
+                const first = timeline[0];
+                const last = timeline[timeline.length - 1];
+                const showingLastProfile = !person && !!last &&
+                    timeline.every(version => version.validTo !== "9999-12-31" && version.validTo <= validOn);
+                setResult({ id, validOn, knownAt, person: showingLastProfile ? last : person,
+                    lifelineStart: first?.validFrom, lifelineEnd: last?.validTo, showingLastProfile });
+            } catch {
+                if (active && !person) setResult({ id, validOn, knownAt, person: null, failed: true });
+            }
         }).catch(() => {
             if (active) setResult({ id, validOn, knownAt, person: null, failed: true });
         });
@@ -67,6 +85,20 @@ export default function PersonDetails() {
         history.replace({ pathname: "/people", search: listParams.toString() });
     }
 
+    const birthBound = person?.latestPossibleBirthDate;
+    const dateOfBirth = birthBound && birthBound === selected?.lifelineStart ? birthBound : undefined;
+    const lifelineEnd = selected?.lifelineEnd;
+    const deathBound = person?.earliestPossibleDeathDate;
+    const dateOfDeath = deathBound && deathBound === lifelineEnd && lifelineEnd !== "9999-12-31"
+        ? deathBound : undefined;
+    let age: string | undefined;
+    if (!selected?.showingLastProfile && dateOfBirth && lifelineEnd && validOn >= dateOfBirth &&
+        (lifelineEnd === "9999-12-31" || validOn < lifelineEnd)) {
+        const yearDifference = Number(validOn.slice(0, 4)) - Number(dateOfBirth.slice(0, 4));
+        const birthdayPassed = validOn.slice(5) >= dateOfBirth.slice(5);
+        age = String(yearDifference - (birthdayPassed ? 0 : 1));
+    }
+
     const fields = person ? [
         ["First name", person.firstName],
         ["Surname", person.surname],
@@ -80,8 +112,10 @@ export default function PersonDetails() {
         ["Country", person.country],
         ["Phone number", person.phoneNumber],
         ["Email address", person.emailAddress],
-        ["Latest possible birth date", person.latestPossibleBirthDate],
-        ["Earliest possible death date", person.earliestPossibleDeathDate]
+        [dateOfBirth ? "Date of birth" : "Latest possible birth date", birthBound],
+        ["Age", age],
+        [dateOfDeath ? "Date of death" : "Earliest possible death date",
+            dateOfDeath && validOn < dateOfDeath ? undefined : deathBound]
     ].filter(([, value]) => value?.trim()) : [];
 
     return (
@@ -103,6 +137,9 @@ export default function PersonDetails() {
                                 }} />
                         </Form.Field>
                     </Form>
+                    {selected?.showingLastProfile && (
+                        <Message info content="The person was already deceased on the selected date. Showing their last recorded profile." />
+                    )}
                     {person?.validFrom && (
                         <p style={{ marginTop: "0.5em" }}>
                             Profile applies from {person.validFrom}

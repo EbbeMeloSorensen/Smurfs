@@ -111,8 +111,11 @@ const People = {
             params: { validOn, knownAt },
             validateStatus: status => (status >= 200 && status < 300) || status === 404
         }).then(response => response.status === 404 ? null : response.data),
-    versions: (id: string, knownAt?: string) =>
-        axios.get<PersonVersion[]>(`/people/${id}/versions`, { params: { knownAt } }).then(responseBody),
+    versions: (id: string, knownAt?: string, allowMissing = false) =>
+        axios.get<PersonVersion[]>(`/people/${id}/versions`, {
+            params: { knownAt },
+            validateStatus: status => (status >= 200 && status < 300) || (allowMissing && status === 404)
+        }).then(response => response.status === 404 ? [] : response.data),
     recordChange: (id: string, profile: PersonVersionUpdate) => requests.post<{ id: string; archiveId: string }>(
         `/people/${id}/versions`, profile),
     correctHistory: (id: string, profile: PersonCorrection) => requests.post<{ id: string; archiveId: string }>(
