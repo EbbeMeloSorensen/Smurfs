@@ -205,13 +205,16 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         int pageNumber = 1, int pageSize = 25)
     {
         knownAt = knownAt.ToUniversalTime();
-        var knownPeople = VersionsKnownAt(knownAt).Select(version => version.PersonId);
+        var known = VersionsKnownAt(knownAt);
+        var knownPeople = known.Select(version => version.PersonId);
         if (!await knownPeople.ContainsAsync(id, cancellationToken))
         {
             return null;
         }
 
-        var profiles = VersionsKnownAt(knownAt).Where(profile => profile.ValidFrom <= validOn &&
+        var startedProfiles = known.Where(profile => profile.ValidFrom <= validOn);
+        var startedPeople = startedProfiles.Select(profile => profile.PersonId);
+        var profiles = startedProfiles.Where(profile =>
             (profile.ValidTo == DateOnly.MaxValue || validOn < profile.ValidTo));
         var started = RelationVersionsKnownAt(knownAt)
             .Where(version => version.ValidFrom == null || version.ValidFrom <= validOn);
@@ -226,7 +229,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                 .Select(candidate => candidate.ArchiveId)
                 .FirstOrDefault())
             .Where(version => (version.SubjectPersonId == id || version.ObjectPersonId == id) &&
-                knownPeople.Contains(version.SubjectPersonId) && knownPeople.Contains(version.ObjectPersonId));
+                startedPeople.Contains(version.SubjectPersonId == id ? version.ObjectPersonId : version.SubjectPersonId));
         var count = await matches.CountAsync(cancellationToken);
         var offset = (pageNumber - 1L) * pageSize;
         if (offset >= count)

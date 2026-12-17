@@ -41,7 +41,7 @@ public sealed class PersonRelationReadTests
             context.PersonVersions.Add(new PersonVersion(person)
             {
                 RecordedAt = recorded,
-                ValidFrom = new DateOnly(1900, 1, 1),
+                ValidFrom = person.Id == isolated.Id ? start : new DateOnly(1900, 1, 1),
                 ValidTo = new DateOnly(2000, 1, 1)
             });
         }
@@ -104,6 +104,10 @@ public sealed class PersonRelationReadTests
         Assert.Equal(2, firstPage.TotalCount);
         Assert.Equal(2, secondPage.TotalPages);
         Assert.NotEqual(Assert.Single(firstPage).Id, Assert.Single(secondPage).Id);
+
+        var beforeOtherPerson = await reads.FindRelationsAsync(correctedObject.Id, start.AddDays(-1), corrected, ct);
+        Assert.NotNull(beforeOtherPerson);
+        Assert.Empty(beforeOtherPerson);
 
         var afterCorrection = await reads.FindRelationsAsync(correctedObject.Id, start, corrected.ToOffset(TimeSpan.FromHours(1)), ct);
         Assert.NotNull(afterCorrection);

@@ -142,7 +142,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-016 Read a person's relations
 
 - **Actor and goal** — An authenticated operator views a person's relations at a selected valid date and knowledge instant.
-- **Scenario** — Open **Relations** in person details to see directional assertions involving that person. **Known at** determines which assertion and participants are visible. **Valid on** includes active and ended relations and excludes relations whose known start is later. The WebClient labels an ended relation **Ended** from its finite end date and shows that date. The list loads more results as you scroll.
+- **Scenario** — Open **Relations** in person details to see directional assertions involving that person. **Known at** determines which assertion and participants are visible. **Valid on** includes active and ended relations. It excludes relations whose known start is later and relations where the other person's first visible profile starts later. The WebClient labels an ended relation **Ended** from its finite end date and shows that date. The list loads more results as you scroll.
 - **Exceptions** — An unknown or hidden person returns not found. A visible person with no matching relations returns an empty list.
 - **Requirements** — See the [UC-016 mapping](../_generated/traceability.md#uc-016).
 
