@@ -1,5 +1,8 @@
 namespace Smurfs.Domain.Encyclopedia;
 
+/// <summary>
+/// Identifies an Encyclopedia person across their recorded profile versions.
+/// </summary>
 public class Person
 {
     /// <summary>
@@ -18,8 +21,14 @@ public class Person
         DeletedAt = deletedAt;
     }
 
+    /// <summary>
+    /// Gets the stable person identifier shared by all profile versions.
+    /// </summary>
     public Guid Id { get; private set; } = Guid.NewGuid();
 
+    /// <summary>
+    /// Gets the creation timestamp of the person identity, which can come from an imported source.
+    /// </summary>
     public required DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>
