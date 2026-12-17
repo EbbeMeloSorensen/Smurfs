@@ -25,6 +25,14 @@ public interface IUnitOfWork : IAsyncDisposable
     IPersonRepository People { get; }
 
     /// <summary>
+    /// Gets the Encyclopedia term repository participating in this session.
+    /// </summary>
+    /// <exception cref="NotSupportedException">
+    /// The adapter does not support the Encyclopedia model.
+    /// </exception>
+    ITermRepository Terms { get; }
+
+    /// <summary>
     /// Persists changes staged in this session.
     /// </summary>
     /// <param name="cancellationToken">

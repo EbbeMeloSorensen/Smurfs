@@ -21,9 +21,11 @@ component "Craft.Persistence.EFCore" as CraftEF {
 component "Smurfs.Persistence" as SmurfContracts {
   interface ISmurfRepository
   interface IPersonRepository
+  interface ITermRepository
   interface IUnitOfWork {
     +Smurfs : ISmurfRepository {get;}
     +People : IPersonRepository {get;}
+    +Terms : ITermRepository {get;}
     +CompleteAsync(cancellationToken) : Task
   }
   interface IUnitOfWorkFactory {
@@ -33,7 +35,9 @@ component "Smurfs.Persistence" as SmurfContracts {
 component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class SmurfRepository
   class PersonRepository
+  class TermRepository
   class PersonVersionConfiguration
+  class TermVersionConfiguration
   class PersonRelationVersionConfiguration
   class PersonImportReferenceConfiguration
   class PersonImportReference
@@ -44,7 +48,9 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
     +Villages : DbSet<Village> {get; set;}
     +Pets : DbSet<Pet> {get; set;}
     +People : DbSet<Person> {get; set;}
+    +Terms : DbSet<Term> {get; set;}
     +PersonVersions : DbSet<PersonVersion> {get; set;}
+    +TermVersions : DbSet<TermVersion> {get; set;}
     +PersonRelations : DbSet<PersonRelation> {get; set;}
     +PersonRelationVersions : DbSet<PersonRelationVersion> {get; set;}
     {static} +Configure(modelBuilder) : void
@@ -70,7 +76,9 @@ component "Smurfs.Domain" as Domain {
   class Village
   class Pet
   class Person
+  class Term
   class PersonVersion
+  class TermVersion
   class PersonRelation
   class PersonRelationVersion
 }
@@ -98,13 +106,22 @@ DataContext .up.> Pet : entity set
 IUnitOfWork <|.. UnitOfWork
 IUnitOfWorkFactory <|.. UnitOfWorkFactory
 IUnitOfWork --> IPersonRepository : exposes
+IUnitOfWork --> ITermRepository : exposes
 IPersonRepository <|.. PersonRepository
+ITermRepository <|.. TermRepository
 IPersonRepository ..> PersonVersion : manages timeline
+ITermRepository ..> TermVersion : manages versions
 PersonRepository ..> PersonVersion : manages timeline
+TermRepository ..> TermVersion : manages versions
 PersonRepository --> DataContext : stages in
+TermRepository --> DataContext : stages in
+TermRepository ..> Term : checks and soft-deletes
 PersonVersionConfiguration ..> PersonVersion : configures
+TermVersionConfiguration ..> TermVersion : configures
 PersonVersionConfiguration ..> Person : configures principal
+TermVersionConfiguration ..> Term : configures principal
 DataContext ..> PersonVersionConfiguration : applies
+DataContext ..> TermVersionConfiguration : applies
 DataContext ..> PersonRelationVersionConfiguration : applies
 DataContext .up.> PersonRelation : entity set
 DataContext .up.> PersonRelationVersion : entity set
@@ -116,8 +133,11 @@ PersonRepository ..> PersonImportReference : reads and stages
 PersonImportReferenceConfiguration ..> PersonImportReference : configures
 PersonImportReferenceConfiguration ..> Person : configures principal
 DataContext .up.> Person : entity set
+DataContext .up.> Term : entity set
 DataContext .up.> PersonVersion : entity set
+DataContext .up.> TermVersion : entity set
 UnitOfWork --> PersonRepository : constructs
+UnitOfWork --> TermRepository : constructs
 IUnitOfWork --> ISmurfRepository : exposes
 IUnitOfWorkFactory ..> IUnitOfWork : creates
 UnitOfWork --> SmurfRepository : constructs

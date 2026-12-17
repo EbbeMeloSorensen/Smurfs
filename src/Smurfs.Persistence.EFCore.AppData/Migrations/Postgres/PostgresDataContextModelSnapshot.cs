@@ -17,7 +17,7 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -168,6 +168,53 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.ToTable("PersonVersions");
                 });
 
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.Term", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Terms");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermVersion", b =>
+                {
+                    b.Property<Guid>("ArchiveId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("SupersededAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TermId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ArchiveId");
+
+                    b.HasIndex("TermId", "SupersededAt")
+                        .IsUnique();
+
+                    b.ToTable("TermVersions");
+                });
+
             modelBuilder.Entity("Smurfs.Domain.VillageLife.Pet", b =>
                 {
                     b.Property<Guid>("Id")
@@ -299,6 +346,17 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                         .IsRequired();
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermVersion", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Term", "Term")
+                        .WithMany()
+                        .HasForeignKey("TermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Term");
                 });
 
             modelBuilder.Entity("Smurfs.Domain.VillageLife.Smurf", b =>

@@ -15,6 +15,9 @@ public sealed class UnitOfWork : IUnitOfWork
     IPersonRepository IUnitOfWork.People =>
         throw new NotSupportedException("This adapter does not support the Encyclopedia model.");
 
+    ITermRepository IUnitOfWork.Terms =>
+        throw new NotSupportedException("This adapter does not support the Encyclopedia model.");
+
     /// <summary>
     /// Creates the reserved, unimplemented write-session skeleton.
     /// </summary>

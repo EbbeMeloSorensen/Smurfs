@@ -51,6 +51,22 @@ note bottom of SmurfTable
   CreatedUtc provider migrations are included.
   Existing rows use the generated year-0001 default.
 end note
+entity "Terms" as TermsTable {
+  * Id : Guid <<PK>>
+  * CreatedAt : DateTimeOffset
+  DeletedAt : DateTimeOffset?
+}
+entity "TermVersions" as TermVersionsTable {
+  * ArchiveId : Guid <<PK>>
+  * TermId : Guid <<FK>>
+  * RecordedAt : DateTimeOffset
+  * SupersededAt : DateTimeOffset
+  * Name : string
+  Description : string?
+  --
+  UNIQUE (TermId, SupersededAt)
+}
+TermVersionsTable "0..*" --> "1" TermsTable : TermId (Restrict)
 entity "People" as PeopleTable {
   * Id : Guid <<PK>>
   * CreatedAt : DateTimeOffset
