@@ -52,6 +52,40 @@ class PersonVersion {
   +EarliestPossibleDeathDate : DateOnly?
 }
 PersonVersion "0..*" --> "1" Person : Person
+class Term {
+  +CreatedAt : DateTimeOffset
+  +DeletedAt : DateTimeOffset?
+}
+class TermVersion {
+  +RecordedAt : DateTimeOffset
+  +SupersededAt : DateTimeOffset
+  +Name : string
+  +Description : string?
+}
+TermVersion "0..*" --> "1" Term : Term
+class Photo {
+  +CreatedAt : DateTimeOffset
+  +DeletedAt : DateTimeOffset?
+}
+class PhotoVersion {
+  +RecordedAt : DateTimeOffset
+  +SupersededAt : DateTimeOffset
+  +FilePath : string
+  +Description : string?
+}
+PhotoVersion "0..*" --> "1" Photo : Photo
+class Place {
+  +CreatedAt : DateTimeOffset
+  +DeletedAt : DateTimeOffset?
+}
+class PlaceVersion {
+  +RecordedAt : DateTimeOffset
+  +SupersededAt : DateTimeOffset
+  +Name : string
+  +Latitude : double?
+  +Longitude : double?
+}
+PlaceVersion "0..*" --> "1" Place : Place
 class PersonRelation {
   +CreatedAt : DateTimeOffset
   +DeletedAt : DateTimeOffset?

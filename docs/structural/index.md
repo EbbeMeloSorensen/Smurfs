@@ -20,6 +20,8 @@ See [Projects](../_generated/projects/index.md) for project responsibilities and
 
 Source: [domain-model.puml](diagrams/domain-model.puml).
 
+`Term`, `Photo` and `Place` provide stable identities across versions. Each version links to its identity through `TermId`, `PhotoId` or `PlaceId` and has an archive ID. `TermVersion` and `PlaceVersion` require a `Name`. `PhotoVersion` requires a `FilePath`. `TermVersion` and `PhotoVersion` have an optional description. `PlaceVersion` has optional latitude and longitude coordinates. All three version types track only transaction time, from `RecordedAt` (inclusive) to `SupersededAt` (exclusive). These classes have no persistence mapping.
+
 The Encyclopedia model has one [Person](xref:Smurfs.Domain.Encyclopedia.Person) identity for each individual. A [PersonVersion](xref:Smurfs.Domain.Encyclopedia.PersonVersion) belongs to that identity and records a profile over a valid-time interval. `RecordedAt` and `SupersededAt` determine when that version was part of the recorded timeline. A nullable UTC `Person.DeletedAt` hides the person while preserving versions and import identity.
 
 | Attribute | Meaning |
