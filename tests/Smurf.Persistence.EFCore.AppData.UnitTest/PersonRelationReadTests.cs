@@ -41,10 +41,20 @@ public sealed class PersonRelationReadTests
             context.PersonVersions.Add(new PersonVersion(person)
             {
                 RecordedAt = recorded,
+                FirstName = person == previousObject ? "Anna" : "Erik",
                 ValidFrom = person.Id == isolated.Id ? start : new DateOnly(1900, 1, 1),
                 ValidTo = new DateOnly(2000, 1, 1)
             });
         }
+
+        context.PersonVersions.Add(new PersonVersion(previousObject)
+        {
+            RecordedAt = corrected,
+            ValidFrom = new DateOnly(2000, 1, 1),
+            ValidTo = new DateOnly(2010, 1, 1),
+            FirstName = "Anne",
+            Surname = "Hansen"
+        });
 
         var marriage = new PersonRelation { CreatedAt = recorded };
         var old = new PersonRelationVersion(marriage)
@@ -134,7 +144,15 @@ public sealed class PersonRelationReadTests
 
         var afterLife = await reads.FindRelationsAsync(subject.Id, new DateOnly(2020, 1, 1), relationDeleted, ct);
         Assert.NotNull(afterLife);
-        Assert.Equal(parent.RelationId, Assert.Single(afterLife).Id);
+        var deceasedParent = Assert.Single(afterLife);
+        Assert.Equal(parent.RelationId, deceasedParent.Id);
+        Assert.Equal("Anne Hansen", deceasedParent.SubjectName);
+        Assert.Equal("Erik", deceasedParent.ObjectName);
+
+        var historical = await reads.FindRelationsAsync(subject.Id, new DateOnly(2010, 1, 1), recorded, ct);
+        Assert.NotNull(historical);
+        Assert.Equal("Anna", Assert.Single(historical, row => row.Id == parent.RelationId).SubjectName);
+
         var afterRelationDelete = await reads.FindRelationsAsync(subject.Id, start, relationDeleted, ct);
         Assert.NotNull(afterRelationDelete);
         Assert.Equal(parent.RelationId, Assert.Single(afterRelationDelete).Id);

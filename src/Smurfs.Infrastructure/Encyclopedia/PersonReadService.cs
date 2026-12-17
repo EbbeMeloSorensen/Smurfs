@@ -99,14 +99,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             lifespans = lifespans.Where(window => window.To == DateOnly.MaxValue || validOn < window.To);
         }
 
-        var applicable = known.Where(version => version.ValidFrom <= validOn &&
-            (version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo));
-        var candidates = includeDead
-            ? known.Where(version => (version.ValidFrom <= validOn &&
-                    (version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo)) ||
-                (version.ValidFrom < version.ValidTo && !known.Any(other => other.PersonId == version.PersonId &&
-                    (other.ValidTo == DateOnly.MaxValue || validOn < other.ValidTo))))
-            : applicable;
+        var candidates = ProfileCandidates(known, validOn, includeDead);
         var selected = SelectOneVersionPerPerson(candidates, candidates);
         var matches = from window in lifespans
                       join identity in context.People.AsNoTracking() on window.PersonId equals identity.Id
@@ -214,8 +207,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
 
         var startedProfiles = known.Where(profile => profile.ValidFrom <= validOn);
         var startedPeople = startedProfiles.Select(profile => profile.PersonId);
-        var profiles = startedProfiles.Where(profile =>
-            (profile.ValidTo == DateOnly.MaxValue || validOn < profile.ValidTo));
+        var profiles = ProfileCandidates(known, validOn, includeDead: true);
         var started = RelationVersionsKnownAt(knownAt)
             .Where(version => version.ValidFrom == null || version.ValidFrom <= validOn);
 
@@ -250,6 +242,19 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                     .FirstOrDefault()))
             .ToListAsync(cancellationToken);
         return new PagedList<PersonRelationDto>(rows, count, pageNumber, pageSize);
+    }
+
+    private static IQueryable<PersonVersion> ProfileCandidates(
+        IQueryable<PersonVersion> known, DateOnly validOn, bool includeDead)
+    {
+        var applicable = known.Where(version => version.ValidFrom <= validOn &&
+            (version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo));
+        return includeDead
+            ? known.Where(version => (version.ValidFrom <= validOn &&
+                    (version.ValidTo == DateOnly.MaxValue || validOn < version.ValidTo)) ||
+                (version.ValidFrom < version.ValidTo && !known.Any(other => other.PersonId == version.PersonId &&
+                    (other.ValidTo == DateOnly.MaxValue || validOn < other.ValidTo))))
+            : applicable;
     }
 
     private IQueryable<PersonVersion> VersionsKnownAt(DateTimeOffset knownAt)
