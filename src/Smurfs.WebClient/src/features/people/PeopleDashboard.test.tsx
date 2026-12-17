@@ -268,10 +268,17 @@ test("opens a read-only person profile and changes its valid date", async () => 
     const newEnd = screen.getByLabelText("Valid to (exclusive)");
     expect(newStart).toHaveValue("");
     expect(newEnd).toHaveValue("");
+    const useDates = screen.getByRole("button", { name: "Use these dates" });
+    expect(useDates).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Copy details from"), { target: { value: "latest" } });
     expect(screen.getByLabelText("City")).toHaveValue("Paris");
     expect(newStart).toHaveValue("");
     expect(newEnd).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Edited address" } });
+    fireEvent.click(useDates);
+    expect(newStart).toHaveValue("1840-01-01");
+    expect(newEnd).toHaveValue("1841-01-01");
+    expect(screen.getByLabelText("City")).toHaveValue("Edited address");
     fireEvent.change(newStart, { target: { value: "1800-01-01" } });
     fireEvent.change(newEnd, { target: { value: "1810-01-01" } });
     expect(screen.getByText(/leaves a gap: 1810-01-01 to 1815-12-10/)).toBeInTheDocument();

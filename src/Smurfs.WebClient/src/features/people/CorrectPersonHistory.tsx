@@ -26,6 +26,7 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
         expectedArchiveIds: versions.map(version => version.archiveId)
     }));
     const [templateId, setTemplateId] = useState("");
+    const selectedTemplate = versions.find(version => version.archiveId === templateId);
     const [saving, setSaving] = useState(false);
     const [stale, setStale] = useState(false);
     const [error, setError] = useState("");
@@ -82,21 +83,33 @@ export default function CorrectPersonHistory({ id, source, versions, onCancel, o
                 {!source && versions.length > 0 && (
                     <Form.Field>
                         <label htmlFor="person-version-template">Copy details from</label>
-                        <select id="person-version-template" value={templateId} disabled={saving}
-                            onChange={event => {
-                                const selected = event.target.value;
-                                const template = versions.find(version => version.archiveId === selected);
-                                setTemplateId(selected);
-                                if (template) setDraft({ ...draft, ...profileFrom(template) });
-                            }}>
-                            <option value="">Select a version</option>
-                            {versions.map(version => (
-                                <option key={version.archiveId} value={version.archiveId}>
-                                    {version.validFrom} to {version.validTo === openEnd ? "open-ended" : version.validTo}
-                                    {" · "}{[version.streetAddress, version.city].filter(Boolean).join(", ") || "Address unknown"}
-                                </option>
-                            ))}
-                        </select>
+                        <div style={{ display: "flex", gap: "0.5em" }}>
+                            <select id="person-version-template" value={templateId} disabled={saving} style={{ minWidth: 0 }}
+                                onChange={event => {
+                                    const selected = event.target.value;
+                                    const template = versions.find(version => version.archiveId === selected);
+                                    setTemplateId(selected);
+                                    if (template) setDraft({ ...draft, ...profileFrom(template) });
+                                }}>
+                                <option value="">Select a version</option>
+                                {versions.map(version => (
+                                    <option key={version.archiveId} value={version.archiveId}>
+                                        {version.validFrom} to {version.validTo === openEnd ? "open-ended" : version.validTo}
+                                        {" · "}{[version.streetAddress, version.city].filter(Boolean).join(", ") || "Address unknown"}
+                                    </option>
+                                ))}
+                            </select>
+                            <Button type="button" disabled={saving || !selectedTemplate}
+                                style={{ flexShrink: 0, margin: 0 }}
+                                onClick={() => {
+                                    if (selectedTemplate) {
+                                        setDraft(previous => ({ ...previous,
+                                            validFrom: selectedTemplate.validFrom, validTo: selectedTemplate.validTo }));
+                                    }
+                                }}>
+                                Use these dates
+                            </Button>
+                        </div>
                     </Form.Field>
                 )}
                 <Form.Input id="validFrom" label="Valid from" type="date" required min="0001-01-01"

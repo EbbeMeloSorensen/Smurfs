@@ -241,7 +241,7 @@ If the person was already deceased on the selected date, details loads their las
 
 Choose **Correct history** on a lifeline row to replace that version’s entire old interval. Edit profile values and both dates, including the outer dates, then review the resulting intervals. Leave **Valid to** blank to remove a finite end date. A gap prevents saving. The WebClient sends the selected row’s `sourceArchiveId` and the preview’s `expectedArchiveIds` to the retroactive endpoint. The API checks the resulting lifespan bounds and returns `409` if the reviewed timeline changed. Requests without `sourceArchiveId` continue to apply a correction over the supplied interval while preserving the previous coverage outside it.
 
-**Add version** starts with blank validity dates. **Copy details from** copies profile values from an existing version and leaves the new dates as entered. The preview retains existing coverage outside the added interval. The WebClient sends the reviewed archive IDs without a source archive ID. The API rejects gaps when those reviewed IDs are supplied. An added or corrected interval cannot be adjacent to an identical profile.
+**Add version** starts with blank validity dates. **Copy details from** copies profile values from an existing version and leaves the new dates as entered. **Use these dates** copies the selected version's validity dates into the draft. The preview retains existing coverage outside the added interval. The WebClient sends the reviewed archive IDs without a source archive ID. The API rejects gaps when those reviewed IDs are supplied. An added or corrected interval cannot be adjacent to an identical profile.
 
 ## WebClient person creation
 
