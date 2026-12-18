@@ -38,6 +38,83 @@ An unauthenticated request returns `401`. An invalid body, an unexpected JSON pr
 
 [PlantUML source](diagrams/api-create-person.puml)
 
+## Create a place
+
+For [UC-028](../requirements/use-cases.md#uc-028-create-a-place), send an authenticated `POST /api/places` with a JSON body.
+
+```json
+{"name":"Copenhagen","latitude":55.6761,"longitude":12.5683}
+```
+
+The API trims the name. Either coordinate can be omitted or null. Latitude must be between -90 and 90 degrees and longitude between -180 and 180 degrees, inclusive. The server records the place and its initial version at the same UTC instant. A successful request returns `201 Created` with a body such as `{"id":"97052667-d998-4638-976c-1d620a6913a2"}` and a `Location` header identifying `/api/places/{id}`.
+
+A missing, null or blank name, invalid coordinates, malformed JSON or unknown fields return `400 Bad Request`. Missing or invalid authentication returns `401 Unauthorized`.
+
+![Create a place](../_generated/diagrams/behavioral/diagrams/api-create-place.svg)
+
+[PlantUML source](diagrams/api-create-place.puml)
+
+## List places
+
+For [UC-029](../requirements/use-cases.md#uc-029-list-places), send an authenticated `GET /api/places`. For example, `GET /api/places?name=copen&sorting=created&pageNumber=1&pageSize=10` returns the ten newest matching places.
+
+| Parameter | Behavior |
+| --- | --- |
+| `pageNumber` | One-based, defaults to 1. |
+| `pageSize` | Defaults to 25, capped at 50. |
+| `name` | Case-insensitive substring of the recorded name. Blank input leaves all names eligible. |
+| `sorting` | `name` (default) orders alphabetically. `created` orders newest identities first. Place ID breaks ties. |
+| `knownAt` | ISO 8601 instant, defaulting to now. Use the same value across pages for a historical snapshot. |
+
+The API selects each version from its recording instant up to but excluding its supersession. A deleted place remains visible only before deletion. Places have no valid-time filter.
+
+The response is `200 OK` with a flat array of objects containing `id`, `createdAt`, `archiveId`, `recordedAt`, `name`, `latitude` and `longitude`. The JSON `Pagination` header contains `currentPage`, `itemsPerPage`, `totalItems` and `totalPages`. Counts reflect the filter even when a page is empty. Nonpositive paging values, unsupported sort orders and malformed instants return `400`. Missing or invalid authentication returns `401`.
+
+![List places](../_generated/diagrams/behavioral/diagrams/api-list-places.svg)
+
+[PlantUML source](diagrams/api-list-places.puml)
+
+## Read a place
+
+For [UC-030](../requirements/use-cases.md#uc-030-read-a-place), send an authenticated `GET /api/places/{id}` using the stable place ID. Omit `knownAt` for the current version or reuse the list’s knowledge instant, for example `GET /api/places/97052667-d998-4638-976c-1d620a6913a2?knownAt=2026-12-18T12:00:00Z`.
+
+A successful request returns `200 OK` with one object containing `id`, `createdAt`, `archiveId`, `recordedAt`, `name`, `latitude` and `longitude`. The API returns `404` if the place is unknown, has no recorded version yet or was already deleted at that instant. An invalid instant returns `400`. Missing or invalid authentication returns `401`.
+
+![Read a place](../_generated/diagrams/behavioral/diagrams/api-read-place.svg)
+
+[PlantUML source](diagrams/api-read-place.puml)
+
+## Update a place
+
+For [UC-031](../requirements/use-cases.md#uc-031-update-a-place), read the current place and send an authenticated `POST /api/places/{id}/versions` using its stable ID in the path and its `archiveId` as `expectedArchiveId`.
+
+```json
+{
+  "expectedArchiveId": "24d30ead-83bb-49b2-8b12-efeea9b704b3",
+  "name": "Oslo",
+  "latitude": 59.91,
+  "longitude": 10.75
+}
+```
+
+Supply the complete replacement. The server trims the name. Omitting either coordinate or setting it to null clears that coordinate. Latitude must be between -90 and 90 degrees and longitude between -180 and 180 degrees, inclusive. The server closes the previous version and records the new one at the same UTC instant. Earlier `knownAt` queries retain the previous content.
+
+A successful update returns `201 Created` with the stable `id` and new `archiveId`. A stale archive ID returns `409`. Reload and review the current content before retrying. An unknown or deleted place returns `404`. An empty or missing archive ID, a blank or missing name, invalid coordinates, unchanged content or unsupported fields return `400`. Missing or invalid authentication returns `401`.
+
+![Update a place](../_generated/diagrams/behavioral/diagrams/api-update-place.svg)
+
+[PlantUML source](diagrams/api-update-place.puml)
+
+## Delete a place
+
+For [UC-032](../requirements/use-cases.md#uc-032-delete-a-place), send an authenticated `DELETE /api/places/{id}` with the stable place ID and no body. The API returns `204 No Content` for an existing place, including one already deleted. Repeated requests preserve the original deletion instant. An unknown ID returns `404`. Missing or invalid authentication returns `401`.
+
+The server sets `DeletedAt` in UTC and preserves every version. Current lists exclude the place, and current detail reads and updates return `404`. Use a `knownAt` before deletion to read the earlier history.
+
+![Delete a place](../_generated/diagrams/behavioral/diagrams/api-delete-place.svg)
+
+[PlantUML source](diagrams/api-delete-place.puml)
+
 ## Create a glossary term
 
 For [UC-023](../requirements/use-cases.md#uc-023-create-a-glossary-term), send an authenticated `POST /api/terms` with a JSON body.

@@ -1,0 +1,30 @@
+@startuml
+title HTTP API - Create a place
+actor Caller
+participant "JWT authentication" as Auth
+participant PlacesController as API
+participant "CreatePlace.Handler" as Handler
+participant "AppData unit of work" as Work
+Caller -> Auth : POST /api/places
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : JSON body
+  alt invalid body
+    API --> Caller : 400
+  else valid body
+    API -> Handler : Send command
+    alt invalid name or coordinates
+      Handler --> API : Validation failure
+      API --> Caller : 400
+    else valid input
+      Handler -> Handler : Create place and initial version at one UTC instant
+      Handler -> Work : Stage linked pair
+      Handler -> Work : CompleteAsync
+      Work --> Handler : Commit succeeded
+      Handler --> API : Place ID
+      API --> Caller : 201 Created with place ID and Location
+    end
+  end
+end
+@enduml

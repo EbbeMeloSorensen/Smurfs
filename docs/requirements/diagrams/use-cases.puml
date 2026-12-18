@@ -25,10 +25,15 @@ rectangle "Smurfs" {
   usecase "UC-021\nRestore a native Encyclopedia export" as RestoreEncyclopedia
   usecase "UC-022\nCheck current Encyclopedia data" as CheckEncyclopedia
   usecase "UC-023\nCreate a glossary term" as CreateTerm
+  usecase "UC-028\nCreate a place" as CreatePlace
   usecase "UC-024\nList glossary terms" as ListTerms
+  usecase "UC-029\nList places" as ListPlaces
   usecase "UC-025\nRead a glossary term" as ReadTerm
+  usecase "UC-030\nRead a place" as ReadPlace
   usecase "UC-026\nUpdate a glossary term" as UpdateTerm
+  usecase "UC-031\nUpdate a place" as UpdatePlace
   usecase "UC-027\nDelete a glossary term" as DeleteTerm
+  usecase "UC-032\nDelete a place" as DeletePlace
 }
 Operator -- Initialize
 Operator -- Create
@@ -53,8 +58,13 @@ Operator -- ExportEncyclopedia
 Operator -- RestoreEncyclopedia
 Operator -- CheckEncyclopedia
 Operator -- CreateTerm
+Operator -- CreatePlace
 Operator -- ListTerms
+Operator -- ListPlaces
 Operator -- ReadTerm
+Operator -- ReadPlace
 Operator -- UpdateTerm
+Operator -- UpdatePlace
 Operator -- DeleteTerm
+Operator -- DeletePlace
 @enduml

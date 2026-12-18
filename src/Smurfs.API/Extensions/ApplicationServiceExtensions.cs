@@ -96,6 +96,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<ISmurfReadService, SmurfReadService>();
         services.AddScoped<IPersonReadService, PersonReadService>();
         services.AddScoped<ITermReadService, TermReadService>();
+        services.AddScoped<IPlaceReadService, PlaceReadService>();
         services.AddScoped<IBusinessRuleCatalog, BusinessRuleCatalog>();
 
         return services;

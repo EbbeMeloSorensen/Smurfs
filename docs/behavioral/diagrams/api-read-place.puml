@@ -1,0 +1,23 @@
+@startuml
+title HTTP API - Read a place
+actor Caller
+participant "JWT authentication" as Auth
+participant PlacesController as API
+participant "PlaceDetails.Handler" as Query
+participant PlaceReadService as Read
+Caller -> Auth : GET /api/places/{id}
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Route and query parameters
+  alt invalid knownAt
+    API --> Caller : 400
+  else valid request
+    API -> Query : Dispatch place ID and optional knownAt
+    Query -> Read : Find version at knownAt or now
+    Read --> Query : Place or null
+    Query --> API : Query result
+    API --> Caller : 200 with place or 404 if unavailable
+  end
+end
+@enduml

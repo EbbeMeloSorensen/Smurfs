@@ -1,0 +1,32 @@
+@startuml
+title HTTP API - Update a place
+actor Caller
+participant "JWT authentication" as Auth
+participant PlacesController as API
+participant "UpdatePlace.Handler" as Handler
+participant PlaceRepository as Places
+Caller -> Auth : POST /api/places/{id}/versions
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Place ID and replacement content
+  API -> Handler : Dispatch command
+  Handler -> Places : Find latest active version
+  Places --> Handler : Current version or null
+  alt missing place
+    Handler --> API : Missing
+    API --> Caller : 404
+  else stale version
+    Handler --> API : Conflict
+    API --> Caller : 409
+  else unchanged content
+    Handler --> API : Validation failure
+    API --> Caller : 400
+  else changed content
+    Handler -> Places : Recheck archive ID and replace atomically
+    Places --> Handler : Committed or conflict
+    Handler --> API : Version identifiers or conflict
+    API --> Caller : 201 with ID and archive ID or 409
+  end
+end
+@enduml

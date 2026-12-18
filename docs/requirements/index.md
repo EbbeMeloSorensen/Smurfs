@@ -129,6 +129,26 @@ An authenticated operator can replace a term’s name and description using the 
 
 An authenticated operator can soft-delete a term by ID. The system hides the term from current reads and preserves its recorded history. Repeated deletion preserves the original deletion instant.
 
+### FR-031 Create a place
+
+An authenticated operator can create a place with a nonblank name and optional latitude and longitude. The system commits the place and its first recorded version together and returns the stable place ID.
+
+### FR-032 List places
+
+An authenticated operator can page through places visible at a chosen knowledge instant, filter by name and order by name or creation time. The page metadata describes the filtered result.
+
+### FR-033 Read a place
+
+An authenticated operator can retrieve a place by its stable identifier at the current or a specified knowledge instant. The result matches the version visible in the places list at that instant.
+
+### FR-034 Update a place
+
+An authenticated operator can replace a place’s name and coordinates using the current archive ID. The update preserves the place ID and previous knowledge snapshots. Stale or unchanged submissions create no versions.
+
+### FR-035 Delete a place
+
+An authenticated operator can soft-delete a place by ID. The system hides the place from current reads and preserves its recorded history. Repeated deletion preserves the original deletion instant.
+
 ## Non-functional requirements
 
 ### Reliability

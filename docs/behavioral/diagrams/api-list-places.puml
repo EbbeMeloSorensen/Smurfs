@@ -1,0 +1,25 @@
+@startuml
+title HTTP API - List places
+actor Caller
+participant "JWT authentication" as Auth
+participant PlacesController as API
+participant "ListPlaces.Handler" as Query
+participant PlaceReadService as Read
+Caller -> Auth : GET /api/places
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Route and query parameters
+  API -> Query : Dispatch through MediatR
+  alt invalid list parameters
+    Query --> API : Validation failure
+    API --> Caller : 400
+  else valid query
+    Query -> Read : Read page at knownAt
+    Read -> Read : Select visible versions, filter, count, sort and page
+    Read --> Query : Page and counts
+    Query --> API : Query result
+    API --> Caller : 200 with array and Pagination header
+  end
+end
+@enduml

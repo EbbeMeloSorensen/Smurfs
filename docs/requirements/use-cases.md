@@ -221,3 +221,38 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit the stable term ID. The term disappears from current reads and remains available in snapshots from before deletion.
 - **Exceptions** — An unknown ID returns not found. Repeating a successful deletion leaves the original timestamp unchanged.
 - **Requirements** — See the [UC-027 mapping](../_generated/traceability.md#uc-027).
+
+## UC-028 Create a place
+
+- **Actor and goal** — An authenticated operator adds a place to the Encyclopedia.
+- **Scenario** — Submit a name and optional coordinates. The API commits the place and its initial version together and returns the place ID.
+- **Exceptions** — Missing or blank names, invalid coordinates and unsupported fields prevent creation.
+- **Requirements** — See the [UC-028 mapping](../_generated/traceability.md#uc-028).
+
+## UC-029 List places
+
+- **Actor and goal** — An authenticated operator browses or searches places.
+- **Scenario** — Request a page with optional name, sort order and knowledge instant. The API returns the versions known at that instant and the filtered page counts.
+- **Exceptions** — Invalid page or sort parameters prevent the query. No matches or a page beyond the results returns an empty list.
+- **Requirements** — See the [UC-029 mapping](../_generated/traceability.md#uc-029).
+
+## UC-030 Read a place
+
+- **Actor and goal** — An authenticated operator inspects a place by ID.
+- **Scenario** — Follow the creation response location or use a place ID from the places list. Supply the same knowledge instant as the list to inspect a historical version.
+- **Exceptions** — An unknown place or one outside its recorded lifetime returns not found. An invalid knowledge instant prevents the lookup.
+- **Requirements** — See the [UC-030 mapping](../_generated/traceability.md#uc-030).
+
+## UC-031 Update a place
+
+- **Actor and goal** — An authenticated operator changes a place.
+- **Scenario** — Read the place, edit its name or coordinates and submit the full replacement with the archive ID just read. The API records a new version and returns its archive ID.
+- **Exceptions** — A stale edit requires reloading the place. Invalid or unchanged data, unknown IDs and deleted places prevent the update.
+- **Requirements** — See the [UC-031 mapping](../_generated/traceability.md#uc-031).
+
+## UC-032 Delete a place
+
+- **Actor and goal** — An authenticated operator removes a place from the current places list.
+- **Scenario** — Submit the stable place ID. The place disappears from current reads and remains available in snapshots from before deletion.
+- **Exceptions** — An unknown ID returns not found. Repeating a successful deletion leaves the original timestamp unchanged.
+- **Requirements** — See the [UC-032 mapping](../_generated/traceability.md#uc-032).
