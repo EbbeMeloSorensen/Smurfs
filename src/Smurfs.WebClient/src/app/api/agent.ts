@@ -6,6 +6,7 @@ import { PaginatedResult } from '../models/pagination';
 import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSummary, PersonVersion, PersonVersionUpdate, RelationProfile } from '../models/person';
 import { DataScope, DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
 import { Term, TermContent } from '../models/term';
+import { Place, PlaceContent } from '../models/place';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -104,6 +105,17 @@ const Terms = {
     delete: (id: string) => requests.del<void>(`/terms/${id}`)
 };
 
+const Places = {
+    list: (params: URLSearchParams) =>
+        axios.get<PaginatedResult<Place[]>>('/places', { params }).then(responseBody),
+    details: (id: string, knownAt?: string) =>
+        axios.get<Place>(`/places/${id}`, { params: { knownAt } }).then(responseBody),
+    create: (content: PlaceContent) => requests.post<{ id: string }>('/places', content),
+    update: (id: string, content: PlaceContent & { expectedArchiveId: string }) =>
+        requests.post<{ id: string; archiveId: string }>(`/places/${id}/versions`, content),
+    delete: (id: string) => requests.del<void>(`/places/${id}`)
+};
+
 const People = {
     deleteRelation: (id: string) => requests.del<void>(`/people/relations/${id}`),
     relations: (id: string, validOn: string, knownAt: string, pageNumber: number) =>
@@ -158,6 +170,7 @@ const agent = {
     Smurfs,
     People,
     Terms,
+    Places,
     Encyclopedia,
     Account
 };

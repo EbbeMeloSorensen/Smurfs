@@ -435,10 +435,10 @@
     "FR-031": {
       "classification": "Functionality",
       "status": "Approved (request for an API endpoint to create a place)",
-      "method": "JSON contract and SQLite integration tests",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-create-place"],
-      "automated": ["IT-059", "IT-060"]
+      "method": "JSON contract and SQLite integration tests and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-create-place", "webclient-places"],
+      "automated": ["IT-059", "IT-060", "WT-062", "WT-065"]
     },
     "FR-026": {
       "classification": "Functionality",
@@ -451,10 +451,10 @@
     "FR-032": {
       "classification": "Functionality",
       "status": "Approved (request to list places with paging like terms)",
-      "method": "SQLite integration and parameter validation tests",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-list-places"],
-      "automated": ["IT-061", "IT-062"]
+      "method": "SQLite integration and parameter validation tests and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-list-places", "webclient-places"],
+      "automated": ["IT-061", "IT-062", "WT-060", "WT-061"]
     },
     "FR-027": {
       "classification": "Functionality",
@@ -467,10 +467,10 @@
     "FR-033": {
       "classification": "Functionality",
       "status": "Approved (request to retrieve a single place by ID)",
-      "method": "SQLite integration test",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-read-place"],
-      "automated": ["IT-063"]
+      "method": "SQLite integration test and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-read-place", "webclient-places"],
+      "automated": ["IT-063", "WT-060", "WT-061"]
     },
     "FR-028": {
       "classification": "Functionality",
@@ -483,10 +483,10 @@
     "FR-034": {
       "classification": "Functionality",
       "status": "Approved (request to update places following the term update workflow)",
-      "method": "SQLite integration test",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-update-place"],
-      "automated": ["IT-064"]
+      "method": "SQLite integration test and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-update-place", "webclient-places"],
+      "automated": ["IT-064", "WT-062", "WT-063"]
     },
     "FR-029": {
       "classification": "Functionality",
@@ -499,10 +499,10 @@
     "FR-035": {
       "classification": "Functionality",
       "status": "Approved (request to delete places following the term deletion workflow)",
-      "method": "SQLite integration test",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-delete-place"],
-      "automated": ["IT-065"]
+      "method": "SQLite integration test and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-delete-place", "webclient-places"],
+      "automated": ["IT-065", "WT-064"]
     },
     "FR-030": {
       "classification": "Functionality",
@@ -920,6 +920,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "webclient-glossary-page"
     },
+    "webclient-places": {
+      "title": "WebClient Places",
+      "path": "behavioral/http-api.md",
+      "anchor": "webclient-places-page"
+    },
     "webclient-encyclopedia-data": {
       "title": "WebClient Encyclopedia data",
       "path": "behavioral/http-api.md",
@@ -1336,6 +1341,36 @@
       "title": "Isolate scopes and roll back combined operations",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ScopedDataTests.cs",
       "symbol": "IsolatesScopesAndRestoresHistoryAtomically"
+    },
+    "WT-060": {
+      "title": "Pages and filters places and restores the search after viewing a place",
+      "file": "src/Smurfs.WebClient/src/features/places/Places.test.tsx",
+      "symbol": "pages and filters places and restores the search after viewing a place"
+    },
+    "WT-061": {
+      "title": "Keeps historical place snapshots read-only",
+      "file": "src/Smurfs.WebClient/src/features/places/Places.test.tsx",
+      "symbol": "keeps historical place snapshots read-only"
+    },
+    "WT-062": {
+      "title": "Creates a place and saves changed coordinates with its archive ID",
+      "file": "src/Smurfs.WebClient/src/features/places/Places.test.tsx",
+      "symbol": "creates a place and saves changed coordinates with its archive ID"
+    },
+    "WT-063": {
+      "title": "Keeps a conflicting draft until the operator reloads",
+      "file": "src/Smurfs.WebClient/src/features/places/Places.test.tsx",
+      "symbol": "keeps a conflicting draft until the operator reloads"
+    },
+    "WT-064": {
+      "title": "Deletes only after confirmation and returns to the places list",
+      "file": "src/Smurfs.WebClient/src/features/places/Places.test.tsx",
+      "symbol": "deletes only after confirmation and returns to the places list"
+    },
+    "WT-065": {
+      "title": "Validates coordinate bounds and allows a missing latitude",
+      "file": "src/Smurfs.WebClient/src/features/places/Places.test.tsx",
+      "symbol": "validates coordinate bounds and allows a missing latitude"
     },
     "WT-059": {
       "title": "Reset validation and confirmation after changing scope",

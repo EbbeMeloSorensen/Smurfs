@@ -376,6 +376,14 @@ The People tab opens the authenticated `/people` page. **Bitemporal view** conta
 
 Use **Name contains**, **Include dead**, and **Sorting** under **Filters**. **Search** applies both timeline settings and the filters, restarts at the first page, and loads more results as you scroll. The WebClient sends the name filter as `fullName`. **Include dead** finds deceased people by their last recorded profile and marks their names with a skull icon labeled **Deceased**. Rows with a gap in their profile timeline are labeled **No profile for this date**.
 
+## WebClient Places page
+
+The **Places** tab opens the authenticated `/places` page. **Search** applies the name filter, sort order and **Known at** selection together. The filter button reveals the controls on narrow screens. Scroll to load more matches. Open a place to see its coordinates and use **Back to Places** to restore the applied search. A **Historical snapshot** uses the selected local date and time and keeps both views read-only.
+
+Under **Current knowledge**, choose **Create place** and enter a name. Latitude and longitude are optional. Use a decimal point or comma. **Edit place** saves the complete name and coordinates with the current archive ID. Clear either field to remove that coordinate. If another edit has changed the version, copy any edits to keep before choosing **Reload place**. **Delete place** asks for confirmation and preserves earlier snapshots.
+
+The client uses the Places API for [creation](#create-a-place), [paging](#list-places), [details](#read-a-place), [updates](#update-a-place) and [deletion](#delete-a-place). Data tools currently cover People and Glossary only.
+
 ## WebClient Glossary page
 
 The **Glossary** tab opens the authenticated `/glossary` page. On narrow screens, use the filter button to show or hide the controls. Under **Glossary view**, choose **Current knowledge** or **Historical snapshot**. For a snapshot, enter a local date and time. **Search** applies this selection, **Name contains** and **Sorting** together. The client sends the selected UTC instant as `knownAt`. Scrolling loads more matches.

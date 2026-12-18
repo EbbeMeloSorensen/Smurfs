@@ -3,6 +3,8 @@ import { Container } from 'semantic-ui-react';
 import NavBar from './NavBar';
 import GlossaryDashboard from '../../features/glossary/GlossaryDashboard';
 import TermDetails from '../../features/glossary/TermDetails';
+import PlacesDashboard from '../../features/places/PlacesDashboard';
+import PlaceDetails from '../../features/places/PlaceDetails';
 import CreatePersonForm from '../../features/people/CreatePersonForm';
 import EncyclopediaData from '../../features/people/EncyclopediaData';
 import PeopleDashboard from '../../features/people/PeopleDashboard';
@@ -55,6 +57,9 @@ function App() {
                 <PrivateRoute exact path='/glossary' component={GlossaryDashboard} />
                 <PrivateRoute exact path='/glossary/new' component={TermDetails} />
                 <PrivateRoute exact path='/glossary/:id' component={TermDetails} />
+                <PrivateRoute exact path='/places' component={PlacesDashboard} />
+                <PrivateRoute exact path='/places/new' component={PlaceDetails} />
+                <PrivateRoute exact path='/places/:id' component={PlaceDetails} />
                 <PrivateRoute exact path='/people' component={PeopleDashboard} />
                 <PrivateRoute exact path='/people/new' component={CreatePersonForm} />
                 <PrivateRoute exact path='/data-tools' component={EncyclopediaData} />
