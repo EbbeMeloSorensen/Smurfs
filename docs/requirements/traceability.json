@@ -436,42 +436,42 @@
     "FR-026": {
       "classification": "Functionality",
       "status": "Approved (request for an API endpoint to create a term)",
-      "method": "JSON contract and SQLite integration tests",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-create-term"],
-      "automated": ["IT-046", "IT-047"]
+      "method": "JSON contract and SQLite integration tests and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-create-term", "webclient-glossary"],
+      "automated": ["IT-046", "IT-047", "WT-055"]
     },
     "FR-027": {
       "classification": "Functionality",
       "status": "Approved (request to list terms with paging like people)",
-      "method": "SQLite integration and parameter validation tests",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-list-terms"],
-      "automated": ["IT-048", "IT-049"]
+      "method": "SQLite integration and parameter validation tests and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-list-terms", "webclient-glossary"],
+      "automated": ["IT-048", "IT-049", "WT-053", "WT-054"]
     },
     "FR-028": {
       "classification": "Functionality",
       "status": "Approved (request to retrieve a single term by ID)",
-      "method": "SQLite integration test",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-read-term"],
-      "automated": ["IT-050"]
+      "method": "SQLite integration test and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-read-term", "webclient-glossary"],
+      "automated": ["IT-050", "WT-053", "WT-054"]
     },
     "FR-029": {
       "classification": "Functionality",
       "status": "Approved (request to update terms following the person update workflow)",
-      "method": "SQLite integration test",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-update-term"],
-      "automated": ["IT-051"]
+      "method": "SQLite integration test and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-update-term", "webclient-glossary"],
+      "automated": ["IT-051", "WT-055", "WT-056"]
     },
     "FR-030": {
       "classification": "Functionality",
       "status": "Approved (request to delete terms following the person deletion workflow)",
-      "method": "SQLite integration test",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-delete-term"],
-      "automated": ["IT-052"]
+      "method": "SQLite integration test and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-delete-term", "webclient-glossary"],
+      "automated": ["IT-052", "WT-057"]
     }
   },
   "useCases": {
@@ -871,6 +871,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "restore-a-native-encyclopedia-export"
     },
+    "webclient-glossary": {
+      "title": "WebClient Glossary",
+      "path": "behavioral/http-api.md",
+      "anchor": "webclient-glossary-page"
+    },
     "webclient-encyclopedia-data": {
       "title": "WebClient Encyclopedia data",
       "path": "behavioral/http-api.md",
@@ -1197,6 +1202,31 @@
       "title": "Hide a term while preserving history and the first deletion instant",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/DeleteTermTests.cs",
       "symbol": "SoftDeletePreservesTermHistory"
+    },
+    "WT-053": {
+      "title": "Pages and filters terms and restores the search after viewing a term",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "pages and filters terms and restores the search after viewing a term"
+    },
+    "WT-054": {
+      "title": "Keeps historical term snapshots read-only",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "keeps historical term snapshots read-only"
+    },
+    "WT-055": {
+      "title": "Creates a term and saves a changed description with its archive id",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "creates a term and saves a changed description with its archive ID"
+    },
+    "WT-056": {
+      "title": "Keeps a conflicting draft until the operator reloads",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "keeps a conflicting draft until the operator reloads"
+    },
+    "WT-057": {
+      "title": "Deletes only after confirmation and returns to the glossary",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "deletes only after confirmation and returns to the glossary"
     }
   }
 }

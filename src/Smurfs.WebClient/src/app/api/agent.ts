@@ -5,6 +5,7 @@ import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
 import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSummary, PersonVersion, PersonVersionUpdate, RelationProfile } from '../models/person';
 import { DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
+import { Term, TermContent } from '../models/term';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -92,6 +93,17 @@ const Smurfs = {
     delete: (id: string) => requests.del<void>('/smurfs/' + id)
 };
 
+const Terms = {
+    list: (params: URLSearchParams) =>
+        axios.get<PaginatedResult<Term[]>>('/terms', { params }).then(responseBody),
+    details: (id: string, knownAt?: string) =>
+        axios.get<Term>(`/terms/${id}`, { params: { knownAt } }).then(responseBody),
+    create: (content: TermContent) => requests.post<{ id: string }>('/terms', content),
+    update: (id: string, content: TermContent & { expectedArchiveId: string }) =>
+        requests.post<{ id: string; archiveId: string }>(`/terms/${id}/versions`, content),
+    delete: (id: string) => requests.del<void>(`/terms/${id}`)
+};
+
 const People = {
     deleteRelation: (id: string) => requests.del<void>(`/people/relations/${id}`),
     relations: (id: string, validOn: string, knownAt: string, pageNumber: number) =>
@@ -143,6 +155,7 @@ const Account = {
 const agent = {
     Smurfs,
     People,
+    Terms,
     Encyclopedia,
     Account
 };

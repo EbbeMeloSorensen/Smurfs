@@ -10,6 +10,8 @@ jest.mock("../stores/store", () => ({
         userStore: { isLoggedIn: true }
     })
 }));
+jest.mock("../../features/glossary/GlossaryDashboard", () => () => "Glossary");
+jest.mock("../../features/glossary/TermDetails", () => () => "Term details");
 jest.mock("./NavBar", () => () => null);
 jest.mock("../../features/people/CreatePersonForm", () => () => "Create person form");
 jest.mock("../../features/people/EncyclopediaData", () => () => "Encyclopedia data");
@@ -29,6 +31,9 @@ test.each([
     ["/smurfs/new", "/smurfs/new", "Smurf form"],
     ["/smurfs/123", "/smurfs/123", "Smurf details"],
     ["/smurfs/123/edit", "/smurfs/123/edit", "Smurf form"],
+    ["/glossary", "/glossary", "Glossary"],
+    ["/glossary/new", "/glossary/new", "Term details"],
+    ["/glossary/123", "/glossary/123", "Term details"],
     ["/people", "/people", "People"],
     ["/people/new", "/people/new", "Create person form"],
     ["/people/data", "/people/data", "Encyclopedia data"],

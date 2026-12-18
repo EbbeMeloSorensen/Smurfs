@@ -293,6 +293,14 @@ The People tab opens the authenticated `/people` page. **Bitemporal view** conta
 
 Use **Name contains**, **Include dead**, and **Sorting** under **Filters**. **Search** applies both timeline settings and the filters, restarts at the first page, and loads more results as you scroll. The WebClient sends the name filter as `fullName`. **Include dead** finds deceased people by their last recorded profile and marks their names with a skull icon labeled **Deceased**. Rows with a gap in their profile timeline are labeled **No profile for this date**.
 
+## WebClient Glossary page
+
+The **Glossary** tab opens the authenticated `/glossary` page. On narrow screens, use the filter button to show or hide the controls. Under **Glossary view**, choose **Current knowledge** or **Historical snapshot**. For a snapshot, enter a local date and time. **Search** applies this selection, **Name contains** and **Sorting** together. The client sends the selected UTC instant as `knownAt`. Scrolling loads more matches.
+
+Open a term to read its full description. **Back to Glossary** restores the applied search. A historical snapshot is read-only. With current knowledge, **Create term** opens a form for a required name and optional description. Saving opens the new entry. **Edit term** submits the complete content and the archive ID from the detail view. Clear the description to remove it. If the version has changed, copy any edits to keep before choosing **Reload term**. **Delete term** asks for confirmation and returns to the list after soft deletion.
+
+The workflows use the glossary API for [creation](#create-a-glossary-term), [paging](#list-glossary-terms), [details](#read-a-glossary-term), [updates](#update-a-glossary-term) and [deletion](#delete-a-glossary-term).
+
 ## WebClient Encyclopedia data
 
 Choose **Data tools** on the People list. **Export JSON** downloads the native snapshot. To import, select a native JSON file and click **Validate file**. The dry run shows the four collection counts and any validation issues, including row numbers when available. **Restore Encyclopedia** becomes available after a successful validation against an empty Encyclopedia. Selecting another file clears the preview and requires a new validation. A restore rechecks that Encyclopedia is empty and reports a conflict if data has been added. **Back to People** restores the list filters.

@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { Container } from 'semantic-ui-react';
 import NavBar from './NavBar';
+import GlossaryDashboard from '../../features/glossary/GlossaryDashboard';
+import TermDetails from '../../features/glossary/TermDetails';
 import CreatePersonForm from '../../features/people/CreatePersonForm';
 import EncyclopediaData from '../../features/people/EncyclopediaData';
 import PeopleDashboard from '../../features/people/PeopleDashboard';
@@ -50,6 +52,9 @@ function App() {
                 <PrivateRoute key={location.key} path='/smurfs/new' component={SmurfForm} />
                 <PrivateRoute key={location.key} path='/smurfs/:id/edit' component={SmurfForm} />
                 <PrivateRoute path='/smurfs/:id' component={SmurfDetails} />
+                <PrivateRoute exact path='/glossary' component={GlossaryDashboard} />
+                <PrivateRoute exact path='/glossary/new' component={TermDetails} />
+                <PrivateRoute exact path='/glossary/:id' component={TermDetails} />
                 <PrivateRoute exact path='/people' component={PeopleDashboard} />
                 <PrivateRoute exact path='/people/new' component={CreatePersonForm} />
                 <PrivateRoute exact path='/people/data' component={EncyclopediaData} />
