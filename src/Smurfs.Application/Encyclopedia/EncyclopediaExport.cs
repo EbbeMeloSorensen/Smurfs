@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Smurfs.Domain.Encyclopedia;
 
 namespace Smurfs.Application.Encyclopedia;
@@ -10,10 +11,19 @@ public sealed record EncyclopediaExport(
     IReadOnlyList<EncyclopediaExport.IdentityRow> People,
     IReadOnlyList<EncyclopediaExport.PersonVersionRow> PersonVersions,
     IReadOnlyList<EncyclopediaExport.IdentityRow> PersonRelations,
-    IReadOnlyList<EncyclopediaExport.PersonRelationVersionRow> PersonRelationVersions)
+    IReadOnlyList<EncyclopediaExport.PersonRelationVersionRow> PersonRelationVersions,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Terms = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermVersionRow>? TermVersions = null)
 {
     /// <summary>
-    /// Stores the lifetime of a person or relation identity in recording time.
+    /// Stores the complete content and transaction-time bounds of a glossary version.
+    /// </summary>
+    public sealed record TermVersionRow(Guid ArchiveId, Guid TermId, DateTimeOffset RecordedAt,
+        DateTimeOffset SupersededAt, string Name, string? Description);
+
+    /// <summary>
+    /// Stores the lifetime of an Encyclopedia identity in recording time.
     /// </summary>
     public sealed record IdentityRow(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset? DeletedAt);
 

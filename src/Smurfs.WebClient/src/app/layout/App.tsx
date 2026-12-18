@@ -57,7 +57,8 @@ function App() {
                 <PrivateRoute exact path='/glossary/:id' component={TermDetails} />
                 <PrivateRoute exact path='/people' component={PeopleDashboard} />
                 <PrivateRoute exact path='/people/new' component={CreatePersonForm} />
-                <PrivateRoute exact path='/people/data' component={EncyclopediaData} />
+                <PrivateRoute exact path='/data-tools' component={EncyclopediaData} />
+                <Redirect exact from='/people/data' to='/data-tools' />
                 <PrivateRoute exact path='/people/:id' component={PersonDetails} />
                 <PrivateRoute exact path='/people/:id/lifeline' component={PersonLifeline} />
                 <Route path='/manage/:id' render={({ match }) => <Redirect to={'/smurfs/' + match.params.id + '/edit'} />} />

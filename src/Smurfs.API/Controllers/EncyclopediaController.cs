@@ -18,13 +18,14 @@ public sealed class EncyclopediaController : BaseApiController
     [HttpGet("check")]
     [ProducesResponseType<CheckEncyclopedia.DataCheckReport>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<CheckEncyclopedia.DataCheckReport>> Check(CancellationToken cancellationToken)
+    public async Task<ActionResult<CheckEncyclopedia.DataCheckReport>> Check(
+        CancellationToken cancellationToken, [FromQuery] DataScope scope = DataScope.People)
     {
-        return Ok(await Mediator.Send(new CheckEncyclopedia.Query(), cancellationToken));
+        return Ok(await Mediator.Send(new CheckEncyclopedia.Query(scope), cancellationToken));
     }
 
     /// <summary>
-    /// Downloads a native snapshot of all Encyclopedia people, relations, and their versions.
+    /// Downloads a native snapshot of the selected collections and their complete history.
     /// </summary>
     [HttpGet("export")]
     [Produces("application/json")]
@@ -32,16 +33,22 @@ public sealed class EncyclopediaController : BaseApiController
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<EncyclopediaExport>> Export(
         [FromServices] IPersonReadService readService, [FromServices] IOptions<JsonOptions> jsonOptions,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, [FromQuery] DataScope scope = DataScope.People)
     {
-        var snapshot = await readService.ExportAsync(cancellationToken);
-        Response.Headers.ContentDisposition = "attachment; filename=encyclopedia.json";
+        var snapshot = await readService.ExportAsync(cancellationToken, scope);
+        var filename = scope switch
+        {
+            DataScope.Glossary => "glossary.json",
+            DataScope.Entire => "encyclopedia-all.json",
+            _ => "encyclopedia.json"
+        };
+        Response.Headers.ContentDisposition = $"attachment; filename={filename}";
         var options = new JsonSerializerOptions(jsonOptions.Value.JsonSerializerOptions) { WriteIndented = true };
         return new JsonResult(snapshot, options);
     }
 
     /// <summary>
-    /// Previews or restores a native snapshot into an empty Encyclopedia.
+    /// Previews or restores a native snapshot into an empty target scope.
     /// </summary>
     [HttpPost("import")]
     [ProducesResponseType<ImportEncyclopedia.NativeImportReport>(StatusCodes.Status200OK)]
@@ -50,7 +57,7 @@ public sealed class EncyclopediaController : BaseApiController
     [ProducesResponseType<ImportEncyclopedia.NativeImportReport>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ImportEncyclopedia.NativeImportReport>> Import(
         [FromBody] JsonElement body, [FromServices] IOptions<JsonOptions> jsonOptions,
-        CancellationToken cancellationToken, [FromQuery] bool dryRun = true)
+        CancellationToken cancellationToken, [FromQuery] bool dryRun = true, [FromQuery] DataScope scope = DataScope.People)
     {
         var options = new JsonSerializerOptions(jsonOptions.Value.JsonSerializerOptions)
         {
@@ -74,7 +81,7 @@ public sealed class EncyclopediaController : BaseApiController
             return ValidationProblem(ModelState);
         }
 
-        var report = await Mediator.Send(new ImportEncyclopedia.Command(snapshot, dryRun), cancellationToken);
+        var report = await Mediator.Send(new ImportEncyclopedia.Command(snapshot, dryRun, scope), cancellationToken);
         if (report.Issues.Count > 0)
         {
             return BadRequest(report);
@@ -84,14 +91,28 @@ public sealed class EncyclopediaController : BaseApiController
     }
 
     /// <summary>
-    /// Permanently clears Encyclopedia people, relationships, their versions, and import references.
+    /// Permanently clears the selected data and its history.
     /// </summary>
     [HttpDelete]
     [ProducesResponseType<EncyclopediaClearResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<EncyclopediaClearResult>> Clear(CancellationToken cancellationToken)
+    public async Task<ActionResult<EncyclopediaClearResult>> Clear(
+        CancellationToken cancellationToken, [FromQuery] DataScope scope = DataScope.People)
     {
-        var result = await Mediator.Send(new ClearEncyclopedia.Command(), cancellationToken);
+        return await ClearScope(scope, cancellationToken);
+    }
+
+    /// <summary>
+    /// Clears an explicit scope. Older servers without scoped clears reject this route.
+    /// </summary>
+    [HttpDelete("clear/{scope}")]
+    [ProducesResponseType<EncyclopediaClearResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<EncyclopediaClearResult>> ClearScope(
+        [FromRoute] DataScope scope, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new ClearEncyclopedia.Command(scope), cancellationToken);
         return Ok(result);
     }
 }

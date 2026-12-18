@@ -125,8 +125,8 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 
 ## UC-014 Clear Encyclopedia
 
-- **Actor and goal** — An authenticated operator permanently empties the Encyclopedia.
-- **Scenario** — In **Data tools**, choose **Clear Encyclopedia**, type `CLEAR`, and confirm. The API removes people, relations, their versions, and legacy import references in one transaction. This includes soft-deleted identities and superseded history. The API returns per-table counts. A selected import file stays in place and requires fresh validation before restore.
+- **Actor and goal** — An authenticated operator permanently clears a selected scope.
+- **Scenario** — In **Data tools**, choose People, Glossary or Entire Encyclopedia. Type the displayed scope-specific phrase and confirm. Clearing removes the selected identities and all history in one transaction, including legacy references for People. The selected file remains available for fresh validation.
 - **Exceptions** — A database failure rolls back the operation. Clearing an empty dataset succeeds with zero counts.
 - **Requirements** — See the [UC-014 mapping](../_generated/traceability.md#uc-014).
 
@@ -171,20 +171,20 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-020 Export the Encyclopedia dataset
 
 - **Actor and goal** — An authenticated operator downloads the native Encyclopedia dataset.
-- **Scenario** — Select **Export JSON** in **Data tools**. The API reads all four domain collections in one snapshot and returns versioned, indented JSON with original IDs and temporal fields. It includes soft-deleted identities and superseded versions. Identities are ordered by creation time and versions by recording time, oldest first, with IDs resolving ties.
+- **Scenario** — Select **Export JSON** in **Data tools**. The API reads the selected collections in one snapshot and returns versioned, indented JSON with original IDs and temporal fields. It includes soft-deleted identities and superseded versions. Identities are ordered by creation time and versions by recording time, oldest first, with IDs resolving ties.
 - **Requirements** — See the [UC-020 mapping](../_generated/traceability.md#uc-020).
 
 ## UC-021 Restore a native Encyclopedia export
 
-- **Actor and goal** — An authenticated operator restores a native snapshot into an empty Encyclopedia.
-- **Scenario** — Select a file and run **Validate file** to preview counts and issues. After a successful dry run, select **Restore Encyclopedia** to restore all four collections atomically, preserving IDs and history.
-- **Exceptions** — An invalid file or a nonempty target prevents all writes. Changing the selected file or clearing the Encyclopedia requires validation again. The restore rechecks emptiness and rejects the operation if data was added after validation.
+- **Actor and goal** — An authenticated operator restores a native snapshot into an empty target scope.
+- **Scenario** — Select a file and run **Validate file** to preview counts and issues. After a successful dry run, restore the selected collections atomically, preserving IDs and history.
+- **Exceptions** — An invalid file or a nonempty target prevents all writes. Changing the selected file or scope, or clearing data, requires validation again. The restore rechecks emptiness and rejects the operation if data was added after validation.
 - **Requirements** — See the [UC-021 mapping](../_generated/traceability.md#uc-021).
 
 ## UC-022 Check current Encyclopedia data
 
 - **Actor and goal** — An authenticated operator checks the active dataset against current business rules.
-- **Scenario** — In **Data tools**, select **Check data** to review counts and findings from a read-only snapshot. The check covers non-superseded person and relation versions on active records, including deceased people and past valid-time intervals. Findings identify issues such as lifespan bounds, gaps, overlaps, identical neighboring profiles, and inactive relation participants. Follow available links to inspect affected records.
+- **Scenario** — In **Data tools**, select **Check data** to review counts and findings from a read-only snapshot. The selected scope determines whether the check covers glossary terms, people and relations, or both. It checks non-superseded versions on active records, including deceased people and past valid-time intervals. Findings identify issues such as lifespan bounds, gaps, overlaps, identical neighboring profiles, and inactive relation participants. Follow available links to inspect affected records.
 - **Requirements** — See the [UC-022 mapping](../_generated/traceability.md#uc-022).
 
 ## UC-023 Create a glossary term

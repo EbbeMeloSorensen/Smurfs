@@ -1,0 +1,22 @@
+namespace Smurfs.Persistence.Encyclopedia.Repositories;
+
+/// <summary>
+/// Selects independent collections for native Encyclopedia operations.
+/// </summary>
+public enum DataScope
+{
+    /// <summary>
+    /// People, relationships and their histories.
+    /// </summary>
+    People = 1,
+
+    /// <summary>
+    /// Terms and their transaction-time histories.
+    /// </summary>
+    Glossary = 2,
+
+    /// <summary>
+    /// All persisted Encyclopedia collections together.
+    /// </summary>
+    Entire = 4
+}

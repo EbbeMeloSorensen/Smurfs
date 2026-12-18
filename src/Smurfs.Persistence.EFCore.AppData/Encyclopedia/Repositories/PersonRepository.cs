@@ -181,17 +181,30 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         return updated > 0 || await relations.AnyAsync(cancellationToken);
     }
 
-    public async Task<EncyclopediaClearResult> ClearAsync(CancellationToken cancellationToken)
+    public async Task<EncyclopediaClearResult> ClearAsync(CancellationToken cancellationToken,
+        DataScope scope = DataScope.People)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        var relationVersions = await context.PersonRelationVersions.ExecuteDeleteAsync(cancellationToken);
-        var relations = await context.PersonRelations.ExecuteDeleteAsync(cancellationToken);
-        var importReferences = await context.Set<PersonImportReference>().ExecuteDeleteAsync(cancellationToken);
-        var versions = await context.PersonVersions.ExecuteDeleteAsync(cancellationToken);
-        var people = await context.People.ExecuteDeleteAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        var result = new EncyclopediaClearResult(0, 0, 0, 0, 0);
+        if (scope is DataScope.People or DataScope.Entire)
+        {
+            var relationVersions = await context.PersonRelationVersions.ExecuteDeleteAsync(cancellationToken);
+            var relations = await context.PersonRelations.ExecuteDeleteAsync(cancellationToken);
+            var references = await context.Set<PersonImportReference>().ExecuteDeleteAsync(cancellationToken);
+            var versions = await context.PersonVersions.ExecuteDeleteAsync(cancellationToken);
+            var people = await context.People.ExecuteDeleteAsync(cancellationToken);
+            result = new EncyclopediaClearResult(people, versions, references, relations, relationVersions);
+        }
 
-        return new EncyclopediaClearResult(people, versions, importReferences, relations, relationVersions);
+        if (scope is DataScope.Glossary or DataScope.Entire)
+        {
+            var versions = await context.TermVersions.ExecuteDeleteAsync(cancellationToken);
+            var terms = await context.Terms.ExecuteDeleteAsync(cancellationToken);
+            result = result with { Terms = terms, TermVersions = versions };
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return result;
     }
 
     public async Task<IReadOnlyDictionary<Guid, PersonImportStatus>> GetImportStatusesAsync(
@@ -245,31 +258,57 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         var isolation = sqlite ? System.Data.IsolationLevel.Serializable :
             dryRun ? System.Data.IsolationLevel.RepeatableRead : System.Data.IsolationLevel.ReadCommitted;
         await using var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken);
+        var people = rows.Scope is DataScope.People or DataScope.Entire;
+        var glossary = rows.Scope is DataScope.Glossary or DataScope.Entire;
         if (!sqlite && !dryRun)
         {
-            // Block concurrent writes until both the emptiness check and the restore commit are complete.
-            await context.Database.ExecuteSqlRawAsync(
-                """
-                LOCK TABLE "People", "PersonVersions", "PersonRelations", "PersonRelationVersions", "PersonImportReferences"
-                IN SHARE ROW EXCLUSIVE MODE
-                """, cancellationToken);
+            // Lock all selected tables before checking emptiness or inserting either collection.
+            if (people)
+            {
+                await context.Database.ExecuteSqlRawAsync(
+                    """
+                    LOCK TABLE "People", "PersonVersions", "PersonRelations", "PersonRelationVersions", "PersonImportReferences"
+                    IN SHARE ROW EXCLUSIVE MODE
+                    """, cancellationToken);
+            }
+
+            if (glossary)
+            {
+                await context.Database.ExecuteSqlRawAsync(
+                    """LOCK TABLE "Terms", "TermVersions" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
+            }
         }
 
-        if (await context.People.AnyAsync(cancellationToken) ||
+        if (people && (await context.People.AnyAsync(cancellationToken) ||
             await context.PersonVersions.AnyAsync(cancellationToken) ||
             await context.PersonRelations.AnyAsync(cancellationToken) ||
             await context.PersonRelationVersions.AnyAsync(cancellationToken) ||
-            await context.Set<PersonImportReference>().AnyAsync(cancellationToken))
+            await context.Set<PersonImportReference>().AnyAsync(cancellationToken)))
+        {
+            return false;
+        }
+
+        if (glossary && (await context.Terms.AnyAsync(cancellationToken) || await context.TermVersions.AnyAsync(cancellationToken)))
         {
             return false;
         }
 
         if (!dryRun)
         {
-            context.People.AddRange(rows.People);
-            context.PersonRelations.AddRange(rows.PersonRelations);
-            context.PersonVersions.AddRange(rows.PersonVersions);
-            context.PersonRelationVersions.AddRange(rows.PersonRelationVersions);
+            if (people)
+            {
+                context.People.AddRange(rows.People);
+                context.PersonRelations.AddRange(rows.PersonRelations);
+                context.PersonVersions.AddRange(rows.PersonVersions);
+                context.PersonRelationVersions.AddRange(rows.PersonRelationVersions);
+            }
+
+            if (glossary)
+            {
+                context.Terms.AddRange(rows.Terms);
+                context.TermVersions.AddRange(rows.TermVersions);
+            }
+
             await context.SaveChangesAsync(cancellationToken);
         }
 

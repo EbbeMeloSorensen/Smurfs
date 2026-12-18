@@ -20,7 +20,7 @@ Open [the WebClient](http://localhost:3000) and sign in. The development client 
 - **Smurfs** opens the catalog. Search by name and infection status, choose the sort order, or open a Smurf to edit or delete it.
 - **People** opens the Encyclopedia. Set **Valid on** and **Known at** in **Bitemporal view**, then apply the settings with **Search**. **Include dead** adds deceased people to the results. Person details, relations, and lifelines are read-only when viewing a historical snapshot.
 - **Glossary** opens the paged term list. Search by name, sort by name or newest first, and open a term to read its full description. Create, edit and delete terms in **Current knowledge**. A **Historical snapshot** is read-only.
-- **Data tools** on the People list opens the native JSON export and restore tools, the read-only dataset check, and the typed confirmation for clearing the Encyclopedia. Validate a selected file before restoring it into an empty Encyclopedia.
+- **Data tools** opens `/data-tools`. Choose **People** (default), **Glossary** or **Entire Encyclopedia** for export, validation, restore, checks and permanent clearing. A backup must match the selected scope. Changing scope requires fresh validation and cancels any pending clear confirmation.
 
 See the [WebClient and HTTP API workflows](../../docs/behavioral/http-api.md) for the full behavior and the [use-case catalog](../../docs/requirements/use-cases.md) for scenarios and exceptions.
 

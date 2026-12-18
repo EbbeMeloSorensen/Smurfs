@@ -6,6 +6,7 @@ using Smurfs.Application.Core;
 using Smurfs.Application.Encyclopedia;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence.EFCore.AppData;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 
 namespace Smurfs.Infrastructure.Encyclopedia;
 
@@ -39,22 +40,23 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
     };
 
     /// <inheritdoc />
-    public Task<EncyclopediaExport> ExportAsync(CancellationToken cancellationToken) =>
-        ReadSnapshotAsync(currentOnly: false, cancellationToken);
+    public Task<EncyclopediaExport> ExportAsync(CancellationToken cancellationToken, DataScope scope = DataScope.People) =>
+        ReadSnapshotAsync(scope, currentOnly: false, cancellationToken);
 
     /// <inheritdoc />
-    public Task<EncyclopediaExport> ReadCurrentSnapshotAsync(CancellationToken cancellationToken) =>
-        ReadSnapshotAsync(currentOnly: true, cancellationToken);
+    public Task<EncyclopediaExport> ReadCurrentSnapshotAsync(CancellationToken cancellationToken, DataScope scope = DataScope.People) =>
+        ReadSnapshotAsync(scope, currentOnly: true, cancellationToken);
 
-    private async Task<EncyclopediaExport> ReadSnapshotAsync(bool currentOnly, CancellationToken cancellationToken)
+    private async Task<EncyclopediaExport> ReadSnapshotAsync(DataScope scope, bool currentOnly, CancellationToken cancellationToken)
     {
         var isolation = context.Database.IsSqlite() ? IsolationLevel.Serializable : IsolationLevel.RepeatableRead;
         await using var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken);
 
-        var people = await context.People.AsNoTracking()
+        var includePeople = scope is DataScope.People or DataScope.Entire;
+        var people = includePeople ? await context.People.AsNoTracking()
             .Select(person => new EncyclopediaExport.IdentityRow(person.Id, person.CreatedAt, person.DeletedAt))
-            .ToListAsync(cancellationToken);
-        var personVersions = await context.PersonVersions.AsNoTracking()
+            .ToListAsync(cancellationToken) : [];
+        var personVersions = includePeople ? await context.PersonVersions.AsNoTracking()
             .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
             .Select(version => new EncyclopediaExport.PersonVersionRow(
                 version.ArchiveId, version.PersonId, version.RecordedAt, version.SupersededAt,
@@ -62,23 +64,36 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                 version.Category, version.Description, version.Gender, version.StreetAddress, version.PostalCode,
                 version.City, version.Country, version.PhoneNumber, version.EmailAddress,
                 version.LatestPossibleBirthDate, version.EarliestPossibleDeathDate))
-            .ToListAsync(cancellationToken);
-        var relations = await context.PersonRelations.AsNoTracking()
+            .ToListAsync(cancellationToken) : [];
+        var relations = includePeople ? await context.PersonRelations.AsNoTracking()
             .Select(relation => new EncyclopediaExport.IdentityRow(relation.Id, relation.CreatedAt, relation.DeletedAt))
-            .ToListAsync(cancellationToken);
-        var relationVersions = await context.PersonRelationVersions.AsNoTracking()
+            .ToListAsync(cancellationToken) : [];
+        var relationVersions = includePeople ? await context.PersonRelationVersions.AsNoTracking()
             .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
             .Select(version => new EncyclopediaExport.PersonRelationVersionRow(
                 version.ArchiveId, version.RelationId, version.SubjectPersonId, version.ObjectPersonId,
                 version.Description, version.ValidFrom, version.ValidTo, version.RecordedAt, version.SupersededAt))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken) : [];
+
+        var glossary = scope is DataScope.Glossary or DataScope.Entire;
+        var terms = glossary ? await context.Terms.AsNoTracking()
+            .Select(term => new EncyclopediaExport.IdentityRow(term.Id, term.CreatedAt, term.DeletedAt))
+            .ToListAsync(cancellationToken) : null;
+        var termVersions = glossary ? await context.TermVersions.AsNoTracking()
+            .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
+            .Select(version => new EncyclopediaExport.TermVersionRow(version.ArchiveId, version.TermId,
+                version.RecordedAt, version.SupersededAt, version.Name, version.Description))
+            .ToListAsync(cancellationToken) : null;
 
         await transaction.CommitAsync(cancellationToken);
-        return new EncyclopediaExport(1,
+        return new EncyclopediaExport(glossary ? 2 : 1,
             people.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             personVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
             relations.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
-            relationVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray());
+            relationVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
+            glossary ? scope.ToString() : null,
+            terms?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
+            termVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray());
     }
 
     /// <inheritdoc />

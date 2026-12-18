@@ -1,19 +1,32 @@
 import React, { useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
 import { Button, Form, Header, Icon, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
-import { NativeImportReport } from "../../app/models/encyclopedia";
+import { DataScope, NativeImportReport } from "../../app/models/encyclopedia";
 import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
+
+const scopes = {
+    Entire: { label: "Entire Encyclopedia", phrase: "CLEAR ENCYCLOPEDIA", file: "encyclopedia-all.json",
+        includes: "people, relations, glossary terms and all their history" },
+    People: { label: "People", phrase: "CLEAR PEOPLE", file: "encyclopedia.json",
+        includes: "people, relations and their history" },
+    Glossary: { label: "Glossary", phrase: "CLEAR GLOSSARY", file: "glossary.json",
+        includes: "glossary terms and their history" }
+} as const;
 
 const collections = {
     people: "People",
     personVersions: "Person versions",
     personRelations: "Person relations",
-    personRelationVersions: "Person relation versions"
+    personRelationVersions: "Person relation versions",
+    terms: "Terms",
+    termVersions: "Term versions"
 } as const;
 
 export default function EncyclopediaData() {
-    const { search } = useLocation();
+    const [scope, setScope] = useState<DataScope>("People");
+    const { label, phrase, file: filename, includes } = scopes[scope];
+    const visibleCollections = (Object.keys(collections) as (keyof typeof collections)[]).filter(key =>
+        scope === "Entire" || (key === "terms" || key === "termVersions") === (scope === "Glossary"));
     const [file, setFile] = useState<File>();
     const [report, setReport] = useState<NativeImportReport>();
     const [importErrors, setImportErrors] = useState<string[]>([]);
@@ -30,11 +43,11 @@ export default function EncyclopediaData() {
         setExporting(true);
         setExportFailed(false);
         try {
-            const json = await agent.Encyclopedia.exportJson();
+            const json = await agent.Encyclopedia.exportJson(scope);
             const url = URL.createObjectURL(json);
             const link = document.createElement("a");
             link.href = url;
-            link.download = "encyclopedia.json";
+            link.download = filename;
             document.body.appendChild(link);
             try {
                 link.click();
@@ -53,12 +66,15 @@ export default function EncyclopediaData() {
         if (!file || inFlight.current || (!dryRun && !canRestore)) return;
         inFlight.current = true;
         setPending(dryRun ? "validate" : "restore");
+        setClearStatus(undefined);
+        setConfirmation(undefined);
         if (dryRun) setReport(undefined);
         setImportErrors([]);
         try {
-            const result = await agent.Encyclopedia.importJson(file, dryRun);
+            const result = await agent.Encyclopedia.importJson(file, dryRun, scope);
             if ("received" in result) {
                 setReport(result);
+                if (result.restored) setCheckRevision(revision => revision + 1);
             } else {
                 setReport(undefined);
                 const issues = Object.entries(result.errors ?? {}).flatMap(([path, messages]) =>
@@ -67,7 +83,7 @@ export default function EncyclopediaData() {
             }
         } catch {
             setReport(undefined);
-            setImportErrors([dryRun ? "Unable to validate the file." : "Unable to restore the Encyclopedia."]);
+            setImportErrors([dryRun ? "Unable to validate the file." : "Unable to restore the selected data."]);
         } finally {
             inFlight.current = false;
             setPending(undefined);
@@ -75,14 +91,14 @@ export default function EncyclopediaData() {
     }
 
     async function clearEncyclopedia() {
-        if (confirmation !== "CLEAR" || inFlight.current) return;
+        if (confirmation !== phrase || inFlight.current) return;
         inFlight.current = true;
         setPending("clear");
         setClearStatus(undefined);
         setReport(undefined);
         setImportErrors([]);
         try {
-            await agent.Encyclopedia.clear();
+            await agent.Encyclopedia.clear(scope);
             setConfirmation(undefined);
             setCheckRevision(revision => revision + 1);
             setClearStatus("success");
@@ -96,8 +112,27 @@ export default function EncyclopediaData() {
 
     return (
         <>
-            <Link to={{ pathname: "/people", search }}>Back to People</Link>
-            <Header as="h1">Encyclopedia data</Header>
+            <Header as="h1">Data tools</Header>
+            <Segment color="teal">
+                <Form>
+                    <Form.Field>
+                        <label htmlFor="data-scope">Scope</label>
+                        <select id="data-scope" value={scope} disabled={!!pending || exporting}
+                            onChange={event => {
+                                setScope(event.target.value as DataScope);
+                                setReport(undefined);
+                                setImportErrors([]);
+                                setClearStatus(undefined);
+                                setConfirmation(undefined);
+                                setExportFailed(false);
+                            }}>
+                            {Object.entries(scopes).map(([key, option]) =>
+                                <option key={key} value={key}>{option.label}</option>)}
+                        </select>
+                    </Form.Field>
+                </Form>
+                <p style={{ marginTop: "0.75em" }}>Includes {includes}.</p>
+            </Segment>
             <Segment>
                 <Header as="h2">Export</Header>
                 <Button type="button" onClick={download} loading={exporting} disabled={exporting}>Export JSON</Button>
@@ -105,7 +140,7 @@ export default function EncyclopediaData() {
             </Segment>
             <Segment>
                 <Header as="h2">Import</Header>
-                <p>Restore a native JSON export into an empty Encyclopedia.</p>
+                <p>Choose a JSON export for {label}. The selected scope must be empty before restoring.</p>
                 <Form onSubmit={() => importFile(true)}>
                     <Form.Field>
                         <label htmlFor="encyclopedia-file">Import JSON</label>
@@ -124,7 +159,7 @@ export default function EncyclopediaData() {
                         <Table compact definition>
                             <caption>Rows in the selected file</caption>
                             <Table.Body>
-                                {(Object.keys(collections) as (keyof typeof collections)[]).map(collection => (
+                                {visibleCollections.map(collection => (
                                     <Table.Row key={collection}>
                                         <Table.Cell as="th" scope="row">{collections[collection]}</Table.Cell>
                                         <Table.Cell>{report.received[collection]}</Table.Cell>
@@ -140,24 +175,24 @@ export default function EncyclopediaData() {
                             })} />
                         )}
                         {report.targetNotEmpty && (
-                            <Message negative role="alert" content="The Encyclopedia must be empty before you can restore this file." />
+                            <Message negative role="alert" content={`${label} must be empty before you can restore this file.`} />
                         )}
-                        {report.restored ? <Message positive role="status" content="Encyclopedia restored." /> :
+                        {report.restored ? <Message positive role="status" content={`${label} restored.`} /> :
                             canRestore && <Message positive role="status" content="Validation passed. The file is ready to restore." />}
                     </>
                 )}
                 <Button primary type="button" style={{ marginTop: "1rem" }} onClick={() => importFile(false)}
-                    disabled={!canRestore || !!pending} loading={pending === "restore"}>Restore Encyclopedia</Button>
+                    disabled={!canRestore || !!pending} loading={pending === "restore"}>Restore {label}</Button>
             </Segment>
-            <EncyclopediaDataCheck key={checkRevision} />
+            <EncyclopediaDataCheck key={scope + checkRevision} scope={scope} />
             <Segment>
-                <Header as="h2">Clear Encyclopedia</Header>
-                <p>Permanently delete all Encyclopedia people, relations, and their history.</p>
+                <Header as="h2">Clear data</Header>
+                <p>Permanently delete all {includes}. This cannot be undone.</p>
                 {clearStatus === "success" && (
                     <Message positive style={{ paddingRight: "3.5em" }}>
                         <p role="status">{file
-                            ? "Encyclopedia cleared. Validate the selected file again before restoring."
-                            : "Encyclopedia cleared."}</p>
+                            ? `${label} cleared. Validate the selected file again before restoring.`
+                            : `${label} cleared.`}</p>
                         <button className="ui basic icon button" type="button" aria-label="Dismiss success message"
                             style={{ position: "absolute", top: "0.5em", right: "0.5em", margin: 0 }}
                             onClick={() => setClearStatus(undefined)}>
@@ -165,21 +200,21 @@ export default function EncyclopediaData() {
                         </button>
                     </Message>
                 )}
-                {clearStatus === "failure" && <Message negative role="alert" content="Unable to confirm that Encyclopedia was cleared." />}
+                {clearStatus === "failure" && <Message negative role="alert" content={`Unable to confirm that ${label} was cleared.`} />}
                 {confirmation === undefined ? (
                     <Button type="button" negative disabled={!!pending} onClick={() => {
                         setClearStatus(undefined);
                         setConfirmation("");
-                    }}>Clear Encyclopedia</Button>
+                    }}>Clear {label}</Button>
                 ) : (
                     <Form onSubmit={clearEncyclopedia}>
                         <Form.Field>
-                            <label htmlFor="encyclopedia-clear-confirm">Type CLEAR to confirm</label>
+                            <label htmlFor="encyclopedia-clear-confirm">Type {phrase} to confirm</label>
                             <input id="encyclopedia-clear-confirm" value={confirmation} autoComplete="off"
                                 disabled={!!pending} onChange={event => setConfirmation(event.target.value)} />
                         </Form.Field>
                         <div className="person-actions">
-                            <Button negative type="submit" disabled={confirmation !== "CLEAR" || !!pending}
+                            <Button negative type="submit" disabled={confirmation !== phrase || !!pending}
                                 loading={pending === "clear"}>Confirm clear</Button>
                             <Button type="button" disabled={!!pending} onClick={() => setConfirmation(undefined)}>Cancel</Button>
                         </div>

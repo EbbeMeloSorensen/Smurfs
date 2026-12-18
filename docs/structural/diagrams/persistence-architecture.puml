@@ -20,6 +20,8 @@ component "Craft.Persistence.EFCore" as CraftEF {
 }
 component "Smurfs.Persistence" as SmurfContracts {
   interface ISmurfRepository
+  enum DataScope
+  class EncyclopediaRestore
   interface IPersonRepository
   interface ITermRepository
   interface IUnitOfWork {
@@ -109,6 +111,17 @@ IUnitOfWork --> IPersonRepository : exposes
 IUnitOfWork --> ITermRepository : exposes
 IPersonRepository <|.. PersonRepository
 ITermRepository <|.. TermRepository
+IPersonRepository ..> DataScope : selects collections
+IPersonRepository ..> EncyclopediaRestore : accepts
+PersonRepository ..> DataScope : selects collections
+PersonRepository ..> EncyclopediaRestore : restores
+EncyclopediaRestore ..> DataScope : scope
+EncyclopediaRestore ..> Term : identities
+EncyclopediaRestore ..> TermVersion : history
+EncyclopediaRestore ..> Person : identities
+EncyclopediaRestore ..> PersonVersion : history
+EncyclopediaRestore ..> PersonRelation : identities
+EncyclopediaRestore ..> PersonRelationVersion : history
 IPersonRepository ..> PersonVersion : manages timeline
 ITermRepository ..> TermVersion : manages versions
 PersonRepository ..> PersonVersion : manages timeline

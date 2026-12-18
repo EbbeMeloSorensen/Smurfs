@@ -130,7 +130,6 @@ function PeopleSearch({ searchParams }: { searchParams: string }) {
                     <Header as="h1" style={{ margin: 0 }}>People</Header>
                     {!request.knownAt && <div className="person-actions">
                         <Link className="ui button" to={{ pathname: "/people/new", search: searchParams }}>Create person</Link>
-                        <Link className="ui button" to={{ pathname: "/people/data", search: searchParams }}>Data tools</Link>
                     </div>}
                 </div>
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}

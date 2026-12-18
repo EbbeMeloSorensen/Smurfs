@@ -5,11 +5,16 @@ participant EncyclopediaController as API
 participant "ClearEncyclopedia.Handler" as Handler
 participant PersonRepository as Repo
 database AppData as DB
-Caller -> API : Authenticated DELETE /api/encyclopedia
+Caller -> API : Authenticated DELETE /api/encyclopedia/clear/{scope}
 API -> Handler : Dispatch clear command
 Handler -> Repo : ClearAsync
 Repo -> DB : Begin transaction
-Repo -> DB : Delete relation versions and identities, import references, person versions and people
+opt People or Entire
+  Repo -> DB : Delete relations, references, profiles and people
+end
+opt Glossary or Entire
+  Repo -> DB : Delete term versions and terms
+end
 alt all deletes succeed
   Repo -> DB : Commit
   Repo --> Handler : Counts

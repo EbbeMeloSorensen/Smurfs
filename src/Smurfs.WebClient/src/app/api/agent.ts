@@ -4,7 +4,7 @@ import { history } from '../..';
 import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
 import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSummary, PersonVersion, PersonVersionUpdate, RelationProfile } from '../models/person';
-import { DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
+import { DataScope, DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
 import { Term, TermContent } from '../models/term';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
@@ -135,12 +135,14 @@ const People = {
 };
 
 const Encyclopedia = {
-    clear: () => requests.del<void>('/encyclopedia'),
-    check: () => requests.get<DataCheckReport>('/encyclopedia/check'),
-    exportJson: () => axios.get<Blob>('/encyclopedia/export', { responseType: 'blob' }).then(responseBody),
-    importJson: (file: File, dryRun: boolean) =>
+    clear: (scope: DataScope) => requests.del<void>(`/encyclopedia/clear/${scope}`),
+    check: (scope: DataScope) =>
+        axios.get<DataCheckReport>('/encyclopedia/check', { params: { scope } }).then(responseBody),
+    exportJson: (scope: DataScope) =>
+        axios.get<Blob>('/encyclopedia/export', { params: { scope }, responseType: 'blob' }).then(responseBody),
+    importJson: (file: File, dryRun: boolean, scope: DataScope) =>
         axios.post<NativeImportReport | NativeImportProblem>('/encyclopedia/import', file, {
-            params: { dryRun },
+            params: { dryRun, scope },
             headers: { 'Content-Type': 'application/json' },
             validateStatus: status => status === 200 || status === 400 || status === 409
         }).then(responseBody)

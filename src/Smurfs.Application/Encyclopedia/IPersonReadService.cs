@@ -1,4 +1,5 @@
 using Smurfs.Application.Core;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 
 namespace Smurfs.Application.Encyclopedia;
 
@@ -8,14 +9,14 @@ namespace Smurfs.Application.Encyclopedia;
 public interface IPersonReadService
 {
     /// <summary>
-    /// Reads all Encyclopedia domain rows from one consistent snapshot.
+    /// Reads selected Encyclopedia domain rows from one consistent snapshot.
     /// </summary>
-    Task<EncyclopediaExport> ExportAsync(CancellationToken cancellationToken);
+    Task<EncyclopediaExport> ExportAsync(CancellationToken cancellationToken, DataScope scope = DataScope.People);
 
     /// <summary>
     /// Reads identities and non-superseded versions from one consistent snapshot for data checks.
     /// </summary>
-    Task<EncyclopediaExport> ReadCurrentSnapshotAsync(CancellationToken cancellationToken);
+    Task<EncyclopediaExport> ReadCurrentSnapshotAsync(CancellationToken cancellationToken, DataScope scope = DataScope.People);
 
     /// <summary>
     /// Reads people at the supplied date and instant, with profile fields where a profile applies.

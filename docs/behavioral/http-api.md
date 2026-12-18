@@ -116,21 +116,27 @@ The server sets `DeletedAt` in UTC and preserves every version. Current lists ex
 
 ## Export an Encyclopedia dataset
 
-Send an authenticated `GET /api/encyclopedia/export` to download the indented `encyclopedia.json` file. The response is `200 OK` with `Content-Type: application/json` and an attachment header. An unauthenticated request returns `401`.
+Send an authenticated `GET /api/encyclopedia/export?scope=Entire` for one consistent JSON snapshot. The export, check and native import routes accept the same `scope` query parameter. Omitting it retains the original People behavior.
 
-The file contains `formatVersion` set to 1 and four arrays named `people`, `personVersions`, `personRelations`, and `personRelationVersions`. Each object contains the row's scalar values and foreign keys. All four arrays come from one database snapshot, including soft-deleted identities and superseded versions. Original IDs, temporal timestamps, nulls, and maximum-date values are preserved. Legacy import references are outside the format. People and relations are sorted by creation time. Their versions are sorted by recording time. All arrays are oldest first, with the row ID or archive ID breaking ties. An empty Encyclopedia returns four empty arrays.
+| Scope | File | Contents |
+| --- | --- | --- |
+| `People` | `encyclopedia.json` | Format 1 with `people`, `personVersions`, `personRelations` and `personRelationVersions`. |
+| `Glossary` | `glossary.json` | Format 2 with `scope` set to `Glossary`, `terms` and `termVersions`. The four People arrays are empty. |
+| `Entire` | `encyclopedia-all.json` | Format 2 with `scope` set to `Entire` and all six arrays. |
+
+The response is a `200 OK` JSON attachment. Each file includes `formatVersion`, the selected identities including deleted rows, and all their versions including superseded rows. Original IDs, timestamps, nulls and temporal bounds are preserved. Legacy import references remain outside the file. Identities are ordered by creation time and versions by recording time, oldest first with IDs breaking ties. Unauthenticated requests return `401`.
 
 ## Check Encyclopedia data
 
-Send an authenticated `GET /api/encyclopedia/check` for counts and findings from a consistent read-only snapshot. The check covers non-superseded person and relation versions, including past valid-time intervals. It skips soft-deleted identities and reports active relations that refer to inactive participants.
+Send an authenticated `GET /api/encyclopedia/check` for counts and findings from a consistent read-only snapshot. The check covers active identities and current versions in the requested scope. People checks include past valid-time intervals. Glossary checks flag missing or multiple current versions, blank names and invalid recording times. It skips soft-deleted identities and reports active relations that refer to inactive participants.
 
 Findings include missing versions, invalid or overlapping intervals, gaps in lifelines, inconsistent or out-of-range lifespan bounds, identical adjacent profiles, and invalid relation assertions. Each finding includes a rule code, record identifiers, and any relevant interval dates and archive IDs. The check applies rules that can be evaluated from stored data.
 
 ## Restore a native Encyclopedia export
 
-Send a format version 1 export as the JSON body of an authenticated `POST /api/encyclopedia/import`. The default `dryRun=true` validates the snapshot and checks that Encyclopedia is empty. Add `?dryRun=false` to restore. Both modes return per-collection counts and report whether data was restored.
+Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
 
-All four arrays are required. The API checks row IDs, foreign keys, and temporal bounds. Invalid input returns `400`. A target with existing Encyclopedia rows, including deleted identities or legacy import references, returns `409`. The emptiness check and restore run in one transaction. Restored rows retain their original IDs, historical versions, and deletion timestamps.
+Set `dryRun=false` to repeat validation and restore. Only the selected scope must be empty, including deleted rows and, for People, legacy import references. Existing data in that scope returns `409`. The server checks emptiness and restores all selected collections in one transaction. Other scopes remain untouched.
 
 ## Import an Encyclopedia dataset
 
@@ -279,9 +285,9 @@ An unknown person or one hidden at `knownAt` returns `404`. A visible person wit
 
 ## Clear Encyclopedia
 
-For [UC-014](../requirements/use-cases.md#uc-014-clear-encyclopedia), send an authenticated `DELETE /api/encyclopedia` with an empty body. This permanently deletes all Encyclopedia people, including soft-deleted identities, all person versions, including superseded versions, all relationships and their versions, and all import references. This route uses the API's current authentication policy.
+For [UC-014](../requirements/use-cases.md#uc-014-clear-encyclopedia), send an authenticated `DELETE /api/encyclopedia/clear/{scope}` with `People`, `Glossary` or `Entire` and no body. The WebClient uses this explicit route so older servers reject scoped clears. The original `DELETE /api/encyclopedia` defaults to People.
 
-The API deletes relationship versions and identities, import references, and person versions before deleting people in one transaction. A failed operation rolls back the deletes. On success, the API returns `200 OK` with per-table counts such as `{"people":2,"personVersions":3,"personImportReferences":2,"personRelations":1,"personRelationVersions":1}`. An already empty Encyclopedia returns zero for each count. VillageLife, Identity, and migration history are preserved. The same source records can be imported again after a clear.
+Clearing permanently removes the selected identities and all history, including deleted and superseded rows. Clearing People also removes legacy import references. A combined clear commits both collections together or rolls everything back. The response is `200 OK` with per-table counts. Empty tables return zero. VillageLife, Identity and migration history remain untouched.
 
 ![Encyclopedia clear sequence](../_generated/diagrams/behavioral/diagrams/api-clear-encyclopedia.svg)
 
@@ -303,11 +309,12 @@ The workflows use the glossary API for [creation](#create-a-glossary-term), [pag
 
 ## WebClient Encyclopedia data
 
-Choose **Data tools** on the People list. **Export JSON** downloads the native snapshot. To import, select a native JSON file and click **Validate file**. The dry run shows the four collection counts and any validation issues, including row numbers when available. **Restore Encyclopedia** becomes available after a successful validation against an empty Encyclopedia. Selecting another file clears the preview and requires a new validation. A restore rechecks that Encyclopedia is empty and reports a conflict if data has been added. **Back to People** restores the list filters.
+Open **Data tools** from the navigation bar at `/data-tools`. Old `/people/data` bookmarks redirect here. **Scope** defaults to **People**. Select **Glossary** for terms only or **Entire Encyclopedia** for both datasets. The choice applies to every tool.
 
-To empty the Encyclopedia before restoring, choose **Clear Encyclopedia**, type `CLEAR`, and select **Confirm clear**. This permanently deletes the Encyclopedia dataset and its history. The selected import file stays in place. Run **Validate file** again before restoring.
-
-Select **Check data** to see how many current records were checked and review any findings. Links open the affected person's lifeline or a participant's details on an applicable date.
+- **Export JSON** downloads the selected history.
+- **Import** accepts a file exported for the same scope. **Validate file** previews counts and issues. Restore becomes available only after successful validation against an empty target scope. Changing the file or scope invalidates the preview.
+- **Check data** reports active counts and findings for the selected scope without writing. Follow links to available records.
+- **Clear data** requires typing `CLEAR PEOPLE`, `CLEAR GLOSSARY` or `CLEAR ENCYCLOPEDIA` and choosing **Confirm clear**. Changing scope cancels confirmation. Clearing keeps the selected file but requires a fresh validation.
 
 ## WebClient person details
 

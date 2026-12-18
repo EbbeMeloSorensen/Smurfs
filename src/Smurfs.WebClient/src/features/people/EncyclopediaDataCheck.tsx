@@ -2,9 +2,10 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Header, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
-import { DataCheckFinding, DataCheckReport } from "../../app/models/encyclopedia";
+import { DataScope, DataCheckFinding, DataCheckReport } from "../../app/models/encyclopedia";
 
 function recordLink(finding: DataCheckFinding) {
+    if (finding.termId) return <Link to={`/glossary/${finding.termId}`}>{finding.recordName}</Link>;
     if (!finding.personId) return finding.recordName;
     if (finding.profileOn) {
         const search = new URLSearchParams({ profileOn: finding.profileOn });
@@ -13,7 +14,7 @@ function recordLink(finding: DataCheckFinding) {
     return <Link to={`/people/${finding.personId}/lifeline`}>{finding.recordName}</Link>;
 }
 
-export default function EncyclopediaDataCheck() {
+export default function EncyclopediaDataCheck({ scope }: { scope: DataScope }) {
     const [report, setReport] = useState<DataCheckReport>();
     const [checking, setChecking] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -23,7 +24,7 @@ export default function EncyclopediaDataCheck() {
         setFailed(false);
         setReport(undefined);
         try {
-            setReport(await agent.Encyclopedia.check());
+            setReport(await agent.Encyclopedia.check(scope));
         } catch {
             setFailed(true);
         } finally {
@@ -39,8 +40,9 @@ export default function EncyclopediaDataCheck() {
             {report && (
                 <>
                     <p style={{ marginTop: "1rem" }}>
-                        Checked {report.people} people, {report.personVersions} person versions, {report.relations} relations,
-                        and {report.relationVersions} relation versions.
+                        {scope !== "Glossary" && <>Checked {report.people} people, {report.personVersions} person versions, {report.relations} relations,
+                        and {report.relationVersions} relation versions.</>}
+                        {scope !== "People" && <> Checked {report.terms} terms and {report.termVersions} term versions.</>}
                     </p>
                     {report.findings.length === 0 ? <Message positive role="status" content="No violations found." /> :
                         <Table compact>
@@ -49,7 +51,7 @@ export default function EncyclopediaDataCheck() {
                                 <Table.Row>
                                     <Table.HeaderCell>Record</Table.HeaderCell>
                                     <Table.HeaderCell>Issue</Table.HeaderCell>
-                                    <Table.HeaderCell>Valid intervals</Table.HeaderCell>
+                                    {scope !== "Glossary" && <Table.HeaderCell>Valid intervals</Table.HeaderCell>}
                                 </Table.Row>
                             </Table.Header>
                             <Table.Body>
@@ -60,14 +62,14 @@ export default function EncyclopediaDataCheck() {
                                             {finding.relationId && <div><small>Relation ID {finding.relationId}</small></div>}
                                         </Table.Cell>
                                         <Table.Cell title={finding.rule}>{finding.message}</Table.Cell>
-                                        <Table.Cell>
+                                        {scope !== "Glossary" && <Table.Cell>
                                             {finding.intervals.map(interval => (
                                                 <div key={interval.archiveId} title={interval.archiveId}>
                                                     {interval.validFrom ?? "Unknown"} to {
                                                         interval.validTo === "9999-12-31" ? "Open-ended" : interval.validTo ?? "Unknown"}
                                                 </div>
                                             ))}
-                                        </Table.Cell>
+                                        </Table.Cell>}
                                     </Table.Row>
                                 ))}
                             </Table.Body>

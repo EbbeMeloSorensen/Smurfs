@@ -74,7 +74,7 @@ An authenticated API caller can supply a valid date and knowledge instant indepe
 
 ### FR-017 Clear Encyclopedia
 
-An authenticated API caller can permanently remove all Encyclopedia rows in one operation, including archived versions and soft-deleted people. A failed clear preserves all rows. Other AppData models, Identity, and migration history remain available.
+An authenticated API caller can permanently remove People, Glossary or both in one operation, including archived versions and soft-deleted people. A failed clear preserves all rows. Other AppData models, Identity, and migration history remain available.
 
 ### FR-018 Create a person relation
 
@@ -98,15 +98,15 @@ An authenticated API caller can retrieve the non-superseded timeline for an acti
 
 ### FR-023 Export the Encyclopedia dataset
 
-The authenticated HTTP API shall download one versioned JSON snapshot containing every person, person version, relation, and relation version, including deleted identities and superseded versions. The export shall preserve original keys, field values, and temporal bounds.
+The authenticated HTTP API shall download one versioned JSON snapshot containing people and relations, glossary terms or both, with all selected versions, including deleted identities and superseded versions. The export shall preserve original keys, field values, and temporal bounds.
 
 ### FR-024 Restore a native Encyclopedia export
 
-The authenticated HTTP API shall validate native export files in a dry run by default. An explicit restore shall preserve all exported identities, values, and history in one transaction and shall require an empty Encyclopedia.
+The authenticated HTTP API shall validate native export files in a dry run by default. An explicit restore shall preserve all exported identities, values, and history in one transaction and shall require an empty selected scope and a matching backup.
 
 ### FR-025 Check current Encyclopedia data
 
-An authenticated operator can check stored current Encyclopedia data against business rules without changing any rows. The report identifies affected records and intervals and links to the relevant WebClient views when available.
+An authenticated operator can check current People or Glossary data separately or together against business rules without changing any rows. The report identifies affected records and intervals and links to the relevant WebClient views when available.
 
 
 ### FR-026 Create a glossary term

@@ -102,7 +102,7 @@ body {
     }
 }
 
-@media (max-width: 650px) {
+@media (max-width: 767px) {
     .ui.inverted.top.fixed.menu > .container {
         flex-wrap: wrap;
     }
@@ -122,7 +122,9 @@ body {
 
     .ui.inverted.top.fixed.menu > .container > a.item:not(.header) {
         order: 1;
-        flex: 1;
+        padding: 0.9em 0.25em;
+        font-size: min(1em, 3.4vw);
+        flex: 1 0 auto;
         justify-content: center;
         white-space: nowrap;
     }

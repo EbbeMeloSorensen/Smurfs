@@ -13,7 +13,7 @@ jest.mock("../../app/api/agent", () => ({
 const importJson = agent.Encyclopedia.importJson as jest.MockedFunction<typeof agent.Encyclopedia.importJson>;
 const preview: NativeImportReport = {
     dryRun: true,
-    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3 },
+    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0 },
     restored: false,
     targetNotEmpty: false,
     issues: []
@@ -32,11 +32,11 @@ function chooseFile(name: string) {
 test("validates the selected file and previews counts before allowing a restore", async () => {
     importJson.mockResolvedValueOnce(preview).mockResolvedValueOnce(preview)
         .mockResolvedValueOnce({ ...preview, dryRun: false, restored: true });
-    render(<MemoryRouter initialEntries={["/people/data?fullName=Ada"]}><EncyclopediaData /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/data-tools"]}><EncyclopediaData /></MemoryRouter>);
 
-    expect(screen.getByRole("link", { name: "Back to People" })).toHaveAttribute("href", "/people?fullName=Ada");
+    expect(screen.getByLabelText("Scope")).toHaveValue("People");
     const validate = screen.getByRole("button", { name: "Validate file" });
-    const restore = screen.getByRole("button", { name: "Restore Encyclopedia" });
+    const restore = screen.getByRole("button", { name: "Restore People" });
     expect(validate).toBeDisabled();
     const first = chooseFile("first.json");
     expect(restore).toBeDisabled();
@@ -44,7 +44,7 @@ test("validates the selected file and previews counts before allowing a restore"
 
     fireEvent.click(validate);
     expect(await screen.findByText("Validation passed. The file is ready to restore.")).toBeInTheDocument();
-    expect(importJson).toHaveBeenLastCalledWith(first, true);
+    expect(importJson).toHaveBeenLastCalledWith(first, true, "People");
     expect(within(screen.getByRole("row", { name: "People 2" })).getByRole("cell", { name: "2" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Person versions 4" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Person relations 1" })).toBeVisible();
@@ -56,11 +56,11 @@ test("validates the selected file and previews counts before allowing a restore"
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     fireEvent.click(validate);
     expect(await screen.findByText("Validation passed. The file is ready to restore.")).toBeInTheDocument();
-    expect(importJson).toHaveBeenLastCalledWith(second, true);
+    expect(importJson).toHaveBeenLastCalledWith(second, true, "People");
 
     fireEvent.click(restore);
-    expect(await screen.findByText("Encyclopedia restored.")).toBeInTheDocument();
-    expect(importJson).toHaveBeenLastCalledWith(second, false);
+    expect(await screen.findByText("People restored.")).toBeInTheDocument();
+    expect(importJson).toHaveBeenLastCalledWith(second, false, "People");
     expect(restore).toBeDisabled();
 });
 
@@ -72,7 +72,7 @@ test("shows row issues, malformed JSON errors, and a restore conflict", async ()
     render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
     chooseFile("snapshot.json");
     const validate = screen.getByRole("button", { name: "Validate file" });
-    const restore = screen.getByRole("button", { name: "Restore Encyclopedia" });
+    const restore = screen.getByRole("button", { name: "Restore People" });
 
     fireEvent.click(validate);
     expect(await screen.findByText("Person relations, row 2: Duplicate ID.")).toBeVisible();
@@ -86,7 +86,7 @@ test("shows row issues, malformed JSON errors, and a restore conflict", async ()
     fireEvent.click(validate);
     await screen.findByText("Validation passed. The file is ready to restore.");
     fireEvent.click(restore);
-    expect(await screen.findByText("The Encyclopedia must be empty before you can restore this file.")).toBeVisible();
+    expect(await screen.findByText("People must be empty before you can restore this file.")).toBeVisible();
     expect(restore).toBeDisabled();
 });
 
@@ -126,7 +126,7 @@ test("downloads the native JSON with the export filename", async () => {
 test("reports dataset violations with links to the affected records", async () => {
     const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
     check.mockResolvedValueOnce({
-        people: 1, personVersions: 2, relations: 1, relationVersions: 1,
+        people: 1, personVersions: 2, relations: 1, relationVersions: 1, terms: 0, termVersions: 0,
         findings: [
             {
                 rule: "person.birth-bound", recordName: "Ada Lovelace", message: "Birth bound is outside the first interval.",
@@ -157,35 +157,66 @@ test("requires typed confirmation and revalidates the same file after clearing",
 
     const file = chooseFile("snapshot.json");
     const validate = screen.getByRole("button", { name: "Validate file" });
-    const restore = screen.getByRole("button", { name: "Restore Encyclopedia" });
+    const restore = screen.getByRole("button", { name: "Restore People" });
     fireEvent.click(validate);
     await screen.findByText("Validation passed. The file is ready to restore.");
     expect(restore).toBeEnabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear Encyclopedia" }));
-    const confirmation = screen.getByLabelText("Type CLEAR to confirm");
+    fireEvent.click(screen.getByRole("button", { name: "Clear People" }));
+    const confirmation = screen.getByLabelText("Type CLEAR PEOPLE to confirm");
     const confirm = screen.getByRole("button", { name: "Confirm clear" });
     expect(confirm).toBeDisabled();
     fireEvent.change(confirmation, { target: { value: "clear" } });
     expect(confirm).toBeDisabled();
     expect(clear).not.toHaveBeenCalled();
-    fireEvent.change(confirmation, { target: { value: "CLEAR" } });
+    fireEvent.change(confirmation, { target: { value: "CLEAR PEOPLE" } });
     fireEvent.click(confirm);
 
-    const cleared = await screen.findByText("Encyclopedia cleared. Validate the selected file again before restoring.");
+    const cleared = await screen.findByText("People cleared. Validate the selected file again before restoring.");
     expect(cleared).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss success message" }));
     expect(cleared).not.toBeInTheDocument();
     expect(clear).toHaveBeenCalledTimes(1);
+    expect(clear).toHaveBeenCalledWith("People");
     expect(restore).toBeDisabled();
     expect(validate).toBeEnabled();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
     fireEvent.click(validate);
     await screen.findByText("Validation passed. The file is ready to restore.");
-    expect(importJson).toHaveBeenLastCalledWith(file, true);
+    expect(importJson).toHaveBeenLastCalledWith(file, true, "People");
     expect(restore).toBeEnabled();
     fireEvent.click(restore);
-    expect(await screen.findByText("Encyclopedia restored.")).toBeVisible();
-    expect(importJson).toHaveBeenLastCalledWith(file, false);
+    expect(await screen.findByText("People restored.")).toBeVisible();
+    expect(importJson).toHaveBeenLastCalledWith(file, false, "People");
+});
+
+test("resets validation and confirmation when switching data scope", async () => {
+    importJson.mockResolvedValue({ ...preview, received: { ...preview.received, terms: 1, termVersions: 2 } });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    const file = chooseFile("snapshot.json");
+    const scope = screen.getByLabelText("Scope");
+    fireEvent.change(scope, { target: { value: "Glossary" } });
+    fireEvent.click(screen.getByText("Validate file"));
+    expect(await screen.findByRole("row", { name: "Terms 1" })).toBeVisible();
+    expect(screen.queryByRole("row", { name: "People 2" })).toBeNull();
+    expect(importJson).toHaveBeenLastCalledWith(file, true, "Glossary");
+    expect(screen.getByText("Restore Glossary")).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Clear Glossary" }));
+    fireEvent.change(screen.getByLabelText("Type CLEAR GLOSSARY to confirm"), { target: { value: "CLEAR GLOSSARY" } });
+    expect(screen.getByText("Confirm clear")).toBeEnabled();
+    fireEvent.change(scope, { target: { value: "Entire" } });
+    expect(screen.queryByText("Confirm clear")).toBeNull();
+    expect(screen.getByText("Restore Entire Encyclopedia")).toBeDisabled();
+    fireEvent.click(screen.getByText("Validate file"));
+    expect(await screen.findByRole("row", { name: "Terms 1" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "People 2" })).toBeVisible();
+    expect(importJson).toHaveBeenLastCalledWith(file, true, "Entire");
+    fireEvent.click(screen.getByRole("button", { name: "Clear Entire Encyclopedia" }));
+    fireEvent.change(screen.getByLabelText("Type CLEAR ENCYCLOPEDIA to confirm"), { target: { value: "CLEAR PEOPLE" } });
+    expect(screen.getByText("Confirm clear")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Type CLEAR ENCYCLOPEDIA to confirm"), { target: { value: "CLEAR ENCYCLOPEDIA" } });
+    fireEvent.click(screen.getByText("Confirm clear"));
+    await screen.findByText(/Entire Encyclopedia cleared/);
+    expect(agent.Encyclopedia.clear).toHaveBeenLastCalledWith("Entire");
 });

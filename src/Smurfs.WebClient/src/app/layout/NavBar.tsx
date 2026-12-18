@@ -22,6 +22,7 @@ export default observer(function NavBar() {
                 <Menu.Item as={NavLink} to="/smurfs" name="Smurf Overview" />
                 <Menu.Item as={NavLink} to="/people" name="People" />
                 <Menu.Item as={NavLink} to="/glossary" name="Glossary" />
+                <Menu.Item as={NavLink} to="/data-tools" name="Data tools" />
                 <Menu.Item position="right">
                     <Dropdown pointing="top left" text={user?.displayName}>
                         <Dropdown.Menu>

@@ -1,4 +1,5 @@
 using MediatR;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 
 namespace Smurfs.Application.Encyclopedia;
 
@@ -10,19 +11,19 @@ public static class CheckEncyclopedia
     /// <summary>
     /// Requests a check of the current dataset.
     /// </summary>
-    public sealed record Query : IRequest<DataCheckReport>;
+    public sealed record Query(DataScope Scope = DataScope.People) : IRequest<DataCheckReport>;
 
     /// <summary>
     /// Summarizes the active identities and versions checked.
     /// </summary>
     public sealed record DataCheckReport(int People, int PersonVersions, int Relations, int RelationVersions,
-        IReadOnlyList<DataCheckFinding> Findings);
+        IReadOnlyList<DataCheckFinding> Findings, int Terms = 0, int TermVersions = 0);
 
     /// <summary>
     /// Identifies a rule violation, its affected rows, and an available profile to open.
     /// </summary>
     public sealed record DataCheckFinding(string Rule, string RecordName, string Message, Guid? PersonId,
-        Guid? RelationId, DateOnly? ProfileOn, IReadOnlyList<DataCheckInterval> Intervals);
+        Guid? RelationId, DateOnly? ProfileOn, IReadOnlyList<DataCheckInterval> Intervals, Guid? TermId = null);
 
     /// <summary>
     /// Identifies a version and its validity dates in the checked snapshot.
@@ -37,7 +38,7 @@ public static class CheckEncyclopedia
         /// <inheritdoc />
         public async Task<DataCheckReport> Handle(Query request, CancellationToken cancellationToken)
         {
-            var snapshot = await readService.ReadCurrentSnapshotAsync(cancellationToken);
+            var snapshot = await readService.ReadCurrentSnapshotAsync(cancellationToken, request.Scope);
             var people = snapshot.People.Where(row => row.DeletedAt is null).ToDictionary(row => row.Id);
             var relations = snapshot.PersonRelations.Where(row => row.DeletedAt is null).ToArray();
             var profiles = snapshot.PersonVersions.Where(row => people.ContainsKey(row.PersonId))
@@ -60,8 +61,31 @@ public static class CheckEncyclopedia
                 CheckRelation(relation.Id, versions, people, profiles, findings);
             }
 
+            var terms = (snapshot.Terms ?? []).Where(term => term.DeletedAt == null).ToArray();
+            var termVersions = (snapshot.TermVersions ?? []).ToLookup(version => version.TermId);
+            var termVersionCount = 0;
+            foreach (var term in terms)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var versions = termVersions[term.Id].ToArray();
+                termVersionCount += versions.Length;
+                if (versions.Length != 1)
+                {
+                    findings.Add(new("term.version", term.Id.ToString(), "Expected one current term version.", null, null, null, []));
+                    continue;
+                }
+
+                var version = versions[0];
+                if (string.IsNullOrWhiteSpace(version.Name) || version.RecordedAt < term.CreatedAt ||
+                    version.RecordedAt >= version.SupersededAt)
+                {
+                    findings.Add(new("term.content", string.IsNullOrWhiteSpace(version.Name) ? term.Id.ToString() : version.Name,
+                        "Check the term name and recording time.", null, null, null, [], term.Id));
+                }
+            }
+
             return new DataCheckReport(people.Count, profiles.Sum(group => group.Count()), relations.Length,
-                relationVersionCount, findings);
+                relationVersionCount, findings, terms.Length, termVersionCount);
         }
 
         private static void CheckLifeline(Guid id, EncyclopediaExport.PersonVersionRow[] versions,

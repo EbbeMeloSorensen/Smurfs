@@ -75,12 +75,12 @@ public interface IPersonRepository
     Task<bool> SoftDeleteRelationAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Permanently clears people, relationships, their versions, and import references in one transaction.
+    /// Permanently clears the selected identities, versions and associated import references in one transaction.
     /// </summary>
     /// <remarks>
     /// Commits only the bulk deletes. Staged changes are outside this operation.
     /// </remarks>
-    Task<EncyclopediaClearResult> ClearAsync(CancellationToken cancellationToken);
+    Task<EncyclopediaClearResult> ClearAsync(CancellationToken cancellationToken, DataScope scope = DataScope.People);
 
     /// <summary>
     /// Reads import status for the supplied records from one source.
@@ -105,7 +105,7 @@ public interface IPersonRepository
     void AddImportedRelation(PersonRelationVersion initialVersion);
 
     /// <summary>
-    /// Checks that Encyclopedia is empty and, unless previewing, restores all rows in one transaction.
+    /// Checks that the selected scope is empty and, unless previewing, restores all rows in one transaction.
     /// </summary>
     Task<bool> TryRestoreAsync(EncyclopediaRestore rows, bool dryRun, CancellationToken cancellationToken);
 }
