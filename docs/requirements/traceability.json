@@ -432,6 +432,46 @@
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-check-encyclopedia", "webclient-encyclopedia-data"],
       "automated": ["IT-044", "WT-045"]
+    },
+    "FR-026": {
+      "classification": "Functionality",
+      "status": "Approved (request for an API endpoint to create a term)",
+      "method": "JSON contract and SQLite integration tests",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-create-term"],
+      "automated": ["IT-046", "IT-047"]
+    },
+    "FR-027": {
+      "classification": "Functionality",
+      "status": "Approved (request to list terms with paging like people)",
+      "method": "SQLite integration and parameter validation tests",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-list-terms"],
+      "automated": ["IT-048", "IT-049"]
+    },
+    "FR-028": {
+      "classification": "Functionality",
+      "status": "Approved (request to retrieve a single term by ID)",
+      "method": "SQLite integration test",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-read-term"],
+      "automated": ["IT-050"]
+    },
+    "FR-029": {
+      "classification": "Functionality",
+      "status": "Approved (request to update terms following the person update workflow)",
+      "method": "SQLite integration test",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-update-term"],
+      "automated": ["IT-051"]
+    },
+    "FR-030": {
+      "classification": "Functionality",
+      "status": "Approved (request to delete terms following the person deletion workflow)",
+      "method": "SQLite integration test",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-delete-term"],
+      "automated": ["IT-052"]
     }
   },
   "useCases": {
@@ -508,7 +548,12 @@
     "UC-019": ["FR-022"],
     "UC-020": ["FR-023"],
     "UC-021": ["FR-024"],
-    "UC-022": ["FR-025"]
+    "UC-022": ["FR-025"],
+    "UC-023": ["FR-026"],
+    "UC-024": ["FR-027"],
+    "UC-025": ["FR-028"],
+    "UC-026": ["FR-029"],
+    "UC-027": ["FR-030"]
   },
   "acceptance": {
     "AT-001": {
@@ -835,6 +880,31 @@
       "title": "HTTP API Encyclopedia data check",
       "path": "behavioral/http-api.md",
       "anchor": "check-encyclopedia-data"
+    },
+    "api-create-term": {
+      "title": "HTTP API term creation",
+      "path": "behavioral/http-api.md",
+      "anchor": "create-a-glossary-term"
+    },
+    "api-list-terms": {
+      "title": "HTTP API glossary paging",
+      "path": "behavioral/http-api.md",
+      "anchor": "list-glossary-terms"
+    },
+    "api-read-term": {
+      "title": "HTTP API glossary term details",
+      "path": "behavioral/http-api.md",
+      "anchor": "read-a-glossary-term"
+    },
+    "api-update-term": {
+      "title": "HTTP API glossary term update",
+      "path": "behavioral/http-api.md",
+      "anchor": "update-a-glossary-term"
+    },
+    "api-delete-term": {
+      "title": "HTTP API glossary term deletion",
+      "path": "behavioral/http-api.md",
+      "anchor": "delete-a-glossary-term"
     }
   },
   "automated": {
@@ -1092,6 +1162,41 @@
       "title": "Report dataset violations with links",
       "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
       "symbol": "reports dataset violations with links to the affected records"
+    },
+    "IT-046": {
+      "title": "Commit a term and its first version together",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/CreateTermTests.cs",
+      "symbol": "CreatesTermAndInitialVersion"
+    },
+    "IT-047": {
+      "title": "Reject missing names and unsupported term fields",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/CreateTermTests.cs",
+      "symbol": "RejectsInvalidBody"
+    },
+    "IT-048": {
+      "title": "Page glossary versions at a knowledge instant",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ListTermsTests.cs",
+      "symbol": "PagesTermsAtTheRequestedInstant"
+    },
+    "IT-049": {
+      "title": "Reject invalid term paging and ordering",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ListTermsTests.cs",
+      "symbol": "RejectsInvalidParameters"
+    },
+    "IT-050": {
+      "title": "Find a term by stable ID across revisions and deletion",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/TermDetailsTests.cs",
+      "symbol": "FindsTermAtKnowledgeInstant"
+    },
+    "IT-051": {
+      "title": "Update a term while preserving history and rejecting stale edits",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UpdateTermTests.cs",
+      "symbol": "ReplacesCurrentTermAndPreservesEarlierKnowledge"
+    },
+    "IT-052": {
+      "title": "Hide a term while preserving history and the first deletion instant",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/DeleteTermTests.cs",
+      "symbol": "SoftDeletePreservesTermHistory"
     }
   }
 }

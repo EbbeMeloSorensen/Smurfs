@@ -34,9 +34,22 @@ public static class ApplicationServiceExtensions
 
             // VillageLife and Encyclopedia use distinct types with the same short names.
             var defaultSchemaId = c.SchemaGeneratorOptions.SchemaIdSelector;
-            c.CustomSchemaIds(type => type.Namespace is "Smurfs.Application.Encyclopedia" or "Smurfs.Domain.Encyclopedia"
-                ? $"Encyclopedia{defaultSchemaId(type)}"
-                : defaultSchemaId(type));
+            c.CustomSchemaIds(type =>
+            {
+                var id = defaultSchemaId(type);
+                if (type.Namespace is not ("Smurfs.Application.Encyclopedia" or "Smurfs.Domain.Encyclopedia"))
+                {
+                    return id;
+                }
+
+                // Preserve the published CreatePerson schema while distinguishing other nested commands.
+                if (type.Name == "Command" && type.DeclaringType is { } owner && owner != typeof(CreatePerson))
+                {
+                    return $"Encyclopedia{owner.Name}{id}";
+                }
+
+                return $"Encyclopedia{id}";
+            });
         });
 
         var provider = config["Database:Provider"];
@@ -82,6 +95,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IUnitOfWorkFactory, Persistence.EFCore.AppData.UnitOfWorkFactory>();
         services.AddScoped<ISmurfReadService, SmurfReadService>();
         services.AddScoped<IPersonReadService, PersonReadService>();
+        services.AddScoped<ITermReadService, TermReadService>();
         services.AddScoped<IBusinessRuleCatalog, BusinessRuleCatalog>();
 
         return services;

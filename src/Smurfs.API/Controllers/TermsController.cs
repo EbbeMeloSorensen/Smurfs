@@ -1,0 +1,104 @@
+using Microsoft.AspNetCore.Mvc;
+using Smurfs.Application.Encyclopedia;
+
+namespace Smurfs.API.Controllers;
+
+/// <summary>
+/// Exposes Encyclopedia glossary operations over HTTP.
+/// </summary>
+public sealed class TermsController : BaseApiController
+{
+    /// <summary>
+    /// Returns a page of glossary terms visible at the requested knowledge instant.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<TermDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> GetTerms(
+        [FromQuery] TermsParams parameters,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new ListTerms.Query(parameters), cancellationToken);
+        return HandlePagedResult(result);
+    }
+
+    /// <summary>
+    /// Returns the term version visible at the requested knowledge instant.
+    /// </summary>
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<TermDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TermDto>> GetTerm(
+        Guid id, [FromQuery] DateTimeOffset? knownAt, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new TermDetails.Query(id, knownAt), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : NotFound();
+    }
+
+    /// <summary>
+    /// Soft deletes an Encyclopedia term while preserving its versions.
+    /// </summary>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new DeleteTerm.Command(id), cancellationToken);
+        return result.IsSuccess ? NoContent() : NotFound();
+    }
+
+    /// <summary>
+    /// Creates a term with its first recorded version and returns its stable identifier.
+    /// </summary>
+    [HttpPost]
+    [ProducesResponseType<CreatedTerm>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<CreatedTerm>> Create(
+        [FromBody] CreateTerm.Command command,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(command, cancellationToken);
+        return result.IsSuccess
+            ? CreatedAtAction(nameof(GetTerm), new { id = result.Value }, new CreatedTerm(result.Value))
+            : BadRequest(result.Error);
+    }
+
+    /// <summary>
+    /// Records a replacement name and description for an existing glossary term.
+    /// </summary>
+    [HttpPost("{id:guid}/versions")]
+    [ProducesResponseType<UpdateTerm.CreatedTermVersion>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<UpdateTerm.CreatedTermVersion>> CreateVersion(Guid id,
+        [FromBody] UpdateTerm.TermRequest content, CancellationToken cancellationToken)
+    {
+        var outcome = await Mediator.Send(new UpdateTerm.Command(id, content), cancellationToken);
+        if (outcome.Version is { } version)
+        {
+            return StatusCode(StatusCodes.Status201Created, version);
+        }
+
+        if (outcome.MissingTerm)
+        {
+            return NotFound();
+        }
+
+        return outcome.Conflict ? Conflict(outcome.Error) : BadRequest(outcome.Error);
+    }
+
+    /// <summary>
+    /// Identifies the term created by the request.
+    /// </summary>
+    /// <param name="Id">
+    /// The new term's identifier.
+    /// </param>
+    public sealed record CreatedTerm(Guid Id);
+}

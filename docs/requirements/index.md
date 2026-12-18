@@ -109,6 +109,26 @@ The authenticated HTTP API shall validate native export files in a dry run by de
 An authenticated operator can check stored current Encyclopedia data against business rules without changing any rows. The report identifies affected records and intervals and links to the relevant WebClient views when available.
 
 
+### FR-026 Create a glossary term
+
+An authenticated operator can create a term with a nonblank name and an optional description. The system records the identity and initial version together at the same UTC instant and returns the term ID.
+
+### FR-027 List glossary terms
+
+An authenticated operator can page through glossary terms visible at a chosen knowledge instant, filter by name and order by name or creation time. The page metadata describes the filtered result.
+
+### FR-028 Read a glossary term
+
+An authenticated operator can retrieve a term by its stable identifier at the current or a specified knowledge instant. The result matches the version visible in the glossary at that instant.
+
+### FR-029 Update a glossary term
+
+An authenticated operator can replace a term’s name and description using the current archive ID. The update preserves the term ID and previous knowledge snapshots. Stale or unchanged submissions create no versions.
+
+### FR-030 Delete a glossary term
+
+An authenticated operator can soft-delete a term by ID. The system hides the term from current reads and preserves its recorded history. Repeated deletion preserves the original deletion instant.
+
 ## Non-functional requirements
 
 ### Reliability

@@ -1,0 +1,17 @@
+@startuml
+title HTTP API - Delete an Encyclopedia term
+actor Caller
+participant TermsController as API
+participant "DeleteTerm.Handler" as Handler
+participant TermRepository as Repo
+Caller -> API : Authenticated DELETE /api/terms/{id}
+API -> Handler : Dispatch term ID
+Handler -> Repo : Set DeletedAt atomically if null
+alt row updated
+  Repo --> Handler : Term exists
+else no row updated
+  Handler <-- Repo : Whether identity exists
+end
+Handler --> API : Success or missing identity
+API --> Caller : 204 or 404
+@enduml

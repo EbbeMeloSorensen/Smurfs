@@ -1,0 +1,23 @@
+@startuml
+title HTTP API - Read a glossary term
+actor Caller
+participant "JWT authentication" as Auth
+participant TermsController as API
+participant "TermDetails.Handler" as Query
+participant TermReadService as Read
+Caller -> Auth : GET /api/terms/{id}
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Route and query parameters
+  alt invalid knownAt
+    API --> Caller : 400
+  else valid request
+    API -> Query : Dispatch term ID and optional knownAt
+    Query -> Read : Find version at knownAt or now
+    Read --> Query : Term or null
+    Query --> API : Query result
+    API --> Caller : 200 with term or 404 if unavailable
+  end
+end
+@enduml

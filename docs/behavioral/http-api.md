@@ -38,6 +38,82 @@ An unauthenticated request returns `401`. An invalid body, an unexpected JSON pr
 
 [PlantUML source](diagrams/api-create-person.puml)
 
+## Create a glossary term
+
+For [UC-023](../requirements/use-cases.md#uc-023-create-a-glossary-term), send an authenticated `POST /api/terms` with a JSON body.
+
+```json
+{"name":"Atlas","description":"A collection of maps"}
+```
+
+The API trims surrounding whitespace from `name`. The optional `description` can be null. The server sets `CreatedAt` and `RecordedAt` to the same UTC instant. A successful commit returns `201 Created` with a `Location` header pointing to the new term and a body containing the term ID, for example `{"id":"97052667-d998-4638-976c-1d620a6913a2"}`.
+
+A missing, null or blank name, malformed JSON or an unknown field returns `400 Bad Request`. This includes client-supplied IDs, timestamps and validity dates. A missing or invalid bearer token returns `401 Unauthorized`.
+
+![Create a glossary term](../_generated/diagrams/behavioral/diagrams/api-create-term.svg)
+
+[PlantUML source](diagrams/api-create-term.puml)
+
+## List glossary terms
+
+For [UC-024](../requirements/use-cases.md#uc-024-list-glossary-terms), send an authenticated `GET /api/terms`. For example, `GET /api/terms?name=atlas&sorting=created&pageNumber=1&pageSize=10` returns the ten newest matching terms.
+
+| Parameter | Behavior |
+| --- | --- |
+| `pageNumber` | One-based, defaults to 1. |
+| `pageSize` | Defaults to 25, capped at 50. |
+| `name` | Case-insensitive substring of the recorded name. Blank input leaves all names eligible. |
+| `sorting` | `name` (default) orders alphabetically. `created` orders newest identities first. Term ID breaks ties. |
+| `knownAt` | ISO 8601 instant, defaulting to now. Use the same value across pages for a historical snapshot. |
+
+The API selects each version from its recording instant up to but excluding its supersession. A deleted term remains visible only before deletion. Terms have no valid-time filter.
+
+The response is `200 OK` with a flat array of objects containing `id`, `createdAt`, `archiveId`, `recordedAt`, `name` and `description`. The JSON `Pagination` header contains `currentPage`, `itemsPerPage`, `totalItems` and `totalPages`. Counts reflect the filter even when a page is empty. Nonpositive paging values, unsupported sort orders and malformed instants return `400`. Missing or invalid authentication returns `401`.
+
+![List glossary terms](../_generated/diagrams/behavioral/diagrams/api-list-terms.svg)
+
+[PlantUML source](diagrams/api-list-terms.puml)
+
+## Read a glossary term
+
+For [UC-025](../requirements/use-cases.md#uc-025-read-a-glossary-term), send an authenticated `GET /api/terms/{id}` using the stable term ID. Omit `knownAt` for the current version or reuse the list’s knowledge instant, for example `GET /api/terms/97052667-d998-4638-976c-1d620a6913a2?knownAt=2026-12-18T12:00:00Z`.
+
+A successful request returns `200 OK` with one object containing `id`, `createdAt`, `archiveId`, `recordedAt`, `name` and `description`. The API returns `404` if the term is unknown, has no recorded version yet or was already deleted at that instant. An invalid instant returns `400`. Missing or invalid authentication returns `401`.
+
+![Read a glossary term](../_generated/diagrams/behavioral/diagrams/api-read-term.svg)
+
+[PlantUML source](diagrams/api-read-term.puml)
+
+## Update a glossary term
+
+For [UC-026](../requirements/use-cases.md#uc-026-update-a-glossary-term), read the current term and send an authenticated `POST /api/terms/{id}/versions` using its stable ID in the path and its `archiveId` as `expectedArchiveId`.
+
+```json
+{
+  "expectedArchiveId": "24d30ead-83bb-49b2-8b12-efeea9b704b3",
+  "name": "World atlas",
+  "description": "A collection of maps of the world"
+}
+```
+
+Supply the complete replacement. The server trims the name. Omitting `description` or setting it to null clears it. The server closes the previous version and records the new one at the same UTC instant. Earlier `knownAt` queries retain the previous content.
+
+A successful update returns `201 Created` with the stable `id` and new `archiveId`. A stale archive ID returns `409`. Reload and review the current content before retrying. An unknown or deleted term returns `404`. An empty or missing archive ID, a blank or missing name, unchanged content or unsupported fields return `400`. Missing or invalid authentication returns `401`.
+
+![Update a glossary term](../_generated/diagrams/behavioral/diagrams/api-update-term.svg)
+
+[PlantUML source](diagrams/api-update-term.puml)
+
+## Delete a glossary term
+
+For [UC-027](../requirements/use-cases.md#uc-027-delete-a-glossary-term), send an authenticated `DELETE /api/terms/{id}` with the stable term ID and no body. The API returns `204 No Content` for an existing term, including one already deleted. Repeated requests preserve the original deletion instant. An unknown ID returns `404`. Missing or invalid authentication returns `401`.
+
+The server sets `DeletedAt` in UTC and preserves every version. Current lists exclude the term, and current detail reads and updates return `404`. Use a `knownAt` before deletion to read the earlier history.
+
+![Delete a glossary term](../_generated/diagrams/behavioral/diagrams/api-delete-term.svg)
+
+[PlantUML source](diagrams/api-delete-term.puml)
+
 ## Export an Encyclopedia dataset
 
 Send an authenticated `GET /api/encyclopedia/export` to download the indented `encyclopedia.json` file. The response is `200 OK` with `Content-Type: application/json` and an attachment header. An unauthenticated request returns `401`.

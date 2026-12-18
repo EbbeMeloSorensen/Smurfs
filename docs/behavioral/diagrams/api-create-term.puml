@@ -1,0 +1,30 @@
+@startuml
+title HTTP API - Create a glossary term
+actor Caller
+participant "JWT authentication" as Auth
+participant TermsController as API
+participant "CreateTerm.Handler" as Handler
+participant "AppData unit of work" as Work
+Caller -> Auth : POST /api/terms
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : JSON body
+  alt invalid body
+    API --> Caller : 400
+  else valid body
+    API -> Handler : Send command
+    alt blank or null name
+      Handler --> API : Validation failure
+      API --> Caller : 400
+    else valid name
+      Handler -> Handler : Create term and initial version at one UTC instant
+      Handler -> Work : Stage linked pair
+      Handler -> Work : CompleteAsync
+      Work --> Handler : Commit succeeded
+      Handler --> API : Term ID
+      API --> Caller : 201 Created with term ID and Location
+    end
+  end
+end
+@enduml

@@ -1,0 +1,32 @@
+@startuml
+title HTTP API - Update a glossary term
+actor Caller
+participant "JWT authentication" as Auth
+participant TermsController as API
+participant "UpdateTerm.Handler" as Handler
+participant TermRepository as Terms
+Caller -> Auth : POST /api/terms/{id}/versions
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Term ID and replacement content
+  API -> Handler : Dispatch command
+  Handler -> Terms : Find latest active version
+  Terms --> Handler : Current version or null
+  alt missing term
+    Handler --> API : Missing
+    API --> Caller : 404
+  else stale version
+    Handler --> API : Conflict
+    API --> Caller : 409
+  else unchanged content
+    Handler --> API : Validation failure
+    API --> Caller : 400
+  else changed content
+    Handler -> Terms : Recheck archive ID and replace atomically
+    Terms --> Handler : Committed or conflict
+    Handler --> API : Version identifiers or conflict
+    API --> Caller : 201 with ID and archive ID or 409
+  end
+end
+@enduml

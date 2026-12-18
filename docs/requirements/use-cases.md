@@ -186,3 +186,38 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Actor and goal** — An authenticated operator checks the active dataset against current business rules.
 - **Scenario** — In **Data tools**, select **Check data** to review counts and findings from a read-only snapshot. The check covers non-superseded person and relation versions on active records, including deceased people and past valid-time intervals. Findings identify issues such as lifespan bounds, gaps, overlaps, identical neighboring profiles, and inactive relation participants. Follow available links to inspect affected records.
 - **Requirements** — See the [UC-022 mapping](../_generated/traceability.md#uc-022).
+
+## UC-023 Create a glossary term
+
+- **Actor and goal** — An authenticated operator adds a term to the glossary.
+- **Scenario** — Submit a name and optional description. The API commits the term and its first recorded version together and returns the term ID.
+- **Exceptions** — Missing, null or blank names and unsupported fields prevent creation.
+- **Requirements** — See the [UC-023 mapping](../_generated/traceability.md#uc-023).
+
+## UC-024 List glossary terms
+
+- **Actor and goal** — An authenticated operator browses or searches the glossary.
+- **Scenario** — Request a page with optional name, sort order and knowledge instant. The API returns the versions known at that instant and the filtered page counts.
+- **Exceptions** — Invalid page or sort parameters prevent the query. No matches or a page beyond the results returns an empty list.
+- **Requirements** — See the [UC-024 mapping](../_generated/traceability.md#uc-024).
+
+## UC-025 Read a glossary term
+
+- **Actor and goal** — An authenticated operator inspects a term by ID.
+- **Scenario** — Follow the creation response location or use a term ID from the glossary. Supply the same knowledge instant as the list to inspect a historical version.
+- **Exceptions** — An unknown term or one outside its recorded lifetime returns not found. An invalid knowledge instant prevents the lookup.
+- **Requirements** — See the [UC-025 mapping](../_generated/traceability.md#uc-025).
+
+## UC-026 Update a glossary term
+
+- **Actor and goal** — An authenticated operator changes a glossary entry.
+- **Scenario** — Read the term, edit its name or description and submit the full replacement with the archive ID just read. The API records a new version and returns its archive ID.
+- **Exceptions** — A stale edit requires reloading the term. Invalid or unchanged data, unknown IDs and deleted terms prevent the update.
+- **Requirements** — See the [UC-026 mapping](../_generated/traceability.md#uc-026).
+
+## UC-027 Delete a glossary term
+
+- **Actor and goal** — An authenticated operator removes a term from the current glossary.
+- **Scenario** — Submit the stable term ID. The term disappears from current reads and remains available in snapshots from before deletion.
+- **Exceptions** — An unknown ID returns not found. Repeating a successful deletion leaves the original timestamp unchanged.
+- **Requirements** — See the [UC-027 mapping](../_generated/traceability.md#uc-027).
