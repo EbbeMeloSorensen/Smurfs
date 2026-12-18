@@ -16,7 +16,7 @@ namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 public sealed class ScopedDataTests
 {
     /// <summary>
-    /// Checks round trips, scope isolation and rollback when the glossary write fails.
+    /// Checks round trips, scope isolation and rollback when the place write fails.
     /// </summary>
     [Fact]
     public async Task IsolatesScopesAndRestoresHistoryAtomically()
@@ -42,6 +42,11 @@ public sealed class ScopedDataTests
             new TermVersion(term, Guid.NewGuid(), now) { RecordedAt = start, Name = "Old" },
             new TermVersion(term) { RecordedAt = now, Name = "New", Description = "Changed" },
             new TermVersion(new Term(Guid.NewGuid(), now) { CreatedAt = start }) { RecordedAt = start, Name = "Deleted" });
+        var place = new Place { CreatedAt = start };
+        context.PlaceVersions.AddRange(
+            new PlaceVersion(place, Guid.NewGuid(), now) { RecordedAt = start, Name = "Oslo", Latitude = 0 },
+            new PlaceVersion(place) { RecordedAt = now, Name = "Oslo", Latitude = 59.91, Longitude = 10.75 },
+            new PlaceVersion(new Place(Guid.NewGuid(), now) { CreatedAt = start }) { RecordedAt = start, Name = "Deleted" });
         context.PersonVersions.Add(new PersonVersion(new Person { CreatedAt = start })
         {
             RecordedAt = start,
@@ -54,12 +59,24 @@ public sealed class ScopedDataTests
         var people = await reads.ExportAsync(ct);
         var glossary = await reads.ExportAsync(ct, DataScope.Glossary);
         var all = await reads.ExportAsync(ct, DataScope.Entire);
+        var places = await reads.ExportAsync(ct, DataScope.Places);
+        Assert.Equal(3, places.FormatVersion);
+        Assert.Equal(3, all.FormatVersion);
+        Assert.Null(people.Places);
+        Assert.Null(glossary.Places);
+        Assert.Null(places.Terms);
+        Assert.Empty(places.People);
+        Assert.Equal(2, places.Places?.Count);
+        Assert.Equal(3, places.PlaceVersions?.Count);
         Assert.Null(people.Terms);
         Assert.Empty(glossary.People);
         Assert.Equal(2, glossary.Terms?.Count);
         Assert.Equal(3, all.TermVersions?.Count);
         Assert.Single(all.People);
         var report = await check.Handle(new(DataScope.Entire), ct);
+        Assert.Equal(1, report.Places);
+        Assert.Equal(1, report.PlaceVersions);
+        Assert.Equal(0, (await check.Handle(new(DataScope.Glossary), ct)).Places);
         Assert.Equal(1, report.Terms);
         Assert.Equal(1, report.TermVersions);
         Assert.Equal(1, report.People);
@@ -77,6 +94,35 @@ public sealed class ScopedDataTests
         var rejected = await restore.Handle(new(glossary with { TermVersions = broken }, true, DataScope.Glossary), ct);
         Assert.Contains(rejected.Issues, issue => issue.Collection == "termVersions" && issue.Row == 1);
 
+        var legacy = all with { FormatVersion = 2, Places = null, PlaceVersions = null };
+        Assert.True((await restore.Handle(new(legacy, true, DataScope.Entire), ct)).LegacyEntire);
+        Assert.NotEmpty((await restore.Handle(new(all with { Places = null }, true, DataScope.Entire), ct)).Issues);
+        Assert.NotEmpty((await restore.Handle(new(places, true, DataScope.Entire), ct)).Issues);
+        Assert.NotEmpty((await restore.Handle(new(all, true, DataScope.Places), ct)).Issues);
+        Assert.NotNull(places.PlaceVersions);
+        var badPlaces = places.PlaceVersions.ToArray();
+        badPlaces[0] = badPlaces[0] with { Latitude = 91, PlaceId = Guid.NewGuid() };
+        var bad = await restore.Handle(new(places with { PlaceVersions = badPlaces }, false, DataScope.Places), ct);
+        Assert.Contains(bad.Issues, issue => issue.Collection == "placeVersions" && issue.Row == 1 &&
+            issue.Message.Contains("Latitude"));
+        Assert.NotEmpty((await restore.Handle(new(places with { PlaceVersions = [] }, true, DataScope.Places), ct)).Issues);
+        await context.PlaceVersions.Where(v => v.PlaceId == place.Id && v.RecordedAt == now)
+            .ExecuteUpdateAsync(set => set.SetProperty(v => v.Longitude, 200d), ct);
+        var checkedPlaces = await check.Handle(new(DataScope.Places), ct);
+        Assert.Equal(0, checkedPlaces.People);
+        Assert.Equal(0, checkedPlaces.Terms);
+        Assert.Equal(place.Id, Assert.Single(checkedPlaces.Findings).PlaceId);
+        Assert.True((await restore.Handle(new(places, false, DataScope.Places), ct)).TargetNotEmpty);
+        var cleared = await clear.Handle(new(DataScope.Places), ct);
+        Assert.Equal(2, cleared.Places);
+        Assert.Equal(3, cleared.PlaceVersions);
+        Assert.Equal(3, await context.TermVersions.CountAsync(ct));
+        Assert.Single(await context.People.ToArrayAsync(ct));
+        Assert.False((await restore.Handle(new(places, true, DataScope.Places), ct)).TargetNotEmpty);
+        Assert.False(await context.Places.AnyAsync(ct));
+        Assert.True((await restore.Handle(new(places, false, DataScope.Places), ct)).Restored);
+        Assert.Equal(JsonSerializer.Serialize(places), JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Places)));
+
         await clear.Handle(new(DataScope.Glossary), ct);
         Assert.Single(await context.People.ToArrayAsync(ct));
         Assert.False(await context.Terms.AnyAsync(ct));
@@ -90,20 +136,29 @@ public sealed class ScopedDataTests
         Assert.True((await restore.Handle(new(people, false), ct)).Restored);
 
         await context.Database.ExecuteSqlRawAsync(
-            "CREATE TRIGGER FailClear BEFORE DELETE ON Terms BEGIN SELECT RAISE(ABORT, 'stop'); END;", ct);
+            "CREATE TRIGGER FailClear BEFORE DELETE ON Places BEGIN SELECT RAISE(ABORT, 'stop'); END;", ct);
         await Assert.ThrowsAsync<SqliteException>(() => clear.Handle(new(DataScope.Entire), ct));
         Assert.Single(await context.People.ToArrayAsync(ct));
         Assert.Equal(3, await context.TermVersions.CountAsync(ct));
         await context.Database.ExecuteSqlRawAsync("DROP TRIGGER FailClear", ct);
         var removed = await clear.Handle(new(DataScope.Entire), ct);
+        Assert.Equal(2, removed.Places);
+        Assert.Equal(3, removed.PlaceVersions);
         Assert.Equal(2, removed.Terms);
         Assert.Equal(1, removed.People);
         await context.Database.ExecuteSqlRawAsync(
-            "CREATE TRIGGER FailRestore BEFORE INSERT ON TermVersions BEGIN SELECT RAISE(ABORT, 'stop'); END;", ct);
+            "CREATE TRIGGER FailRestore BEFORE INSERT ON PlaceVersions BEGIN SELECT RAISE(ABORT, 'stop'); END;", ct);
         await Assert.ThrowsAsync<DbUpdateException>(() => restore.Handle(new(all, false, DataScope.Entire), ct));
         Assert.False(await context.People.AnyAsync(ct));
         Assert.False(await context.Terms.AnyAsync(ct));
         await context.Database.ExecuteSqlRawAsync("DROP TRIGGER FailRestore", ct);
+        Assert.True((await restore.Handle(new(places, false, DataScope.Places), ct)).Restored);
+        Assert.True((await restore.Handle(new(all, false, DataScope.Entire), ct)).TargetNotEmpty);
+        Assert.True((await restore.Handle(new(legacy, false, DataScope.Entire), ct)).TargetNotEmpty);
+        await clear.Handle(new(DataScope.Places), ct);
+        Assert.True((await restore.Handle(new(legacy, false, DataScope.Entire), ct)).Restored);
+        Assert.False(await context.Places.AnyAsync(ct));
+        await clear.Handle(new(DataScope.Entire), ct);
         Assert.True((await restore.Handle(new(all, false, DataScope.Entire), ct)).Restored);
         Assert.Equal(JsonSerializer.Serialize(all), JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Entire)));
     }

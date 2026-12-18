@@ -5,6 +5,7 @@ import agent from "../../app/api/agent";
 import { DataScope, DataCheckFinding, DataCheckReport } from "../../app/models/encyclopedia";
 
 function recordLink(finding: DataCheckFinding) {
+    if (finding.placeId) return <Link to={`/places/${finding.placeId}`}>{finding.recordName}</Link>;
     if (finding.termId) return <Link to={`/glossary/${finding.termId}`}>{finding.recordName}</Link>;
     if (!finding.personId) return finding.recordName;
     if (finding.profileOn) {
@@ -15,6 +16,7 @@ function recordLink(finding: DataCheckFinding) {
 }
 
 export default function EncyclopediaDataCheck({ scope }: { scope: DataScope }) {
+    const includePeople = scope === "People" || scope === "Entire";
     const [report, setReport] = useState<DataCheckReport>();
     const [checking, setChecking] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -40,9 +42,10 @@ export default function EncyclopediaDataCheck({ scope }: { scope: DataScope }) {
             {report && (
                 <>
                     <p style={{ marginTop: "1rem" }}>
-                        {scope !== "Glossary" && <>Checked {report.people} people, {report.personVersions} person versions, {report.relations} relations,
+                        {includePeople && <>Checked {report.people} people, {report.personVersions} person versions, {report.relations} relations,
                         and {report.relationVersions} relation versions.</>}
-                        {scope !== "People" && <> Checked {report.terms} terms and {report.termVersions} term versions.</>}
+                        {(scope === "Glossary" || scope === "Entire") && <> Checked {report.terms} terms and {report.termVersions} term versions.</>}
+                        {(scope === "Places" || scope === "Entire") && <> Checked {report.places} places and {report.placeVersions} place versions.</>}
                     </p>
                     {report.findings.length === 0 ? <Message positive role="status" content="No violations found." /> :
                         <Table compact>
@@ -51,7 +54,7 @@ export default function EncyclopediaDataCheck({ scope }: { scope: DataScope }) {
                                 <Table.Row>
                                     <Table.HeaderCell>Record</Table.HeaderCell>
                                     <Table.HeaderCell>Issue</Table.HeaderCell>
-                                    {scope !== "Glossary" && <Table.HeaderCell>Valid intervals</Table.HeaderCell>}
+                                    {includePeople && <Table.HeaderCell>Valid intervals</Table.HeaderCell>}
                                 </Table.Row>
                             </Table.Header>
                             <Table.Body>
@@ -62,7 +65,7 @@ export default function EncyclopediaDataCheck({ scope }: { scope: DataScope }) {
                                             {finding.relationId && <div><small>Relation ID {finding.relationId}</small></div>}
                                         </Table.Cell>
                                         <Table.Cell title={finding.rule}>{finding.message}</Table.Cell>
-                                        {scope !== "Glossary" && <Table.Cell>
+                                        {includePeople && <Table.Cell>
                                             {finding.intervals.map(interval => (
                                                 <div key={interval.archiveId} title={interval.archiveId}>
                                                     {interval.validFrom ?? "Unknown"} to {

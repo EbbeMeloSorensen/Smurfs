@@ -17,13 +17,13 @@ public static class CheckEncyclopedia
     /// Summarizes the active identities and versions checked.
     /// </summary>
     public sealed record DataCheckReport(int People, int PersonVersions, int Relations, int RelationVersions,
-        IReadOnlyList<DataCheckFinding> Findings, int Terms = 0, int TermVersions = 0);
+        IReadOnlyList<DataCheckFinding> Findings, int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0);
 
     /// <summary>
     /// Identifies a rule violation, its affected rows, and an available profile to open.
     /// </summary>
     public sealed record DataCheckFinding(string Rule, string RecordName, string Message, Guid? PersonId,
-        Guid? RelationId, DateOnly? ProfileOn, IReadOnlyList<DataCheckInterval> Intervals, Guid? TermId = null);
+        Guid? RelationId, DateOnly? ProfileOn, IReadOnlyList<DataCheckInterval> Intervals, Guid? TermId = null, Guid? PlaceId = null);
 
     /// <summary>
     /// Identifies a version and its validity dates in the checked snapshot.
@@ -84,8 +84,32 @@ public static class CheckEncyclopedia
                 }
             }
 
+            var places = (snapshot.Places ?? []).Where(place => place.DeletedAt == null).ToArray();
+            var placeVersions = (snapshot.PlaceVersions ?? []).ToLookup(version => version.PlaceId);
+            var placeVersionCount = 0;
+            foreach (var place in places)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var versions = placeVersions[place.Id].ToArray();
+                placeVersionCount += versions.Length;
+                if (versions.Length != 1)
+                {
+                    findings.Add(new("place.version", place.Id.ToString(), "Expected one current place version.", null, null, null, []));
+                    continue;
+                }
+
+                var version = versions[0];
+                var error = PlaceValidation.Validate(version.Name, version.Latitude, version.Longitude);
+                if (error != null || version.RecordedAt < place.CreatedAt ||
+                    version.RecordedAt >= version.SupersededAt)
+                {
+                    findings.Add(new("place.content", string.IsNullOrWhiteSpace(version.Name) ? place.Id.ToString() : version.Name,
+                        error ?? "Check the place recording time.", null, null, null, [], PlaceId: place.Id));
+                }
+            }
+
             return new DataCheckReport(people.Count, profiles.Sum(group => group.Count()), relations.Length,
-                relationVersionCount, findings, terms.Length, termVersionCount);
+                relationVersionCount, findings, terms.Length, termVersionCount, places.Length, placeVersionCount);
         }
 
         private static void CheckLifeline(Guid id, EncyclopediaExport.PersonVersionRow[] versions,

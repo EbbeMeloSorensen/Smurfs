@@ -14,8 +14,16 @@ public sealed record EncyclopediaExport(
     IReadOnlyList<EncyclopediaExport.PersonRelationVersionRow> PersonRelationVersions,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Terms = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermVersionRow>? TermVersions = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermVersionRow>? TermVersions = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Places = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PlaceVersionRow>? PlaceVersions = null)
 {
+    /// <summary>
+    /// Stores a place version with its original archive ID, recording bounds and coordinates.
+    /// </summary>
+    public sealed record PlaceVersionRow(Guid ArchiveId, Guid PlaceId, DateTimeOffset RecordedAt,
+        DateTimeOffset SupersededAt, string Name, double? Latitude, double? Longitude);
+
     /// <summary>
     /// Stores the complete content and transaction-time bounds of a glossary version.
     /// </summary>

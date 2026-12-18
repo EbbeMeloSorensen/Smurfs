@@ -13,7 +13,7 @@ jest.mock("../../app/api/agent", () => ({
 const importJson = agent.Encyclopedia.importJson as jest.MockedFunction<typeof agent.Encyclopedia.importJson>;
 const preview: NativeImportReport = {
     dryRun: true,
-    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0 },
+    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0, places: 0, placeVersions: 0 },
     restored: false,
     targetNotEmpty: false,
     issues: []
@@ -126,7 +126,7 @@ test("downloads the native JSON with the export filename", async () => {
 test("reports dataset violations with links to the affected records", async () => {
     const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
     check.mockResolvedValueOnce({
-        people: 1, personVersions: 2, relations: 1, relationVersions: 1, terms: 0, termVersions: 0,
+        people: 1, personVersions: 2, relations: 1, relationVersions: 1, terms: 0, termVersions: 0, places: 0, placeVersions: 0,
         findings: [
             {
                 rule: "person.birth-bound", recordName: "Ada Lovelace", message: "Birth bound is outside the first interval.",
@@ -192,7 +192,7 @@ test("requires typed confirmation and revalidates the same file after clearing",
 });
 
 test("resets validation and confirmation when switching data scope", async () => {
-    importJson.mockResolvedValue({ ...preview, received: { ...preview.received, terms: 1, termVersions: 2 } });
+    importJson.mockResolvedValue({ ...preview, received: { ...preview.received, terms: 1, termVersions: 2, places: 3, placeVersions: 4 } });
     render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
     const file = chooseFile("snapshot.json");
     const scope = screen.getByLabelText("Scope");
@@ -211,6 +211,8 @@ test("resets validation and confirmation when switching data scope", async () =>
     fireEvent.click(screen.getByText("Validate file"));
     expect(await screen.findByRole("row", { name: "Terms 1" })).toBeVisible();
     expect(screen.getByRole("row", { name: "People 2" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Places 3" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Place versions 4" })).toBeVisible();
     expect(importJson).toHaveBeenLastCalledWith(file, true, "Entire");
     fireEvent.click(screen.getByRole("button", { name: "Clear Entire Encyclopedia" }));
     fireEvent.change(screen.getByLabelText("Type CLEAR ENCYCLOPEDIA to confirm"), { target: { value: "CLEAR PEOPLE" } });
@@ -219,4 +221,50 @@ test("resets validation and confirmation when switching data scope", async () =>
     fireEvent.click(screen.getByText("Confirm clear"));
     await screen.findByText(/Entire Encyclopedia cleared/);
     expect(agent.Encyclopedia.clear).toHaveBeenLastCalledWith("Entire");
+});
+
+test("validates and restores Places separately and requires CLEAR PLACES", async () => {
+    const report = { ...preview, received: { ...preview.received, places: 1, placeVersions: 2 } };
+    importJson.mockResolvedValueOnce(report).mockResolvedValueOnce({ ...report, dryRun: false, restored: true });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Places" } });
+    const file = chooseFile("places.json");
+    fireEvent.click(screen.getByText("Validate file"));
+    expect(await screen.findByRole("row", { name: "Place versions 2" })).toBeVisible();
+    expect(screen.queryByRole("row", { name: "Terms 0" })).toBeNull();
+    expect(screen.queryByRole("row", { name: "People 2" })).toBeNull();
+    expect(importJson).toHaveBeenCalledWith(file, true, "Places");
+    fireEvent.click(screen.getByText("Restore Places"));
+    await screen.findByText("Places restored.");
+    expect(importJson).toHaveBeenCalledWith(file, false, "Places");
+    fireEvent.click(screen.getByText("Clear Places"));
+    const confirm = screen.getByLabelText("Type CLEAR PLACES to confirm");
+    fireEvent.change(confirm, { target: { value: "CLEAR ENCYCLOPEDIA" } });
+    expect(screen.getByText("Confirm clear")).toBeDisabled();
+    fireEvent.change(confirm, { target: { value: "CLEAR PLACES" } });
+    fireEvent.click(screen.getByText("Confirm clear"));
+    await screen.findByText(/Places cleared/);
+    expect(agent.Encyclopedia.clear).toHaveBeenLastCalledWith("Places");
+});
+
+test("links place findings and warns about older combined backups", async () => {
+    const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
+    check.mockResolvedValueOnce({
+        people: 0, personVersions: 0, relations: 0, relationVersions: 0, terms: 0, termVersions: 0,
+        places: 2, placeVersions: 2, findings: [{
+            rule: "place.content", recordName: "Oslo", message: "Invalid latitude.", placeId: "oslo",
+            personId: null, relationId: null, profileOn: null, intervals: []
+        }]
+    });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Places" } });
+    fireEvent.click(screen.getByText("Check data"));
+    expect(await screen.findByRole("link", { name: "Oslo" })).toHaveAttribute("href", "/places/oslo");
+    expect(check).toHaveBeenCalledWith("Places");
+    expect(screen.queryByText("Valid intervals")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Entire" } });
+    importJson.mockResolvedValueOnce({ ...preview, legacyEntire: true });
+    chooseFile("older.json");
+    fireEvent.click(screen.getByText("Validate file"));
+    expect(await screen.findByText(/older backup contains no Places/)).toBeVisible();
 });

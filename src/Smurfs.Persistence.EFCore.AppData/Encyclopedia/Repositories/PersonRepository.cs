@@ -203,6 +203,13 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             result = result with { Terms = terms, TermVersions = versions };
         }
 
+        if (scope is DataScope.Places or DataScope.Entire)
+        {
+            var versions = await context.PlaceVersions.ExecuteDeleteAsync(cancellationToken);
+            var places = await context.Places.ExecuteDeleteAsync(cancellationToken);
+            result = result with { Places = places, PlaceVersions = versions };
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return result;
     }
@@ -259,10 +266,11 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             dryRun ? System.Data.IsolationLevel.RepeatableRead : System.Data.IsolationLevel.ReadCommitted;
         await using var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken);
         var people = rows.Scope is DataScope.People or DataScope.Entire;
+        var includePlaces = rows.Scope is DataScope.Places or DataScope.Entire;
         var glossary = rows.Scope is DataScope.Glossary or DataScope.Entire;
         if (!sqlite && !dryRun)
         {
-            // Lock all selected tables before checking emptiness or inserting either collection.
+            // Lock all selected tables before checking emptiness or inserting any collection.
             if (people)
             {
                 await context.Database.ExecuteSqlRawAsync(
@@ -277,6 +285,12 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
                 await context.Database.ExecuteSqlRawAsync(
                     """LOCK TABLE "Terms", "TermVersions" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
             }
+
+            if (includePlaces)
+            {
+                await context.Database.ExecuteSqlRawAsync(
+                    """LOCK TABLE "Places", "PlaceVersions" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
+            }
         }
 
         if (people && (await context.People.AnyAsync(cancellationToken) ||
@@ -289,6 +303,12 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         }
 
         if (glossary && (await context.Terms.AnyAsync(cancellationToken) || await context.TermVersions.AnyAsync(cancellationToken)))
+        {
+            return false;
+        }
+
+        if (includePlaces && (await context.Places.AnyAsync(cancellationToken) ||
+            await context.PlaceVersions.AnyAsync(cancellationToken)))
         {
             return false;
         }
@@ -307,6 +327,12 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             {
                 context.Terms.AddRange(rows.Terms);
                 context.TermVersions.AddRange(rows.TermVersions);
+            }
+
+            if (includePlaces)
+            {
+                context.Places.AddRange(rows.Places);
+                context.PlaceVersions.AddRange(rows.PlaceVersions);
             }
 
             await context.SaveChangesAsync(cancellationToken);

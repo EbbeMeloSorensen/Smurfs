@@ -39,6 +39,7 @@ public sealed class EncyclopediaController : BaseApiController
         var filename = scope switch
         {
             DataScope.Glossary => "glossary.json",
+            DataScope.Places => "places.json",
             DataScope.Entire => "encyclopedia-all.json",
             _ => "encyclopedia.json"
         };

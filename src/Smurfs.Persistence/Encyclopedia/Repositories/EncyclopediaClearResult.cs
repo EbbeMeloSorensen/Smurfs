@@ -5,4 +5,4 @@ namespace Smurfs.Persistence.Encyclopedia.Repositories;
 /// </summary>
 public sealed record EncyclopediaClearResult(
     int People, int PersonVersions, int PersonImportReferences, int PersonRelations, int PersonRelationVersions,
-    int Terms = 0, int TermVersions = 0);
+    int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0);

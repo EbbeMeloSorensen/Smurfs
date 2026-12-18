@@ -6,11 +6,13 @@ import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
 
 const scopes = {
     Entire: { label: "Entire Encyclopedia", phrase: "CLEAR ENCYCLOPEDIA", file: "encyclopedia-all.json",
-        includes: "people, relations, glossary terms and all their history" },
+        includes: "people, relations, glossary terms, places and all their history" },
     People: { label: "People", phrase: "CLEAR PEOPLE", file: "encyclopedia.json",
         includes: "people, relations and their history" },
     Glossary: { label: "Glossary", phrase: "CLEAR GLOSSARY", file: "glossary.json",
-        includes: "glossary terms and their history" }
+        includes: "glossary terms and their history" },
+    Places: { label: "Places", phrase: "CLEAR PLACES", file: "places.json",
+        includes: "places and their history" }
 } as const;
 
 const collections = {
@@ -19,14 +21,20 @@ const collections = {
     personRelations: "Person relations",
     personRelationVersions: "Person relation versions",
     terms: "Terms",
-    termVersions: "Term versions"
+    termVersions: "Term versions",
+    places: "Places",
+    placeVersions: "Place versions"
 } as const;
 
 export default function EncyclopediaData() {
     const [scope, setScope] = useState<DataScope>("People");
     const { label, phrase, file: filename, includes } = scopes[scope];
-    const visibleCollections = (Object.keys(collections) as (keyof typeof collections)[]).filter(key =>
-        scope === "Entire" || (key === "terms" || key === "termVersions") === (scope === "Glossary"));
+    const visibleCollections = (Object.keys(collections) as (keyof typeof collections)[]).filter(key => {
+        if (scope === "Entire") return true;
+        if (key === "terms" || key === "termVersions") return scope === "Glossary";
+        if (key === "places" || key === "placeVersions") return scope === "Places";
+        return scope === "People";
+    });
     const [file, setFile] = useState<File>();
     const [report, setReport] = useState<NativeImportReport>();
     const [importErrors, setImportErrors] = useState<string[]>([]);
@@ -156,6 +164,8 @@ export default function EncyclopediaData() {
                 {importErrors.length > 0 && <Message negative role="alert" list={importErrors} />}
                 {report && (
                     <>
+                        {report.legacyEntire && <Message warning role="alert"
+                            content="This older backup contains no Places. Export any existing places before clearing the Encyclopedia." />}
                         <Table compact definition>
                             <caption>Rows in the selected file</caption>
                             <Table.Body>

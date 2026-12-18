@@ -24,12 +24,13 @@ public static class ImportEncyclopedia
     /// Reports the number of rows in each native collection.
     /// </summary>
     public sealed record NativeImportCounts(int People, int PersonVersions, int PersonRelations, int PersonRelationVersions,
-        int Terms = 0, int TermVersions = 0);
+        int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0);
 
     /// <summary>
     /// Reports validation and restore outcomes without including personal data.
     /// </summary>
-    public sealed record NativeImportReport(bool DryRun, NativeImportCounts Received, bool Restored, bool TargetNotEmpty, IReadOnlyList<NativeImportIssue> Issues);
+    public sealed record NativeImportReport(bool DryRun, NativeImportCounts Received, bool Restored, bool TargetNotEmpty, IReadOnlyList<NativeImportIssue> Issues,
+        bool LegacyEntire = false);
 
     /// <summary>
     /// Checks the snapshot and delegates an atomic restore to the repository.
@@ -42,13 +43,18 @@ public static class ImportEncyclopedia
             var snapshot = request.Snapshot;
             var counts = new NativeImportCounts(snapshot.People?.Count ?? 0, snapshot.PersonVersions?.Count ?? 0,
                 snapshot.PersonRelations?.Count ?? 0, snapshot.PersonRelationVersions?.Count ?? 0,
-                snapshot.Terms?.Count ?? 0, snapshot.TermVersions?.Count ?? 0);
+                snapshot.Terms?.Count ?? 0, snapshot.TermVersions?.Count ?? 0,
+                snapshot.Places?.Count ?? 0, snapshot.PlaceVersions?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
             var glossary = request.Scope is DataScope.Glossary or DataScope.Entire;
-            if (snapshot.FormatVersion != (glossary ? 2 : 1) ||
-                snapshot.Scope != (glossary ? request.Scope.ToString() : null) ||
+            var legacyEntire = request.Scope == DataScope.Entire && snapshot.FormatVersion == 2;
+            var includePlaces = request.Scope == DataScope.Places || (request.Scope == DataScope.Entire && !legacyEntire);
+            var expectedVersion = includePlaces ? 3 : glossary ? 2 : 1;
+            if (snapshot.FormatVersion != expectedVersion ||
+                snapshot.Scope != (request.Scope == DataScope.People ? null : request.Scope.ToString()) ||
                 (!glossary && (snapshot.Terms != null || snapshot.TermVersions != null)) ||
-                (request.Scope == DataScope.Glossary && (counts.People != 0 || counts.PersonVersions != 0 ||
+                (!includePlaces && (snapshot.Places != null || snapshot.PlaceVersions != null)) ||
+                (request.Scope is DataScope.Glossary or DataScope.Places && (counts.People != 0 || counts.PersonVersions != 0 ||
                     counts.PersonRelations != 0 || counts.PersonRelationVersions != 0)))
             {
                 issues.Add(new NativeImportIssue("formatVersion", null, "The file format or scope does not match the selected scope."));
@@ -58,7 +64,16 @@ public static class ImportEncyclopedia
             var terms = ReadRows(glossary ? snapshot.Terms : [], "terms", row => row.Id, issues, cancellationToken);
             var termVersions = ReadRows(glossary ? snapshot.TermVersions : [], "termVersions",
                 row => row.ArchiveId, issues, cancellationToken);
-            ValidateTerms(terms, termVersions.Values, issues, cancellationToken);
+            ValidateHistory("term", terms, termVersions.Values.Select(entry =>
+                (entry.Position, entry.Row.TermId, entry.Row.RecordedAt, entry.Row.SupersededAt,
+                    string.IsNullOrWhiteSpace(entry.Row.Name) ? "Name is required." : null)), issues, cancellationToken);
+
+            var places = ReadRows(includePlaces ? snapshot.Places : [], "places", row => row.Id, issues, cancellationToken);
+            var placeVersions = ReadRows(includePlaces ? snapshot.PlaceVersions : [], "placeVersions",
+                row => row.ArchiveId, issues, cancellationToken);
+            ValidateHistory("place", places, placeVersions.Values.Select(entry =>
+                (entry.Position, entry.Row.PlaceId, entry.Row.RecordedAt, entry.Row.SupersededAt,
+                    PlaceValidation.Validate(entry.Row.Name, entry.Row.Latitude, entry.Row.Longitude))), issues, cancellationToken);
 
             var people = ReadRows(snapshot.People, "people", row => row.Id, issues, cancellationToken);
             var versions = ReadRows(snapshot.PersonVersions, "personVersions", row => row.ArchiveId, issues, cancellationToken);
@@ -128,56 +143,78 @@ public static class ImportEncyclopedia
                     Description = entry.Row.Description
                 }).ToArray();
 
+            var restoredPlaces = places.Values.ToDictionary(entry => entry.Row.Id,
+                entry => new Place(entry.Row.Id, entry.Row.DeletedAt) { CreatedAt = entry.Row.CreatedAt });
+            var restoredPlaceVersions = placeVersions.Values.Select(entry =>
+                new PlaceVersion(restoredPlaces[entry.Row.PlaceId], entry.Row.ArchiveId, entry.Row.SupersededAt)
+                {
+                    RecordedAt = entry.Row.RecordedAt,
+                    Name = entry.Row.Name,
+                    Latitude = entry.Row.Latitude,
+                    Longitude = entry.Row.Longitude
+                }).ToArray();
+
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
             var empty = await unit.People.TryRestoreAsync(new EncyclopediaRestore(restoredPeople.Values,
                 restoredVersions, restoredRelations.Values, restoredRelationVersions, restoredTerms.Values,
-                restoredTermVersions, request.Scope), request.DryRun, cancellationToken);
-            return new NativeImportReport(request.DryRun, counts, empty && !request.DryRun, !empty, []);
+                restoredTermVersions, restoredPlaces.Values, restoredPlaceVersions, request.Scope), request.DryRun, cancellationToken);
+            return new NativeImportReport(request.DryRun, counts, empty && !request.DryRun, !empty, [], legacyEntire);
         }
 
-        private static void ValidateTerms(
-            Dictionary<Guid, (int Position, EncyclopediaExport.IdentityRow Row)> terms,
-            IEnumerable<(int Position, EncyclopediaExport.TermVersionRow Row)> versions,
+        private static void ValidateHistory(string kind,
+            Dictionary<Guid, (int Position, EncyclopediaExport.IdentityRow Row)> identities,
+            IEnumerable<(int Position, Guid Id, DateTimeOffset RecordedAt, DateTimeOffset SupersededAt, string? Error)> versions,
             List<NativeImportIssue> issues, CancellationToken cancellationToken)
         {
-            var histories = versions.ToLookup(entry => entry.Row.TermId);
-            foreach (var (position, row) in versions)
+            var collection = kind + "s";
+            var versionCollection = kind + "Versions";
+            var histories = versions.ToLookup(version => version.Id);
+            foreach (var history in histories)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!terms.ContainsKey(row.TermId))
+                foreach (var version in history)
                 {
-                    issues.Add(new("termVersions", position, "TermId must reference a row in terms."));
-                }
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!identities.ContainsKey(version.Id))
+                    {
+                        issues.Add(new(versionCollection, version.Position, $"The {kind} ID must reference a row in {collection}."));
+                    }
 
-                if (string.IsNullOrWhiteSpace(row.Name) || row.RecordedAt >= row.SupersededAt ||
-                    row.RecordedAt.Offset != TimeSpan.Zero || row.SupersededAt.Offset != TimeSpan.Zero)
-                {
-                    issues.Add(new("termVersions", position, "Supply a name and a positive recording interval in UTC."));
+                    if (version.Error != null)
+                    {
+                        issues.Add(new(versionCollection, version.Position, version.Error));
+                    }
+
+                    if (version.RecordedAt >= version.SupersededAt || version.RecordedAt.Offset != TimeSpan.Zero ||
+                        version.SupersededAt.Offset != TimeSpan.Zero)
+                    {
+                        issues.Add(new(versionCollection, version.Position, "Supply a positive recording interval in UTC."));
+                    }
                 }
             }
 
-            foreach (var (position, term) in terms.Values)
+            foreach (var (position, identity) in identities.Values)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var expected = term.CreatedAt;
-                if (expected.Offset != TimeSpan.Zero || (term.DeletedAt is { } deleted && deleted.Offset != TimeSpan.Zero))
+                var expected = identity.CreatedAt;
+                if (expected.Offset != TimeSpan.Zero || (identity.DeletedAt is { } deleted && deleted.Offset != TimeSpan.Zero))
                 {
-                    issues.Add(new("terms", position, "Term timestamps must be in UTC."));
+                    issues.Add(new(collection, position, "Timestamps must be in UTC."));
                 }
 
-                foreach (var entry in histories[term.Id].OrderBy(entry => entry.Row.RecordedAt))
+                foreach (var entry in histories[identity.Id].OrderBy(entry => entry.RecordedAt))
                 {
-                    if (entry.Row.RecordedAt != expected || entry.Row.RecordedAt > term.DeletedAt)
+                    if (entry.RecordedAt != expected || entry.RecordedAt > identity.DeletedAt)
                     {
-                        issues.Add(new("termVersions", entry.Position, "Term history must be contiguous from creation with no updates after deletion."));
+                        issues.Add(new(versionCollection, entry.Position,
+                            "History must be contiguous from creation with no updates after deletion."));
                     }
 
-                    expected = entry.Row.SupersededAt;
+                    expected = entry.SupersededAt;
                 }
 
-                if (!histories.Contains(term.Id) || expected != DateTimeOffset.MaxValue)
+                if (!histories.Contains(identity.Id) || expected != DateTimeOffset.MaxValue)
                 {
-                    issues.Add(new("terms", position, "A term must have one current version."));
+                    issues.Add(new(collection, position, $"A {kind} must have one current version."));
                 }
             }
         }

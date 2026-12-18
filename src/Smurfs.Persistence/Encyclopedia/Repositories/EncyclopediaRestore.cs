@@ -12,4 +12,6 @@ public sealed record EncyclopediaRestore(
     IReadOnlyCollection<PersonRelationVersion> PersonRelationVersions,
     IReadOnlyCollection<Term> Terms,
     IReadOnlyCollection<TermVersion> TermVersions,
+    IReadOnlyCollection<Place> Places,
+    IReadOnlyCollection<PlaceVersion> PlaceVersions,
     DataScope Scope);

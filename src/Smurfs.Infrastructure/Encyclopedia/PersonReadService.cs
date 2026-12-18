@@ -85,15 +85,27 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                 version.RecordedAt, version.SupersededAt, version.Name, version.Description))
             .ToListAsync(cancellationToken) : null;
 
+        var includePlaces = scope is DataScope.Places or DataScope.Entire;
+        var places = includePlaces ? await context.Places.AsNoTracking()
+            .Select(place => new EncyclopediaExport.IdentityRow(place.Id, place.CreatedAt, place.DeletedAt))
+            .ToListAsync(cancellationToken) : null;
+        var placeVersions = includePlaces ? await context.PlaceVersions.AsNoTracking()
+            .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
+            .Select(version => new EncyclopediaExport.PlaceVersionRow(version.ArchiveId, version.PlaceId,
+                version.RecordedAt, version.SupersededAt, version.Name, version.Latitude, version.Longitude))
+            .ToListAsync(cancellationToken) : null;
+
         await transaction.CommitAsync(cancellationToken);
-        return new EncyclopediaExport(glossary ? 2 : 1,
+        return new EncyclopediaExport(includePlaces ? 3 : glossary ? 2 : 1,
             people.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             personVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
             relations.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             relationVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
-            glossary ? scope.ToString() : null,
+            scope == DataScope.People ? null : scope.ToString(),
             terms?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
-            termVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray());
+            termVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
+            places?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
+            placeVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray());
     }
 
     /// <inheritdoc />

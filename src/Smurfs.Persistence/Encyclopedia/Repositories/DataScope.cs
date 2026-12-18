@@ -16,7 +16,12 @@ public enum DataScope
     Glossary = 2,
 
     /// <summary>
-    /// People and Glossary together, including their histories.
+    /// Places and their transaction-time histories.
+    /// </summary>
+    Places = 8,
+
+    /// <summary>
+    /// People, Glossary and Places together, including their histories.
     /// </summary>
     Entire = 4
 }

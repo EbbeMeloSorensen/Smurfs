@@ -199,19 +199,22 @@ Send an authenticated `GET /api/encyclopedia/export?scope=Entire` for one consis
 | --- | --- | --- |
 | `People` | `encyclopedia.json` | Format 1 with `people`, `personVersions`, `personRelations` and `personRelationVersions`. |
 | `Glossary` | `glossary.json` | Format 2 with `scope` set to `Glossary`, `terms` and `termVersions`. The four People arrays are empty. |
-| `Entire` | `encyclopedia-all.json` | Format 2 with `scope` set to `Entire` and all six arrays. |
+| `Places` | `places.json` | Format 3 with `scope` set to `Places`, `places` and `placeVersions`. The four People arrays are empty. |
+| `Entire` | `encyclopedia-all.json` | Format 3 with `scope` set to `Entire` and all eight arrays. |
 
 The response is a `200 OK` JSON attachment. Each file includes `formatVersion`, the selected identities including deleted rows, and all their versions including superseded rows. Original IDs, timestamps, nulls and temporal bounds are preserved. Legacy import references remain outside the file. Identities are ordered by creation time and versions by recording time, oldest first with IDs breaking ties. Unauthenticated requests return `401`.
 
 ## Check Encyclopedia data
 
-Send an authenticated `GET /api/encyclopedia/check` for counts and findings from a consistent read-only snapshot. The check covers active identities and current versions in the requested scope. People checks include past valid-time intervals. Glossary checks flag missing or multiple current versions, blank names and invalid recording times. It skips soft-deleted identities and reports active relations that refer to inactive participants.
+Send an authenticated `GET /api/encyclopedia/check` for counts and findings from a consistent read-only snapshot. The check covers active identities and current versions in the requested scope. People checks include past valid-time intervals. Glossary and Places checks flag missing or multiple current versions, blank names and invalid recording times. Places checks also validate coordinates. The check skips soft-deleted identities and reports active relations that refer to inactive participants.
 
 Findings include missing versions, invalid or overlapping intervals, gaps in lifelines, inconsistent or out-of-range lifespan bounds, identical adjacent profiles, and invalid relation assertions. Each finding includes a rule code, record identifiers, and any relevant interval dates and archive IDs. The check applies rules that can be evaluated from stored data.
 
 ## Restore a native Encyclopedia export
 
-Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
+Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term and place histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
+
+Each place version records its name, nullable latitude and nullable longitude. Coordinates must satisfy the same bounds as [place creation](#create-a-place). Format 3 requires both place arrays even when empty. Older format 2 `Entire` files remain supported. The report sets `legacyEntire` to true for these files and the WebClient warns that they contain no Places. All three collections must still be empty before a combined restore.
 
 Set `dryRun=false` to repeat validation and restore. Only the selected scope must be empty, including deleted rows and, for People, legacy import references. Existing data in that scope returns `409`. The server checks emptiness and restores all selected collections in one transaction. Other scopes remain untouched.
 
@@ -362,9 +365,9 @@ An unknown person or one hidden at `knownAt` returns `404`. A visible person wit
 
 ## Clear Encyclopedia
 
-For [UC-014](../requirements/use-cases.md#uc-014-clear-encyclopedia), send an authenticated `DELETE /api/encyclopedia/clear/{scope}` with `People`, `Glossary` or `Entire` and no body. The WebClient uses this explicit route so older servers reject scoped clears. The original `DELETE /api/encyclopedia` defaults to People.
+For [UC-014](../requirements/use-cases.md#uc-014-clear-encyclopedia), send an authenticated `DELETE /api/encyclopedia/clear/{scope}` with `People`, `Glossary`, `Places` or `Entire` and no body. The WebClient uses this explicit route so older servers reject scoped clears. The original `DELETE /api/encyclopedia` defaults to People.
 
-Clearing permanently removes the selected identities and all history, including deleted and superseded rows. Clearing People also removes legacy import references. A combined clear commits both collections together or rolls everything back. The response is `200 OK` with per-table counts. Empty tables return zero. VillageLife, Identity and migration history remain untouched.
+Clearing permanently removes the selected identities and all history, including deleted and superseded rows. Clearing People also removes legacy import references. A combined clear commits all three collections together or rolls everything back. The response is `200 OK` with per-table counts. Empty tables return zero. VillageLife, Identity and migration history remain untouched.
 
 ![Encyclopedia clear sequence](../_generated/diagrams/behavioral/diagrams/api-clear-encyclopedia.svg)
 
@@ -382,7 +385,7 @@ The **Places** tab opens the authenticated `/places` page. **Search** applies th
 
 Under **Current knowledge**, choose **Create place** and enter a name. Latitude and longitude are optional. Use a decimal point or comma. **Edit place** saves the complete name and coordinates with the current archive ID. Clear either field to remove that coordinate. If another edit has changed the version, copy any edits to keep before choosing **Reload place**. **Delete place** asks for confirmation and preserves earlier snapshots.
 
-The client uses the Places API for [creation](#create-a-place), [paging](#list-places), [details](#read-a-place), [updates](#update-a-place) and [deletion](#delete-a-place). Data tools currently cover People and Glossary only.
+The client uses the Places API for [creation](#create-a-place), [paging](#list-places), [details](#read-a-place), [updates](#update-a-place) and [deletion](#delete-a-place).
 
 ## WebClient Glossary page
 
@@ -394,12 +397,12 @@ The workflows use the glossary API for [creation](#create-a-glossary-term), [pag
 
 ## WebClient Encyclopedia data
 
-Open **Data tools** from the navigation bar at `/data-tools`. Old `/people/data` bookmarks redirect here. **Scope** defaults to **People**. Select **Glossary** for terms only or **Entire Encyclopedia** for both datasets. The choice applies to every tool.
+Open **Data tools** from the navigation bar at `/data-tools`. Old `/people/data` bookmarks redirect here. **Scope** defaults to **People**. Select **Glossary** for terms, **Places** for places, or **Entire Encyclopedia** for all three datasets. The choice applies to every tool.
 
 - **Export JSON** downloads the selected history.
 - **Import** accepts a file exported for the same scope. **Validate file** previews counts and issues. Restore becomes available only after successful validation against an empty target scope. Changing the file or scope invalidates the preview.
 - **Check data** reports active counts and findings for the selected scope without writing. Follow links to available records.
-- **Clear data** requires typing `CLEAR PEOPLE`, `CLEAR GLOSSARY` or `CLEAR ENCYCLOPEDIA` and choosing **Confirm clear**. Changing scope cancels confirmation. Clearing keeps the selected file but requires a fresh validation.
+- **Clear data** requires typing `CLEAR PEOPLE`, `CLEAR GLOSSARY`, `CLEAR PLACES` or `CLEAR ENCYCLOPEDIA` and choosing **Confirm clear**. Changing scope cancels confirmation. Clearing keeps the selected file but requires a fresh validation.
 
 ## WebClient person details
 

@@ -21,7 +21,7 @@ Open [the WebClient](http://localhost:3000) and sign in. The development client 
 - **People** opens the Encyclopedia. Set **Valid on** and **Known at** in **Bitemporal view**, then apply the settings with **Search**. **Include dead** adds deceased people to the results. Person details, relations, and lifelines are read-only when viewing a historical snapshot.
 - **Glossary** opens the paged term list. Search by name, sort by name or newest first, and open a term to read its full description. Create, edit and delete terms in **Current knowledge**. A **Historical snapshot** is read-only.
 - **Places** opens the paged place list. Search by name and sort by name or newest first. Create, edit and delete places in **Current knowledge**. Latitude and longitude are independently optional. Historical snapshots are read-only.
-- **Data tools** opens `/data-tools`. Choose **People** (default), **Glossary** or **Entire Encyclopedia** for export, validation, restore, checks and permanent clearing. Places are outside these scopes. A backup must match the selected scope. Changing scope requires fresh validation and cancels any pending clear confirmation.
+- **Data tools** opens `/data-tools`. Choose **People** (default), **Glossary**, **Places** or **Entire Encyclopedia** for export, validation, restore, checks and permanent clearing. Entire Encyclopedia includes all three datasets. Older combined backups contain no Places. A backup must match the selected scope. Changing scope requires fresh validation and cancels any pending clear confirmation.
 
 See the [WebClient and HTTP API workflows](../../docs/behavioral/http-api.md) for the full behavior and the [use-case catalog](../../docs/requirements/use-cases.md) for scenarios and exceptions.
 

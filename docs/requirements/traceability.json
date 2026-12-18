@@ -354,7 +354,7 @@
         "api-clear-encyclopedia",
         "webclient-encyclopedia-data"
       ],
-      "automated": ["IT-035", "IT-058", "WT-059"]
+      "automated": ["IT-035", "IT-058", "WT-059", "WT-066"]
     },
     "FR-018": {
       "classification": "Functionality",
@@ -422,7 +422,7 @@
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-import-native-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-041", "WT-043", "IT-058", "WT-059"]
+      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066"]
     },
     "FR-025": {
       "classification": "Functionality",
@@ -430,7 +430,7 @@
       "method": "SQLite integration and WebClient verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-check-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-044", "WT-045", "IT-058"]
+      "automated": ["IT-044", "WT-045", "IT-058", "WT-067"]
     },
     "FR-031": {
       "classification": "Functionality",
@@ -1371,6 +1371,16 @@
       "title": "Validates coordinate bounds and allows a missing latitude",
       "file": "src/Smurfs.WebClient/src/features/places/Places.test.tsx",
       "symbol": "validates coordinate bounds and allows a missing latitude"
+    },
+    "WT-066": {
+      "title": "Restore and clear Places independently",
+      "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
+      "symbol": "validates and restores Places separately and requires CLEAR PLACES"
+    },
+    "WT-067": {
+      "title": "Link place findings and identify older combined backups",
+      "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
+      "symbol": "links place findings and warns about older combined backups"
     },
     "WT-059": {
       "title": "Reset validation and confirmation after changing scope",
