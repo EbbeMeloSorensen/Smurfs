@@ -163,6 +163,56 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                     b.ToTable("PersonVersions");
                 });
 
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.Place", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Places");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PlaceVersion", b =>
+                {
+                    b.Property<Guid>("ArchiveId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PlaceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("SupersededAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ArchiveId");
+
+                    b.HasIndex("PlaceId", "SupersededAt")
+                        .IsUnique();
+
+                    b.ToTable("PlaceVersions");
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.Term", b =>
                 {
                     b.Property<Guid>("Id")
@@ -341,6 +391,17 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                         .IsRequired();
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PlaceVersion", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Place", "Place")
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Place");
                 });
 
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermVersion", b =>

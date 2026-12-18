@@ -67,6 +67,23 @@ entity "TermVersions" as TermVersionsTable {
   UNIQUE (TermId, SupersededAt)
 }
 TermVersionsTable "0..*" --> "1" TermsTable : TermId (Restrict)
+entity "Places" as PlacesTable {
+  * Id : Guid <<PK>>
+  * CreatedAt : DateTimeOffset
+  DeletedAt : DateTimeOffset?
+}
+entity "PlaceVersions" as PlaceVersionsTable {
+  * ArchiveId : Guid <<PK>>
+  * PlaceId : Guid <<FK>>
+  * RecordedAt : DateTimeOffset
+  * SupersededAt : DateTimeOffset
+  * Name : string
+  Latitude : double?
+  Longitude : double?
+  --
+  UNIQUE (PlaceId, SupersededAt)
+}
+PlaceVersionsTable "0..*" --> "1" PlacesTable : PlaceId (Restrict)
 entity "People" as PeopleTable {
   * Id : Guid <<PK>>
   * CreatedAt : DateTimeOffset

@@ -50,6 +50,16 @@ public abstract class DataContext : DbContext
     public DbSet<TermVersion> TermVersions { get; set; }
 
     /// <summary>
+    /// Gets or sets the Encyclopedia place identities.
+    /// </summary>
+    public DbSet<Place> Places { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recorded versions of Encyclopedia places.
+    /// </summary>
+    public DbSet<PlaceVersion> PlaceVersions { get; set; }
+
+    /// <summary>
     /// Gets or sets the Encyclopedia relationship identities.
     /// </summary>
     public DbSet<PersonRelation> PersonRelations { get; set; }
@@ -85,6 +95,7 @@ public abstract class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new SmurfConfiguration());
         modelBuilder.ApplyConfiguration(new PersonVersionConfiguration());
         modelBuilder.ApplyConfiguration(new TermVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaceVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PersonRelationVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PersonImportReferenceConfiguration());
     }

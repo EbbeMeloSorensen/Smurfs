@@ -1,7 +1,7 @@
 namespace Smurfs.Domain.Encyclopedia;
 
 /// <summary>
-/// Records a placeÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s name and optional coordinates over a transaction-time interval.
+/// Records the name and optional coordinates of a place over a transaction-time interval.
 /// </summary>
 public class PlaceVersion
 {

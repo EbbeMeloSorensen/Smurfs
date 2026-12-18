@@ -29,6 +29,9 @@ public sealed class UnitOfWork : IUnitOfWork
     /// <inheritdoc />
     public ITermRepository Terms { get; }
 
+    /// <inheritdoc />
+    public IPlaceRepository Places { get; }
+
     /// <summary>
     /// Takes ownership of the context and creates repositories sharing it.
     /// </summary>
@@ -46,6 +49,7 @@ public sealed class UnitOfWork : IUnitOfWork
         Smurfs = new SmurfRepository(_context);
         People = new PersonRepository(_context);
         Terms = new TermRepository(_context);
+        Places = new PlaceRepository(_context);
     }
 
     /// <inheritdoc />

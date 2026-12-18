@@ -16,7 +16,7 @@ public enum DataScope
     Glossary = 2,
 
     /// <summary>
-    /// All persisted Encyclopedia collections together.
+    /// People and Glossary together, including their histories.
     /// </summary>
     Entire = 4
 }

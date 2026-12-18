@@ -33,6 +33,14 @@ public interface IUnitOfWork : IAsyncDisposable
     ITermRepository Terms { get; }
 
     /// <summary>
+    /// Gets the Encyclopedia place repository participating in this session.
+    /// </summary>
+    /// <exception cref="NotSupportedException">
+    /// The adapter does not support the Encyclopedia model.
+    /// </exception>
+    IPlaceRepository Places { get; }
+
+    /// <summary>
     /// Persists changes staged in this session.
     /// </summary>
     /// <param name="cancellationToken">

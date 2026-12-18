@@ -24,10 +24,12 @@ component "Smurfs.Persistence" as SmurfContracts {
   class EncyclopediaRestore
   interface IPersonRepository
   interface ITermRepository
+  interface IPlaceRepository
   interface IUnitOfWork {
     +Smurfs : ISmurfRepository {get;}
     +People : IPersonRepository {get;}
     +Terms : ITermRepository {get;}
+    +Places : IPlaceRepository {get;}
     +CompleteAsync(cancellationToken) : Task
   }
   interface IUnitOfWorkFactory {
@@ -38,8 +40,10 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class SmurfRepository
   class PersonRepository
   class TermRepository
+  class PlaceRepository
   class PersonVersionConfiguration
   class TermVersionConfiguration
+  class PlaceVersionConfiguration
   class PersonRelationVersionConfiguration
   class PersonImportReferenceConfiguration
   class PersonImportReference
@@ -51,8 +55,10 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
     +Pets : DbSet<Pet> {get; set;}
     +People : DbSet<Person> {get; set;}
     +Terms : DbSet<Term> {get; set;}
+    +Places : DbSet<Place> {get; set;}
     +PersonVersions : DbSet<PersonVersion> {get; set;}
     +TermVersions : DbSet<TermVersion> {get; set;}
+    +PlaceVersions : DbSet<PlaceVersion> {get; set;}
     +PersonRelations : DbSet<PersonRelation> {get; set;}
     +PersonRelationVersions : DbSet<PersonRelationVersion> {get; set;}
     {static} +Configure(modelBuilder) : void
@@ -79,8 +85,10 @@ component "Smurfs.Domain" as Domain {
   class Pet
   class Person
   class Term
+  class Place
   class PersonVersion
   class TermVersion
+  class PlaceVersion
   class PersonRelation
   class PersonRelationVersion
 }
@@ -109,8 +117,10 @@ IUnitOfWork <|.. UnitOfWork
 IUnitOfWorkFactory <|.. UnitOfWorkFactory
 IUnitOfWork --> IPersonRepository : exposes
 IUnitOfWork --> ITermRepository : exposes
+IUnitOfWork --> IPlaceRepository : exposes
 IPersonRepository <|.. PersonRepository
 ITermRepository <|.. TermRepository
+IPlaceRepository <|.. PlaceRepository
 IPersonRepository ..> DataScope : selects collections
 IPersonRepository ..> EncyclopediaRestore : accepts
 PersonRepository ..> DataScope : selects collections
@@ -124,17 +134,24 @@ EncyclopediaRestore ..> PersonRelation : identities
 EncyclopediaRestore ..> PersonRelationVersion : history
 IPersonRepository ..> PersonVersion : manages timeline
 ITermRepository ..> TermVersion : manages versions
+IPlaceRepository ..> PlaceVersion : manages versions
 PersonRepository ..> PersonVersion : manages timeline
 TermRepository ..> TermVersion : manages versions
+PlaceRepository ..> PlaceVersion : manages versions
 PersonRepository --> DataContext : stages in
 TermRepository --> DataContext : stages in
+PlaceRepository --> DataContext : stages in
 TermRepository ..> Term : checks and soft-deletes
+PlaceRepository ..> Place : checks and soft-deletes
 PersonVersionConfiguration ..> PersonVersion : configures
 TermVersionConfiguration ..> TermVersion : configures
+PlaceVersionConfiguration ..> PlaceVersion : configures
 PersonVersionConfiguration ..> Person : configures principal
 TermVersionConfiguration ..> Term : configures principal
+PlaceVersionConfiguration ..> Place : configures principal
 DataContext ..> PersonVersionConfiguration : applies
 DataContext ..> TermVersionConfiguration : applies
+DataContext ..> PlaceVersionConfiguration : applies
 DataContext ..> PersonRelationVersionConfiguration : applies
 DataContext .up.> PersonRelation : entity set
 DataContext .up.> PersonRelationVersion : entity set
@@ -147,10 +164,13 @@ PersonImportReferenceConfiguration ..> PersonImportReference : configures
 PersonImportReferenceConfiguration ..> Person : configures principal
 DataContext .up.> Person : entity set
 DataContext .up.> Term : entity set
+DataContext .up.> Place : entity set
 DataContext .up.> PersonVersion : entity set
 DataContext .up.> TermVersion : entity set
+DataContext .up.> PlaceVersion : entity set
 UnitOfWork --> PersonRepository : constructs
 UnitOfWork --> TermRepository : constructs
+UnitOfWork --> PlaceRepository : constructs
 IUnitOfWork --> ISmurfRepository : exposes
 IUnitOfWorkFactory ..> IUnitOfWork : creates
 UnitOfWork --> SmurfRepository : constructs
