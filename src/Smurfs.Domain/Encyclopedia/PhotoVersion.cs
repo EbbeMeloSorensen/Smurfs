@@ -61,7 +61,97 @@ public class PhotoVersion
     public required string FilePath { get; init; }
 
     /// <summary>
+    /// Gets the title of the photograph.
+    /// </summary>
+    public string? Title { get; init; }
+
+    /// <summary>
     /// Gets the description, if supplied.
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>
+    /// Gets the category assigned to the photograph.
+    /// </summary>
+    public string? Category { get; init; }
+
+    /// <summary>
+    /// Gets the source from which the photograph was obtained.
+    /// </summary>
+    public string? Source { get; init; }
+
+    /// <summary>
+    /// Gets the name of the photographer.
+    /// </summary>
+    public string? Photographer { get; init; }
+
+    /// <summary>
+    /// Gets the copyright notice for the photograph.
+    /// </summary>
+    public string? Copyright { get; init; }
+
+    /// <summary>
+    /// Gets the local date and time of capture, with the UTC offset stored separately.
+    /// </summary>
+    public DateTime? DateTaken { get; init; }
+
+    /// <summary>
+    /// Gets the offset from UTC at capture, or null if unknown.
+    /// </summary>
+    public TimeSpan? UtcOffset { get; init; }
+
+    /// <summary>
+    /// Gets the capture latitude in decimal degrees, positive north.
+    /// </summary>
+    public double? Latitude { get; init; }
+
+    /// <summary>
+    /// Gets the capture longitude in decimal degrees, positive east.
+    /// </summary>
+    public double? Longitude { get; init; }
+
+    /// <summary>
+    /// Gets the capture altitude in metres above sea level.
+    /// </summary>
+    public double? Altitude { get; init; }
+
+    /// <summary>
+    /// Gets the stored image width in pixels before applying orientation.
+    /// </summary>
+    public int? Width { get; init; }
+
+    /// <summary>
+    /// Gets the stored image height in pixels before applying orientation.
+    /// </summary>
+    public int? Height { get; init; }
+
+    /// <summary>
+    /// Gets the EXIF orientation code (1 through 8).
+    /// </summary>
+    public int? Orientation { get; init; }
+
+    /// <summary>
+    /// Gets the size of the image file in bytes.
+    /// </summary>
+    public long? FileSize { get; init; }
+
+    /// <summary>
+    /// Gets the image file format, such as JPEG or PNG.
+    /// </summary>
+    public string? FileType { get; init; }
+
+    /// <summary>
+    /// Gets the manufacturer of the camera.
+    /// </summary>
+    public string? CameraMake { get; init; }
+
+    /// <summary>
+    /// Gets the model of the camera.
+    /// </summary>
+    public string? CameraModel { get; init; }
+
+    /// <summary>
+    /// Gets the hexadecimal SHA-256 hash of the file contents.
+    /// </summary>
+    public string? FileHash { get; init; }
 }

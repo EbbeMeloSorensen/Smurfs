@@ -73,7 +73,25 @@ class PhotoVersion {
   +RecordedAt : DateTimeOffset
   +SupersededAt : DateTimeOffset
   +FilePath : string
+  +Title : string?
   +Description : string?
+  +Category : string?
+  +Source : string?
+  +Photographer : string?
+  +Copyright : string?
+  +DateTaken : DateTime?
+  +UtcOffset : TimeSpan?
+  +Latitude : double?
+  +Longitude : double?
+  +Altitude : double?
+  +Width : int?
+  +Height : int?
+  +Orientation : int?
+  +FileSize : long?
+  +FileType : string?
+  +CameraMake : string?
+  +CameraModel : string?
+  +FileHash : string?
 }
 PhotoVersion "0..*" --> "1" Photo : Photo
 class Place {
