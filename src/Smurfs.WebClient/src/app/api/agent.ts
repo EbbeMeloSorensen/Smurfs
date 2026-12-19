@@ -5,7 +5,7 @@ import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
 import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSummary, PersonVersion, PersonVersionUpdate, RelationProfile } from '../models/person';
 import { DataScope, DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
-import { Term, TermContent } from '../models/term';
+import { Term, TermContent, TermRelation } from '../models/term';
 import { Place, PlaceContent } from '../models/place';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
@@ -95,6 +95,16 @@ const Smurfs = {
 };
 
 const Terms = {
+    deleteRelation: (id: string) => requests.del<void>(`/terms/relations/${id}`),
+    relations: (id: string, knownAt: string, pageNumber: number) =>
+        axios.get<PaginatedResult<TermRelation[]>>(`/terms/${id}/relations`, {
+            params: { knownAt, pageNumber }
+        }).then(responseBody),
+    createRelation: (profile: { description: string; subjectTermId: string; objectTermId: string }) =>
+        requests.post<{ id: string; archiveId: string }>('/terms/relations', profile),
+    reviseRelation: (id: string, profile: { description: string; expectedArchiveId: string }) =>
+        requests.post<{ id: string; archiveId: string }>(`/terms/relations/${id}/versions`, profile),
+
     list: (params: URLSearchParams) =>
         axios.get<PaginatedResult<Term[]>>('/terms', { params }).then(responseBody),
     details: (id: string, knownAt?: string) =>

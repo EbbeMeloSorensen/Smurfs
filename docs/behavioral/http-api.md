@@ -456,6 +456,14 @@ The **Glossary** tab opens the authenticated `/glossary` page. On narrow screens
 
 Open a term to read its full description. **Back to Glossary** restores the applied search. A historical snapshot is read-only. With current knowledge, **Create term** opens a form for a required name and optional description. Saving opens the new entry. **Edit term** submits the complete content and the archive ID from the detail view. Clear the description to remove it. If the version has changed, copy any edits to keep before choosing **Reload term**. **Delete term** asks for confirmation and returns to the list after soft deletion.
 
+### Term relations
+
+The **Relations** section on term details shows each relationship from subject to object. For example, **Atlas contains Map** reads the same way on either term. Select the linked name to open the other term. The link keeps the applied Glossary search and the exact historical instant. Scroll for more [relations](#read-term-relations). A historical snapshot is read-only.
+
+Under **Current knowledge**, choose [**Add relation**](#create-a-term-relation). Enter part of the other term’s name and choose **Find terms**. Use **Load more terms** if needed. Select the other term, choose which term starts the description and enter the wording between the two names. Choose **Save relation**. Term relations have no validity dates.
+
+[**Edit**](#revise-a-term-relation) changes the wording while keeping the participants and direction fixed. If another edit has changed the relation, copy any wording to keep before choosing **Reload relations**. Confirm [**Delete**](#delete-a-term-relation) to remove the relation from both current lists. Both terms and earlier snapshots remain available.
+
 The workflows use the glossary API for [creation](#create-a-glossary-term), [paging](#list-glossary-terms), [details](#read-a-glossary-term), [updates](#update-a-glossary-term) and [deletion](#delete-a-glossary-term).
 
 ## WebClient Encyclopedia data

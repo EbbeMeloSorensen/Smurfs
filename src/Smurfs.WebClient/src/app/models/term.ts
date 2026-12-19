@@ -9,3 +9,13 @@ export interface Term extends TermContent {
     createdAt: string;
     recordedAt: string;
 }
+
+export interface TermRelation {
+    id: string;
+    archiveId: string;
+    subjectTermId: string;
+    objectTermId: string;
+    subjectName: string;
+    objectName: string;
+    description: string;
+}

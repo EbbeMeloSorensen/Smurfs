@@ -7,7 +7,8 @@ import TermDetails from "./TermDetails";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { Terms: { list: jest.fn(), details: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() } }
+    default: { Terms: { list: jest.fn(), details: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn(),
+        relations: jest.fn(), createRelation: jest.fn(), reviseRelation: jest.fn(), deleteRelation: jest.fn() } }
 }));
 
 jest.mock("react-infinite-scroller", () => ({ children, hasMore, loadMore }: {
@@ -30,6 +31,7 @@ beforeEach(() => {
     jest.resetAllMocks();
     terms.list.mockResolvedValue(page);
     terms.details.mockResolvedValue(atlas);
+    terms.relations.mockResolvedValue({ ...page, data: [] });
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -106,4 +108,89 @@ test("deletes only after confirmation and returns to the glossary", async () => 
     fireEvent.click(screen.getByText("Delete term"));
     await waitFor(() => expect(terms.delete).toHaveBeenCalledWith("1"));
     expect(await screen.findByText("No terms found.")).toBeInTheDocument();
+});
+
+const map = { ...atlas, id: "2", name: "Map", archiveId: "a2" };
+const relation = {
+    id: "r1", archiveId: "v1", subjectTermId: "1", objectTermId: "2",
+    subjectName: "Atlas", objectName: "Map", description: "contains"
+};
+const relationPage = { ...page, data: [relation] };
+
+test("pages both relation directions and follows term links within the historical search", async () => {
+    const instant = "2025-01-02T10:00:00.1234567Z";
+    const search = "?name=Atl&sorting=created&knownAt=" + instant;
+    terms.details.mockResolvedValueOnce(atlas).mockResolvedValueOnce(map);
+    terms.relations.mockResolvedValueOnce({ ...relationPage, pagination: { ...page.pagination, totalPages: 2 } })
+        .mockResolvedValueOnce({ ...page, data: [{
+            ...relation, id: "r2", subjectTermId: "3", objectTermId: "1",
+            subjectName: "Index", objectName: "Atlas", description: "references"
+        }] });
+    openGlossary("/glossary/1" + search);
+    const link = await screen.findByRole("link", { name: "Map" });
+    expect(link.parentElement).toHaveTextContent("Atlas contains Map");
+    expect(link).toHaveAttribute("href", "/glossary/2" + search);
+    fireEvent.click(screen.getByText("Next page"));
+    expect((await screen.findByText("Index")).parentElement).toHaveTextContent("Index references Atlas");
+    expect(terms.relations).toHaveBeenNthCalledWith(2, "1", instant, 2);
+    for (const action of ["Add relation", "Edit", "Delete"]) expect(screen.queryByText(action)).toBeNull();
+    fireEvent.click(link);
+    await screen.findByRole("heading", { name: "Map" });
+    expect(terms.details).toHaveBeenLastCalledWith("2", instant);
+    expect(terms.relations).toHaveBeenLastCalledWith("2", instant, 1);
+    expect(screen.getByText("Back to Glossary")).toHaveAttribute("href", "/glossary" + search);
+});
+
+test("searches other terms and creates a relation in the chosen direction", async () => {
+    terms.list.mockResolvedValueOnce({ ...page, pagination: { ...page.pagination, totalPages: 2 } })
+        .mockResolvedValueOnce({ ...page, data: [map] });
+    terms.createRelation.mockResolvedValueOnce({ id: "r1", archiveId: "v1" });
+    openGlossary("/glossary/1");
+    fireEvent.click(await screen.findByText("Add relation"));
+    fireEvent.change(screen.getByLabelText("Find the other term by name"), { target: { value: " a " } });
+    fireEvent.click(screen.getByText("Find terms"));
+    fireEvent.click(await screen.findByText("Load more terms"));
+    const other = await screen.findByLabelText("Other term");
+    expect(other).not.toHaveTextContent("Atlas");
+    expect(terms.list.mock.calls[1][0].get("name")).toBe("a");
+    expect(terms.list.mock.calls[1][0].get("pageNumber")).toBe("2");
+    expect(screen.getByText("Save relation")).toBeDisabled();
+    fireEvent.change(other, { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/Which term/), { target: { value: "other" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: " appears in " } });
+    fireEvent.click(screen.getByText("Save relation"));
+    await waitFor(() => expect(terms.relations).toHaveBeenCalledTimes(2));
+    expect(terms.createRelation).toHaveBeenCalledWith({ subjectTermId: "2", objectTermId: "1", description: "appears in" });
+});
+
+test("revises only the relation wording and handles stale archive IDs", async () => {
+    terms.relations.mockResolvedValue(relationPage);
+    terms.reviseRelation.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409 } })
+        .mockResolvedValueOnce({ id: "r1", archiveId: "v3" });
+    openGlossary("/glossary/1");
+    fireEvent.click(await screen.findByText("Edit"));
+    expect(screen.queryByLabelText("Other term")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: " includes " } });
+    fireEvent.click(screen.getByText("Save relation"));
+    await screen.findByText(/This relation changed/);
+    expect(screen.getByText("Save relation")).toBeDisabled();
+    terms.relations.mockResolvedValueOnce({ ...page, data: [{ ...relation, archiveId: "v2" }] });
+    fireEvent.click(screen.getByText("Reload relations"));
+    fireEvent.click(await screen.findByText("Edit"));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: " includes " } });
+    fireEvent.click(screen.getByText("Save relation"));
+    await waitFor(() => expect(terms.relations).toHaveBeenCalledTimes(3));
+    expect(terms.reviseRelation).toHaveBeenLastCalledWith("r1", { expectedArchiveId: "v2", description: "includes" });
+});
+
+test("confirms deletion of the relation without deleting a term", async () => {
+    terms.relations.mockResolvedValueOnce(relationPage);
+    jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    openGlossary("/glossary/1");
+    fireEvent.click(await screen.findByText("Delete"));
+    expect(terms.deleteRelation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Delete"));
+    await screen.findByText("No relations found.");
+    expect(terms.deleteRelation).toHaveBeenCalledWith("r1");
+    expect(terms.delete).not.toHaveBeenCalled();
 });

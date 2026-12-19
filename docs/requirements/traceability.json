@@ -359,34 +359,34 @@
     "FR-036": {
       "classification": "Functionality",
       "status": "Approved (request to create term relations like person relations)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-create-term-relation"],
-      "automated": ["IT-066"]
+      "method": "SQLite integration, HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-create-term-relation", "webclient-glossary"],
+      "automated": ["IT-066", "WT-069"]
     },
     "FR-037": {
       "classification": "Functionality",
       "status": "Approved (request to read term relations like person relations)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-read-term-relations"],
-      "automated": ["IT-067"]
+      "method": "SQLite integration, HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-read-term-relations", "webclient-glossary"],
+      "automated": ["IT-067", "WT-068"]
     },
     "FR-038": {
       "classification": "Functionality",
       "status": "Approved (request to update term relations like person relations)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-revise-term-relation"],
-      "automated": ["IT-068"]
+      "method": "SQLite integration, HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-revise-term-relation", "webclient-glossary"],
+      "automated": ["IT-068", "WT-070"]
     },
     "FR-039": {
       "classification": "Functionality",
       "status": "Approved (request to delete term relations like person relations)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-delete-term-relation"],
-      "automated": ["IT-069"]
+      "method": "SQLite integration, HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-delete-term-relation", "webclient-glossary"],
+      "automated": ["IT-069", "WT-071"]
     },
     "FR-018": {
       "classification": "Functionality",
@@ -1457,6 +1457,26 @@
       "title": "Link place findings and identify older combined backups",
       "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
       "symbol": "links place findings and warns about older combined backups"
+    },
+    "WT-068": {
+      "title": "Read term relations and preserve historical navigation",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "pages both relation directions and follows term links within the historical search"
+    },
+    "WT-069": {
+      "title": "Create a directed term relation",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "searches other terms and creates a relation in the chosen direction"
+    },
+    "WT-070": {
+      "title": "Handle edits to stale term relations",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "revises only the relation wording and handles stale archive IDs"
+    },
+    "WT-071": {
+      "title": "Confirm deletion of a term relation",
+      "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
+      "symbol": "confirms deletion of the relation without deleting a term"
     },
     "WT-059": {
       "title": "Reset validation and confirmation after changing scope",

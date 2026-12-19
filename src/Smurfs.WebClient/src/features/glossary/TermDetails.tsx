@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, Redirect, useHistory, useLocation, useParams } from "react-router-dom";
 import { Button, Form, Header, Loader, Message, Segment } from "semantic-ui-react";
 import agent from "../../app/api/agent";
+import TermRelations from "./TermRelations";
 import { Term } from "../../app/models/term";
 
 export default function TermDetails() {
@@ -132,6 +133,7 @@ function TermPage({ id, search, knownAt }: { id?: string; search: string; knownA
                     </>
                 ) : !error && <Loader active inline="centered">Loading term</Loader>}
             </Segment>
+            {term && !editing && <TermRelations term={term} search={search} knownAt={knownAt} />}
         </Segment.Group>
     );
 }
