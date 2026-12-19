@@ -20,6 +20,8 @@ function TermPage({ id, search, knownAt }: { id?: string; search: string; knownA
     const [editing, setEditing] = useState(!id);
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
+    const [category, setCategory] = useState("");
+    const [source, setSource] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [conflict, setConflict] = useState(false);
@@ -44,8 +46,14 @@ function TermPage({ id, search, knownAt }: { id?: string; search: string; knownA
         setAttempt(previous => previous + 1);
     }
 
-    const content = { name: name.trim(), description: description || null };
-    const unchanged = term && content.name === term.name && description === (term.description ?? "");
+    const content = {
+        name: name.trim(),
+        description: description || null,
+        category: category || null,
+        source: source || null
+    };
+    const unchanged = term && content.name === term.name && description === (term.description ?? "")
+        && category === (term.category ?? "") && source === (term.source ?? "");
 
     async function save() {
         if (busy || knownAt || !content.name || unchanged || conflict) return;
@@ -104,9 +112,19 @@ function TermPage({ id, search, knownAt }: { id?: string; search: string; knownA
                                 onChange={event => setName(event.target.value)} />
                         </Form.Field>
                         <Form.Field>
+                            <label htmlFor="term-category">Category</label>
+                            <input id="term-category" value={category} disabled={busy}
+                                onChange={event => setCategory(event.target.value)} />
+                        </Form.Field>
+                        <Form.Field>
                             <label htmlFor="term-description">Description</label>
                             <textarea id="term-description" rows={6} value={description} disabled={busy}
                                 onChange={event => setDescription(event.target.value)} />
+                        </Form.Field>
+                        <Form.Field>
+                            <label htmlFor="term-source">Source</label>
+                            <textarea id="term-source" rows={2} value={source} disabled={busy}
+                                onChange={event => setSource(event.target.value)} />
                         </Form.Field>
                         <Button primary type="submit" disabled={busy || !content.name || unchanged || conflict} loading={busy}>
                             {id ? "Save changes" : "Create term"}
@@ -119,13 +137,23 @@ function TermPage({ id, search, knownAt }: { id?: string; search: string; knownA
                     </Form>
                 ) : term ? (
                     <>
+                        {term.category && <>
+                            <Header as="h3">Category</Header>
+                            <p style={{ overflowWrap: "anywhere" }}>{term.category}</p>
+                        </>}
                         <Header as="h3">Description</Header>
                         <p style={{ whiteSpace: "pre-wrap" }}>{term.description || "No description."}</p>
+                        {term.source && <>
+                            <Header as="h3">Source</Header>
+                            <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{term.source}</p>
+                        </>}
                         {!knownAt && <div className="person-actions">
                             <Button primary disabled={busy} onClick={() => {
                                 setError("");
                                 setName(term.name);
                                 setDescription(term.description ?? "");
+                                setCategory(term.category ?? "");
+                                setSource(term.source ?? "");
                                 setEditing(true);
                             }}>Edit term</Button>
                             <Button negative disabled={busy} loading={busy} onClick={deleteTerm}>Delete term</Button>

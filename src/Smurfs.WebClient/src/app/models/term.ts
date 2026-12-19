@@ -1,6 +1,8 @@
 export interface TermContent {
     name: string;
     description: string | null;
+    category: string | null;
+    source: string | null;
 }
 
 export interface Term extends TermContent {

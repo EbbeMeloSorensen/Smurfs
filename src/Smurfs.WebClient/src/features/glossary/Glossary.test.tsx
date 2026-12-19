@@ -16,7 +16,8 @@ jest.mock("react-infinite-scroller", () => ({ children, hasMore, loadMore }: {
 }) => <>{children}{hasMore && <button onClick={loadMore}>Next page</button>}</>);
 
 const terms = agent.Terms as jest.Mocked<typeof agent.Terms>;
-const atlas = { id: "1", name: "Atlas", description: "Maps", archiveId: "a1", recordedAt: "2025-01-01", createdAt: "2025-01-01" };
+const atlas = { id: "1", name: "Atlas", description: "Maps", category: "Geography", source: "Catalogue",
+    archiveId: "a1", recordedAt: "2025-01-01", createdAt: "2025-01-01" };
 const page = { data: [atlas], pagination: { currentPage: 1, totalPages: 1, itemsPerPage: 25, totalItems: 1 } };
 
 function openGlossary(path = "/glossary") {
@@ -58,10 +59,14 @@ test("pages and filters terms and restores the search after viewing a term", asy
 test("keeps historical term snapshots read-only", async () => {
     const instant = "2025-01-02T10:00:00.1234567Z";
     openGlossary("/glossary?knownAt=" + instant);
+    expect(await screen.findByText("Geography")).toBeInTheDocument();
+    expect(screen.getByText("Catalogue")).toBeInTheDocument();
     fireEvent.click(await screen.findByText("Atlas"));
     expect(terms.list.mock.calls[0][0].get("knownAt")).toBe(instant);
     expect(await screen.findByText("Maps")).toBeInTheDocument();
     expect(terms.details).toHaveBeenCalledWith("1", instant);
+    expect(screen.getByText("Geography")).toBeInTheDocument();
+    expect(screen.getByText("Catalogue")).toBeInTheDocument();
     expect(screen.queryByText("Edit term")).toBeNull();
     expect(screen.queryByText("Delete term")).toBeNull();
     fireEvent.click(screen.getByText("Back to Glossary"));
@@ -77,14 +82,32 @@ test("creates a term and saves a changed description with its archive ID", async
     expect(screen.getByRole("button", { name: "Create term" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Atlas " } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Maps" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Geography" } });
+    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "Catalogue" } });
     fireEvent.click(screen.getByRole("button", { name: "Create term" }));
     fireEvent.click(await screen.findByText("Edit term"));
-    expect(terms.create).toHaveBeenCalledWith({ name: "Atlas", description: "Maps" });
+    expect(terms.create).toHaveBeenCalledWith({ name: "Atlas", description: "Maps", category: "Geography", source: "Catalogue" });
     expect(screen.getByText("Save changes")).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "" } });
     fireEvent.click(screen.getByText("Save changes"));
     expect(await screen.findByText("No description.")).toBeInTheDocument();
-    expect(terms.update).toHaveBeenCalledWith("1", { expectedArchiveId: "a1", name: "Atlas", description: null });
+    expect(terms.update).toHaveBeenCalledWith("1", {
+        expectedArchiveId: "a1", name: "Atlas", description: null, category: "Geography", source: "Catalogue"
+    });
+});
+
+test.each(["Category", "Source"])("clears only %s without changing the other fields", async field => {
+    openGlossary("/glossary/1");
+    fireEvent.click(await screen.findByText("Edit term"));
+    expect(screen.getByLabelText("Category")).toHaveValue("Geography");
+    expect(screen.getByLabelText("Source")).toHaveValue("Catalogue");
+    fireEvent.change(screen.getByLabelText(field), { target: { value: "" } });
+    fireEvent.click(screen.getByText("Save changes"));
+    expect(await screen.findByText("Edit term")).toBeInTheDocument();
+    expect(terms.update).toHaveBeenCalledWith("1", {
+        expectedArchiveId: "a1", name: "Atlas", description: "Maps",
+        category: "Geography", source: "Catalogue", [field.toLowerCase()]: null
+    });
 });
 
 test("keeps a conflicting draft until the operator reloads", async () => {
