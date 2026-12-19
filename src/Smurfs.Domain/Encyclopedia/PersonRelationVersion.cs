@@ -1,4 +1,4 @@
-namespace Smurfs.Domain.Encyclopedia;
+    namespace Smurfs.Domain.Encyclopedia;
 
 /// <summary>
 /// Records one directional relationship assertion over valid and recording time.
