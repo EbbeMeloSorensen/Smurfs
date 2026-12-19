@@ -161,7 +161,9 @@ public static class ImportEncyclopedia
                 {
                     RecordedAt = entry.Row.RecordedAt,
                     Name = entry.Row.Name,
-                    Description = entry.Row.Description
+                    Description = entry.Row.Description,
+                    Category = entry.Row.Category,
+                    Source = entry.Row.Source
                 }).ToArray();
 
             var restoredTermRelations = termRelations.Values.ToDictionary(entry => entry.Row.Id,

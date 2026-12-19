@@ -82,7 +82,8 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         var termVersions = glossary ? await context.TermVersions.AsNoTracking()
             .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
             .Select(version => new EncyclopediaExport.TermVersionRow(version.ArchiveId, version.TermId,
-                version.RecordedAt, version.SupersededAt, version.Name, version.Description))
+                version.RecordedAt, version.SupersededAt, version.Name, version.Description,
+                version.Category, version.Source))
             .ToListAsync(cancellationToken) : null;
 
         var termRelations = glossary ? await context.TermRelations.AsNoTracking()

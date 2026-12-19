@@ -36,7 +36,9 @@ public sealed record EncyclopediaExport(
     /// Stores the complete content and transaction-time bounds of a glossary version.
     /// </summary>
     public sealed record TermVersionRow(Guid ArchiveId, Guid TermId, DateTimeOffset RecordedAt,
-        DateTimeOffset SupersededAt, string Name, string? Description);
+        DateTimeOffset SupersededAt, string Name, string? Description,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Category = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Source = null);
 
     /// <summary>
     /// Stores the lifetime of an Encyclopedia identity in recording time.

@@ -39,8 +39,21 @@ public sealed class ScopedDataTests
         var start = now.AddDays(-2);
         var term = new Term { CreatedAt = start };
         context.TermVersions.AddRange(
-            new TermVersion(term, Guid.NewGuid(), now) { RecordedAt = start, Name = "Old" },
-            new TermVersion(term) { RecordedAt = now, Name = "New", Description = "Changed" },
+            new TermVersion(term, Guid.NewGuid(), now)
+            {
+                RecordedAt = start,
+                Name = "Old",
+                Category = "History",
+                Source = "Archive"
+            },
+            new TermVersion(term)
+            {
+                RecordedAt = now,
+                Name = "New",
+                Description = "Changed",
+                Category = "Reference",
+                Source = "Library\nSecond edition"
+            },
             new TermVersion(new Term(Guid.NewGuid(), now) { CreatedAt = start }) { RecordedAt = start, Name = "Deleted" });
         var place = new Place { CreatedAt = start };
         context.PlaceVersions.AddRange(
@@ -57,8 +70,29 @@ public sealed class ScopedDataTests
         context.ChangeTracker.Clear();
 
         var people = await reads.ExportAsync(ct);
-        var glossary = await reads.ExportAsync(ct, DataScope.Glossary);
-        var all = await reads.ExportAsync(ct, DataScope.Entire);
+
+        async Task<EncyclopediaExport> ReadBackup(DataScope dataScope)
+        {
+            var json = JsonSerializer.Serialize(await reads.ExportAsync(ct, dataScope), JsonSerializerOptions.Web);
+            using var document = JsonDocument.Parse(json);
+            var rows = document.RootElement.GetProperty("termVersions").EnumerateArray();
+            var deleted = rows.Single(row => row.GetProperty("name").GetString() == "Deleted");
+            Assert.False(deleted.TryGetProperty("category", out _));
+            Assert.False(deleted.TryGetProperty("source", out _));
+            var backup = JsonSerializer.Deserialize<EncyclopediaExport>(json, JsonSerializerOptions.Web);
+            Assert.NotNull(backup);
+            Assert.NotNull(backup.TermVersions);
+            var original = backup.TermVersions.Single(row => row.Name == "Old");
+            Assert.Equal("History", original.Category);
+            Assert.Equal("Archive", original.Source);
+            var current = backup.TermVersions.Single(row => row.Name == "New");
+            Assert.Equal("Reference", current.Category);
+            Assert.Equal("Library\nSecond edition", current.Source);
+            return backup;
+        }
+
+        var glossary = await ReadBackup(DataScope.Glossary);
+        var all = await ReadBackup(DataScope.Entire);
         var places = await reads.ExportAsync(ct, DataScope.Places);
         Assert.Equal(3, places.FormatVersion);
         Assert.Equal(3, all.FormatVersion);
@@ -130,6 +164,8 @@ public sealed class ScopedDataTests
         Assert.False((await restore.Handle(new(glossary, true, DataScope.Glossary), ct)).TargetNotEmpty);
         Assert.False(await context.Terms.AnyAsync(ct));
         Assert.True((await restore.Handle(new(glossary, false, DataScope.Glossary), ct)).Restored);
+        Assert.Equal(JsonSerializer.Serialize(glossary),
+            JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Glossary)));
         Assert.True((await restore.Handle(new(glossary, false, DataScope.Glossary), ct)).TargetNotEmpty);
         await clear.Handle(new(), ct);
         Assert.Equal(3, await context.TermVersions.CountAsync(ct));

@@ -218,6 +218,8 @@ Findings include missing versions, invalid or overlapping intervals, gaps in lif
 
 Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term and place histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
 
+Glossary and Entire Encyclopedia backups preserve `category` and `source` on each term version, including earlier versions. Null values are omitted from JSON. Missing fields in older backups restore as null.
+
 Each place version records its name, nullable latitude and nullable longitude. Coordinates must satisfy the same bounds as [place creation](#create-a-place). Format 3 requires both place arrays even when empty. Older format 2 `Entire` files remain supported. The report sets `legacyEntire` to true for these files and the WebClient warns that they contain no Places. All three collections must still be empty before a combined restore.
 
 Set `dryRun=false` to repeat validation and restore. Only the selected scope must be empty, including deleted rows and, for People, legacy import references. Existing data in that scope returns `409`. The server checks emptiness and restores all selected collections in one transaction. Other scopes remain untouched.
