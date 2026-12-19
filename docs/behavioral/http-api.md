@@ -202,6 +202,8 @@ Send an authenticated `GET /api/encyclopedia/export?scope=Entire` for one consis
 | `Places` | `places.json` | Format 3 with `scope` set to `Places`, `places` and `placeVersions`. The four People arrays are empty. |
 | `Entire` | `encyclopedia-all.json` | Format 3 with `scope` set to `Entire` and all eight arrays. |
 
+Glossary and Entire exports containing term relationships use format 4. They add `termRelations` and `termRelationVersions` to the arrays above, including deleted relationships and superseded assertions. Each assertion preserves both term IDs, the description and its recording interval. Older formats remain readable. Restoring or clearing the glossary includes its relationships in the same transaction.
+
 The response is a `200 OK` JSON attachment. Each file includes `formatVersion`, the selected identities including deleted rows, and all their versions including superseded rows. Original IDs, timestamps, nulls and temporal bounds are preserved. Legacy import references remain outside the file. Identities are ordered by creation time and versions by recording time, oldest first with IDs breaking ties. Unauthenticated requests return `401`.
 
 ## Check Encyclopedia data

@@ -235,6 +235,60 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.ToTable("Terms");
                 });
 
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermRelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TermRelations");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermRelationVersion", b =>
+                {
+                    b.Property<Guid>("ArchiveId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ObjectTermId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SubjectTermId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("SupersededAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ArchiveId");
+
+                    b.HasIndex("ObjectTermId");
+
+                    b.HasIndex("SubjectTermId");
+
+                    b.HasIndex("RelationId", "SupersededAt")
+                        .IsUnique();
+
+                    b.ToTable("TermRelationVersions");
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermVersion", b =>
                 {
                     b.Property<Guid>("ArchiveId")
@@ -407,6 +461,33 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                         .IsRequired();
 
                     b.Navigation("Place");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermRelationVersion", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Term", "ObjectTerm")
+                        .WithMany()
+                        .HasForeignKey("ObjectTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.TermRelation", "Relation")
+                        .WithMany()
+                        .HasForeignKey("RelationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Term", "SubjectTerm")
+                        .WithMany()
+                        .HasForeignKey("SubjectTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ObjectTerm");
+
+                    b.Navigation("Relation");
+
+                    b.Navigation("SubjectTerm");
                 });
 
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermVersion", b =>

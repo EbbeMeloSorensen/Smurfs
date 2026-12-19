@@ -85,6 +85,16 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                 version.RecordedAt, version.SupersededAt, version.Name, version.Description))
             .ToListAsync(cancellationToken) : null;
 
+        var termRelations = glossary ? await context.TermRelations.AsNoTracking()
+            .Select(row => new EncyclopediaExport.IdentityRow(row.Id, row.CreatedAt, row.DeletedAt))
+            .ToListAsync(cancellationToken) : null;
+        var assertions = glossary ? await context.TermRelationVersions.AsNoTracking()
+            .Where(row => !currentOnly || row.SupersededAt == DateTimeOffset.MaxValue)
+            .Select(row => new EncyclopediaExport.TermRelationVersionRow(row.ArchiveId, row.RelationId,
+                row.SubjectTermId, row.ObjectTermId, row.Description, row.RecordedAt, row.SupersededAt))
+            .ToListAsync(cancellationToken) : null;
+        var withRelations = termRelations?.Count > 0 || assertions?.Count > 0;
+
         var includePlaces = scope is DataScope.Places or DataScope.Entire;
         var places = includePlaces ? await context.Places.AsNoTracking()
             .Select(place => new EncyclopediaExport.IdentityRow(place.Id, place.CreatedAt, place.DeletedAt))
@@ -96,7 +106,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             .ToListAsync(cancellationToken) : null;
 
         await transaction.CommitAsync(cancellationToken);
-        return new EncyclopediaExport(includePlaces ? 3 : glossary ? 2 : 1,
+        return new EncyclopediaExport(withRelations ? 4 : includePlaces ? 3 : glossary ? 2 : 1,
             people.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             personVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
             relations.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
@@ -105,7 +115,9 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             terms?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             termVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
             places?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
-            placeVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray());
+            placeVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
+            withRelations ? termRelations?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray() : null,
+            withRelations ? assertions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray() : null);
     }
 
     /// <inheritdoc />

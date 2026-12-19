@@ -13,7 +13,7 @@ opt People or Entire
   Repo -> DB : Delete relations, references, profiles and people
 end
 opt Glossary or Entire
-  Repo -> DB : Delete term versions and terms
+  Repo -> DB : Delete term assertions, relationships, versions and terms
 end
 opt Places or Entire
   Repo -> DB : Delete place versions and places

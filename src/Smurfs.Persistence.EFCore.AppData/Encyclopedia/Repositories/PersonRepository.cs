@@ -198,9 +198,12 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
 
         if (scope is DataScope.Glossary or DataScope.Entire)
         {
+            var relationVersions = await context.TermRelationVersions.ExecuteDeleteAsync(cancellationToken);
+            var relations = await context.TermRelations.ExecuteDeleteAsync(cancellationToken);
             var versions = await context.TermVersions.ExecuteDeleteAsync(cancellationToken);
             var terms = await context.Terms.ExecuteDeleteAsync(cancellationToken);
-            result = result with { Terms = terms, TermVersions = versions };
+            result = result with { Terms = terms, TermVersions = versions,
+                TermRelations = relations, TermRelationVersions = relationVersions };
         }
 
         if (scope is DataScope.Places or DataScope.Entire)
@@ -283,7 +286,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             if (glossary)
             {
                 await context.Database.ExecuteSqlRawAsync(
-                    """LOCK TABLE "Terms", "TermVersions" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
+                    """LOCK TABLE "Terms", "TermVersions", "TermRelations", "TermRelationVersions" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
             }
 
             if (includePlaces)
@@ -302,7 +305,9 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             return false;
         }
 
-        if (glossary && (await context.Terms.AnyAsync(cancellationToken) || await context.TermVersions.AnyAsync(cancellationToken)))
+        if (glossary && (await context.Terms.AnyAsync(cancellationToken) ||
+            await context.TermVersions.AnyAsync(cancellationToken) || await context.TermRelations.AnyAsync(cancellationToken) ||
+            await context.TermRelationVersions.AnyAsync(cancellationToken)))
         {
             return false;
         }
@@ -327,6 +332,8 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             {
                 context.Terms.AddRange(rows.Terms);
                 context.TermVersions.AddRange(rows.TermVersions);
+                context.TermRelations.AddRange(rows.TermRelations);
+                context.TermRelationVersions.AddRange(rows.TermRelationVersions);
             }
 
             if (includePlaces)

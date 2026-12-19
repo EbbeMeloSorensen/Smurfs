@@ -45,6 +45,7 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class TermVersionConfiguration
   class PlaceVersionConfiguration
   class PersonRelationVersionConfiguration
+  class TermRelationVersionConfiguration
   class PersonImportReferenceConfiguration
   class PersonImportReference
   class UnitOfWork <<sealed>>
@@ -60,7 +61,9 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
     +TermVersions : DbSet<TermVersion> {get; set;}
     +PlaceVersions : DbSet<PlaceVersion> {get; set;}
     +PersonRelations : DbSet<PersonRelation> {get; set;}
+    +TermRelations : DbSet<TermRelation> {get; set;}
     +PersonRelationVersions : DbSet<PersonRelationVersion> {get; set;}
+    +TermRelationVersions : DbSet<TermRelationVersion> {get; set;}
     {static} +Configure(modelBuilder) : void
     #OnModelCreating(modelBuilder) : void
   }
@@ -90,7 +93,9 @@ component "Smurfs.Domain" as Domain {
   class TermVersion
   class PlaceVersion
   class PersonRelation
+  class TermRelation
   class PersonRelationVersion
+  class TermRelationVersion
 }
 
 ' Invisible layout constraints only; these are not assembly references.
@@ -133,7 +138,9 @@ EncyclopediaRestore ..> PlaceVersion : history
 EncyclopediaRestore ..> Person : identities
 EncyclopediaRestore ..> PersonVersion : history
 EncyclopediaRestore ..> PersonRelation : identities
+EncyclopediaRestore ..> TermRelation : identities
 EncyclopediaRestore ..> PersonRelationVersion : history
+EncyclopediaRestore ..> TermRelationVersion : history
 IPersonRepository ..> PersonVersion : manages timeline
 ITermRepository ..> TermVersion : manages versions
 IPlaceRepository ..> PlaceVersion : manages versions
@@ -155,11 +162,17 @@ DataContext ..> PersonVersionConfiguration : applies
 DataContext ..> TermVersionConfiguration : applies
 DataContext ..> PlaceVersionConfiguration : applies
 DataContext ..> PersonRelationVersionConfiguration : applies
+DataContext ..> TermRelationVersionConfiguration : applies
 DataContext .up.> PersonRelation : entity set
+DataContext .up.> TermRelation : entity set
 DataContext .up.> PersonRelationVersion : entity set
+DataContext .up.> TermRelationVersion : entity set
 IPersonRepository ..> PersonRelationVersion : stages initial assertion
+ITermRepository ..> TermRelationVersion : manages assertions
 PersonRepository ..> PersonRelationVersion : stages initial assertion
+TermRepository ..> TermRelationVersion : manages assertions
 PersonRelationVersionConfiguration ..> PersonRelationVersion : configures
+TermRelationVersionConfiguration ..> TermRelationVersion : configures
 DataContext ..> PersonImportReferenceConfiguration : applies
 PersonRepository ..> PersonImportReference : reads and stages
 PersonImportReferenceConfiguration ..> PersonImportReference : configures

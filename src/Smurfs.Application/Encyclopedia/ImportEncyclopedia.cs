@@ -24,7 +24,8 @@ public static class ImportEncyclopedia
     /// Reports the number of rows in each native collection.
     /// </summary>
     public sealed record NativeImportCounts(int People, int PersonVersions, int PersonRelations, int PersonRelationVersions,
-        int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0);
+        int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0,
+        int TermRelations = 0, int TermRelationVersions = 0);
 
     /// <summary>
     /// Reports validation and restore outcomes without including personal data.
@@ -44,14 +45,17 @@ public static class ImportEncyclopedia
             var counts = new NativeImportCounts(snapshot.People?.Count ?? 0, snapshot.PersonVersions?.Count ?? 0,
                 snapshot.PersonRelations?.Count ?? 0, snapshot.PersonRelationVersions?.Count ?? 0,
                 snapshot.Terms?.Count ?? 0, snapshot.TermVersions?.Count ?? 0,
-                snapshot.Places?.Count ?? 0, snapshot.PlaceVersions?.Count ?? 0);
+                snapshot.Places?.Count ?? 0, snapshot.PlaceVersions?.Count ?? 0,
+                snapshot.TermRelations?.Count ?? 0, snapshot.TermRelationVersions?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
             var glossary = request.Scope is DataScope.Glossary or DataScope.Entire;
             var legacyEntire = request.Scope == DataScope.Entire && snapshot.FormatVersion == 2;
             var includePlaces = request.Scope == DataScope.Places || (request.Scope == DataScope.Entire && !legacyEntire);
-            var expectedVersion = includePlaces ? 3 : glossary ? 2 : 1;
+            var withRelations = glossary && snapshot.FormatVersion == 4;
+            var expectedVersion = withRelations ? 4 : includePlaces ? 3 : glossary ? 2 : 1;
             if (snapshot.FormatVersion != expectedVersion ||
                 snapshot.Scope != (request.Scope == DataScope.People ? null : request.Scope.ToString()) ||
+                (!withRelations && (snapshot.TermRelations != null || snapshot.TermRelationVersions != null)) ||
                 (!glossary && (snapshot.Terms != null || snapshot.TermVersions != null)) ||
                 (!includePlaces && (snapshot.Places != null || snapshot.PlaceVersions != null)) ||
                 (request.Scope is DataScope.Glossary or DataScope.Places && (counts.People != 0 || counts.PersonVersions != 0 ||
@@ -67,6 +71,23 @@ public static class ImportEncyclopedia
             ValidateHistory("term", terms, termVersions.Values.Select(entry =>
                 (entry.Position, entry.Row.TermId, entry.Row.RecordedAt, entry.Row.SupersededAt,
                     string.IsNullOrWhiteSpace(entry.Row.Name) ? "Name is required." : null)), issues, cancellationToken);
+
+            var termRelations = ReadRows(withRelations ? snapshot.TermRelations : [], "termRelations",
+                row => row.Id, issues, cancellationToken);
+            var assertions = ReadRows(withRelations ? snapshot.TermRelationVersions : [], "termRelationVersions",
+                row => row.ArchiveId, issues, cancellationToken);
+            ValidateHistory("termRelation", termRelations, assertions.Values.Select(entry =>
+                (entry.Position, entry.Row.RelationId, entry.Row.RecordedAt, entry.Row.SupersededAt,
+                    string.IsNullOrWhiteSpace(entry.Row.Description) ? "A relationship description is required." : null)),
+                issues, cancellationToken);
+            foreach (var (position, row) in assertions.Values)
+            {
+                if (row.SubjectTermId == row.ObjectTermId || !terms.ContainsKey(row.SubjectTermId) ||
+                    !terms.ContainsKey(row.ObjectTermId))
+                {
+                    issues.Add(new("termRelationVersions", position, "The participant IDs must reference two distinct terms."));
+                }
+            }
 
             var places = ReadRows(includePlaces ? snapshot.Places : [], "places", row => row.Id, issues, cancellationToken);
             var placeVersions = ReadRows(includePlaces ? snapshot.PlaceVersions : [], "placeVersions",
@@ -143,6 +164,17 @@ public static class ImportEncyclopedia
                     Description = entry.Row.Description
                 }).ToArray();
 
+            var restoredTermRelations = termRelations.Values.ToDictionary(entry => entry.Row.Id,
+                entry => new TermRelation(entry.Row.Id, entry.Row.DeletedAt) { CreatedAt = entry.Row.CreatedAt });
+            var restoredAssertions = assertions.Values.Select(entry =>
+                new TermRelationVersion(restoredTermRelations[entry.Row.RelationId], entry.Row.ArchiveId, entry.Row.SupersededAt)
+                {
+                    SubjectTermId = entry.Row.SubjectTermId,
+                    ObjectTermId = entry.Row.ObjectTermId,
+                    Description = entry.Row.Description,
+                    RecordedAt = entry.Row.RecordedAt
+                }).ToArray();
+
             var restoredPlaces = places.Values.ToDictionary(entry => entry.Row.Id,
                 entry => new Place(entry.Row.Id, entry.Row.DeletedAt) { CreatedAt = entry.Row.CreatedAt });
             var restoredPlaceVersions = placeVersions.Values.Select(entry =>
@@ -157,7 +189,8 @@ public static class ImportEncyclopedia
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
             var empty = await unit.People.TryRestoreAsync(new EncyclopediaRestore(restoredPeople.Values,
                 restoredVersions, restoredRelations.Values, restoredRelationVersions, restoredTerms.Values,
-                restoredTermVersions, restoredPlaces.Values, restoredPlaceVersions, request.Scope), request.DryRun, cancellationToken);
+                restoredTermVersions, restoredPlaces.Values, restoredPlaceVersions, restoredTermRelations.Values,
+                restoredAssertions, request.Scope), request.DryRun, cancellationToken);
             return new NativeImportReport(request.DryRun, counts, empty && !request.DryRun, !empty, [], legacyEntire);
         }
 

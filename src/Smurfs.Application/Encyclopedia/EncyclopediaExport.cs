@@ -16,8 +16,16 @@ public sealed record EncyclopediaExport(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Terms = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermVersionRow>? TermVersions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Places = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PlaceVersionRow>? PlaceVersions = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PlaceVersionRow>? PlaceVersions = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? TermRelations = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermRelationVersionRow>? TermRelationVersions = null)
 {
+    /// <summary>
+    /// Stores the directed assertion and its transaction-time interval.
+    /// </summary>
+    public sealed record TermRelationVersionRow(Guid ArchiveId, Guid RelationId, Guid SubjectTermId,
+        Guid ObjectTermId, string Description, DateTimeOffset RecordedAt, DateTimeOffset SupersededAt);
+
     /// <summary>
     /// Stores a place version with its original archive ID, recording bounds and coordinates.
     /// </summary>

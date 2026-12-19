@@ -29,8 +29,31 @@ public interface ITermRepository
     Task<bool> ReplaceVersionAsync(Guid expectedArchiveId, TermVersion replacement, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Marks the term deleted without committing staged changes. Returns false for an unknown term.
-    /// Repeated deletion preserves the first deletion timestamp.
+    /// Commits a relationship and its first assertion if both participants are active.
     /// </summary>
+    Task<bool> TryCreateRelationAsync(TermRelationVersion initialVersion, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds the current assertion for an active relationship.
+    /// </summary>
+    Task<TermRelationVersion?> FindCurrentRelationAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Supersedes the expected assertion and commits the replacement in one transaction.
+    /// </summary>
+    Task<bool> ReplaceRelationAsync(Guid expectedArchiveId, TermRelationVersion replacement,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Atomically soft-deletes the term and its active current relations, and returns whether the term exists.
+    /// </summary>
+    /// <remarks>
+    /// A repeated delete preserves the original timestamp. This operation does not commit staged changes.
+    /// </remarks>
     Task<bool> SoftDeleteAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Soft-deletes a relationship and preserves its recorded assertions.
+    /// </summary>
+    Task<bool> SoftDeleteRelationAsync(Guid id, DateTimeOffset deletedAt, CancellationToken cancellationToken);
 }

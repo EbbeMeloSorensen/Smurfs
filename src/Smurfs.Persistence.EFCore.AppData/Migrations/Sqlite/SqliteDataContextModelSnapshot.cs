@@ -230,6 +230,60 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                     b.ToTable("Terms");
                 });
 
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermRelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TermRelations");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermRelationVersion", b =>
+                {
+                    b.Property<Guid>("ArchiveId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ObjectTermId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RelationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SubjectTermId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("SupersededAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ArchiveId");
+
+                    b.HasIndex("ObjectTermId");
+
+                    b.HasIndex("SubjectTermId");
+
+                    b.HasIndex("RelationId", "SupersededAt")
+                        .IsUnique();
+
+                    b.ToTable("TermRelationVersions");
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermVersion", b =>
                 {
                     b.Property<Guid>("ArchiveId")
@@ -402,6 +456,33 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                         .IsRequired();
 
                     b.Navigation("Place");
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermRelationVersion", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Term", "ObjectTerm")
+                        .WithMany()
+                        .HasForeignKey("ObjectTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.TermRelation", "Relation")
+                        .WithMany()
+                        .HasForeignKey("RelationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Term", "SubjectTerm")
+                        .WithMany()
+                        .HasForeignKey("SubjectTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ObjectTerm");
+
+                    b.Navigation("Relation");
+
+                    b.Navigation("SubjectTerm");
                 });
 
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.TermVersion", b =>

@@ -131,4 +131,23 @@ entity "PersonRelationVersions" as RelationVersionsTable {
 RelationVersionsTable "0..*" --> "1" RelationsTable : RelationId (Restrict)
 RelationVersionsTable "0..*" --> "1" PeopleTable : SubjectPersonId (Restrict)
 RelationVersionsTable "0..*" --> "1" PeopleTable : ObjectPersonId (Restrict)
+entity "TermRelations" as TermRelationsTable {
+  * Id : Guid <<PK>>
+  * CreatedAt : DateTimeOffset
+  DeletedAt : DateTimeOffset?
+}
+entity "TermRelationVersions" as TermRelationVersionsTable {
+  * ArchiveId : Guid <<PK>>
+  * RelationId : Guid <<FK, indexed>>
+  * SubjectTermId : Guid <<FK, indexed>>
+  * ObjectTermId : Guid <<FK, indexed>>
+  * Description : string
+  * RecordedAt : DateTimeOffset
+  * SupersededAt : DateTimeOffset
+  --
+  UNIQUE (RelationId, SupersededAt)
+}
+TermRelationVersionsTable "0..*" --> "1" TermRelationsTable : RelationId (Restrict)
+TermRelationVersionsTable "0..*" --> "1" TermsTable : SubjectTermId (Restrict)
+TermRelationVersionsTable "0..*" --> "1" TermsTable : ObjectTermId (Restrict)
 @enduml
