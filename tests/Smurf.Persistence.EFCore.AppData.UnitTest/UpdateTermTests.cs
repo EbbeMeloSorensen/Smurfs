@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,7 +30,13 @@ public sealed class UpdateTermTests
         await context.Database.MigrateAsync(ct);
         var factory = new UnitOfWorkFactory(scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>());
         var create = new CreateTerm.Handler(factory);
-        var created = await create.Handle(new CreateTerm.Command { Name = "Atlas", Description = "Maps" }, ct);
+        var created = await create.Handle(new CreateTerm.Command
+        {
+            Name = "Atlas",
+            Description = "Maps",
+            Category = "Geography",
+            Source = "Catalogue"
+        }, ct);
         var reads = new TermReadService(context);
         var first = await reads.FindAsync(created.Value, ct);
         Assert.NotNull(first);
@@ -61,9 +68,41 @@ public sealed class UpdateTermTests
         var latest = await reads.FindAsync(first.Id, ct);
         Assert.NotNull(latest);
         Assert.Null(latest.Description);
+        Assert.Equal("Geography", latest.Category);
+        Assert.Equal("Catalogue", latest.Source);
+
+        async Task<TermDto> EditMetadata(Guid archiveId, string fields)
+        {
+            var json = $$"""{"expectedArchiveId":"{{archiveId}}","name":"World atlas",{{fields}}}""";
+            var request = JsonSerializer.Deserialize<UpdateTerm.TermRequest>(json, JsonSerializerOptions.Web);
+            Assert.NotNull(request);
+            var outcome = await handler.Handle(new UpdateTerm.Command(first.Id, request), ct);
+            Assert.NotNull(outcome.Version);
+            var saved = await reads.FindAsync(first.Id, ct);
+            Assert.NotNull(saved);
+            return saved;
+        }
+
+        var categorized = await EditMetadata(latest.ArchiveId, "\"category\":\"Reference\"");
+        Assert.Equal("Reference", categorized.Category);
+        Assert.Equal("Catalogue", categorized.Source);
+        var sourced = await EditMetadata(categorized.ArchiveId, "\"source\":\"Library\"");
+        Assert.Equal("Library", sourced.Source);
+        var page = await reads.GetAsOfPageAsync(sourced.RecordedAt, 1, 10, ct);
+        var row = Assert.Single(page);
+        Assert.Equal("Reference", row.Category);
+        Assert.Equal("Library", row.Source);
+        var empty = await EditMetadata(sourced.ArchiveId, "\"category\":null,\"source\":null");
+        Assert.Null(empty.Category);
+        Assert.Null(empty.Source);
+        var historical = await reads.FindAsync(first.Id, ct, latest.RecordedAt);
+        Assert.NotNull(historical);
+        Assert.Equal("Geography", historical.Category);
+        Assert.Equal("Catalogue", historical.Source);
+
         await using var unit = factory.CreateUnitOfWork();
         Assert.True(await unit.Terms.SoftDeleteAsync(first.Id, DateTimeOffset.UtcNow, ct));
         Assert.True((await Update(latest.ArchiveId, "Deleted")).MissingTerm);
-        Assert.Equal(3, await context.TermVersions.CountAsync(ct));
+        Assert.Equal(6, await context.TermVersions.CountAsync(ct));
     }
 }

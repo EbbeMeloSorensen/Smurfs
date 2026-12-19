@@ -120,10 +120,10 @@ The server sets `DeletedAt` in UTC and preserves every version. Current lists ex
 For [UC-023](../requirements/use-cases.md#uc-023-create-a-glossary-term), send an authenticated `POST /api/terms` with a JSON body.
 
 ```json
-{"name":"Atlas","description":"A collection of maps"}
+{"name":"Atlas","description":"A collection of maps","category":"Geography","source":"Library catalogue"}
 ```
 
-The API trims surrounding whitespace from `name`. The optional `description` can be null. The server sets `CreatedAt` and `RecordedAt` to the same UTC instant. A successful commit returns `201 Created` with a `Location` header pointing to the new term and a body containing the term ID, for example `{"id":"97052667-d998-4638-976c-1d620a6913a2"}`.
+The API trims surrounding whitespace from `name`. The optional `description`, `category` and `source` fields accept strings or null. The server sets `CreatedAt` and `RecordedAt` to the same UTC instant. A successful commit returns `201 Created` with a `Location` header pointing to the new term and a body containing the term ID, for example `{"id":"97052667-d998-4638-976c-1d620a6913a2"}`.
 
 A missing, null or blank name, malformed JSON or an unknown field returns `400 Bad Request`. This includes client-supplied IDs, timestamps and validity dates. A missing or invalid bearer token returns `401 Unauthorized`.
 
@@ -145,7 +145,7 @@ For [UC-024](../requirements/use-cases.md#uc-024-list-glossary-terms), send an a
 
 The API selects each version from its recording instant up to but excluding its supersession. A deleted term remains visible only before deletion. Terms have no valid-time filter.
 
-The response is `200 OK` with a flat array of objects containing `id`, `createdAt`, `archiveId`, `recordedAt`, `name` and `description`. The JSON `Pagination` header contains `currentPage`, `itemsPerPage`, `totalItems` and `totalPages`. Counts reflect the filter even when a page is empty. Nonpositive paging values, unsupported sort orders and malformed instants return `400`. Missing or invalid authentication returns `401`.
+The response is `200 OK` with a flat array of objects containing `id`, `createdAt`, `archiveId`, `recordedAt`, `name`, `description`, `category` and `source`. The JSON `Pagination` header contains `currentPage`, `itemsPerPage`, `totalItems` and `totalPages`. Counts reflect the filter even when a page is empty. Nonpositive paging values, unsupported sort orders and malformed instants return `400`. Missing or invalid authentication returns `401`.
 
 ![List glossary terms](../_generated/diagrams/behavioral/diagrams/api-list-terms.svg)
 
@@ -155,7 +155,7 @@ The response is `200 OK` with a flat array of objects containing `id`, `createdA
 
 For [UC-025](../requirements/use-cases.md#uc-025-read-a-glossary-term), send an authenticated `GET /api/terms/{id}` using the stable term ID. Omit `knownAt` for the current version or reuse the list’s knowledge instant, for example `GET /api/terms/97052667-d998-4638-976c-1d620a6913a2?knownAt=2026-12-18T12:00:00Z`.
 
-A successful request returns `200 OK` with one object containing `id`, `createdAt`, `archiveId`, `recordedAt`, `name` and `description`. The API returns `404` if the term is unknown, has no recorded version yet or was already deleted at that instant. An invalid instant returns `400`. Missing or invalid authentication returns `401`.
+A successful request returns `200 OK` with one object containing `id`, `createdAt`, `archiveId`, `recordedAt`, `name`, `description`, `category` and `source`. The API returns `404` if the term is unknown, has no recorded version yet or was already deleted at that instant. An invalid instant returns `400`. Missing or invalid authentication returns `401`.
 
 ![Read a glossary term](../_generated/diagrams/behavioral/diagrams/api-read-term.svg)
 
@@ -169,11 +169,13 @@ For [UC-026](../requirements/use-cases.md#uc-026-update-a-glossary-term), read t
 {
   "expectedArchiveId": "24d30ead-83bb-49b2-8b12-efeea9b704b3",
   "name": "World atlas",
-  "description": "A collection of maps of the world"
+  "description": "A collection of maps of the world",
+  "category": "Reference",
+  "source": null
 }
 ```
 
-Supply the complete replacement. The server trims the name. Omitting `description` or setting it to null clears it. The server closes the previous version and records the new one at the same UTC instant. Earlier `knownAt` queries retain the previous content.
+Supply the name and description even when changing only the category or source. The server trims the name. Omitting `description` or setting it to null clears it. Omit `category` or `source` to keep its current value. Send a string to replace it or null to clear it. The server closes the previous version and records the new one at the same UTC instant. Earlier `knownAt` queries retain the previous content.
 
 A successful update returns `201 Created` with the stable `id` and new `archiveId`. A stale archive ID returns `409`. Reload and review the current content before retrying. An unknown or deleted term returns `404`. An empty or missing archive ID, a blank or missing name, unchanged content or unsupported fields return `400`. Missing or invalid authentication returns `401`.
 

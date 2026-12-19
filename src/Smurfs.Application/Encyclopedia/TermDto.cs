@@ -34,4 +34,14 @@ public sealed class TermDto
     /// Gets the description, if supplied.
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>
+    /// Gets the optional category of the term.
+    /// </summary>
+    public string? Category { get; init; }
+
+    /// <summary>
+    /// Gets the optional source of the term.
+    /// </summary>
+    public string? Source { get; init; }
 }

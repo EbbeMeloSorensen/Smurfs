@@ -69,7 +69,7 @@ public sealed class TermsController : BaseApiController
     }
 
     /// <summary>
-    /// Records a replacement name and description for an existing glossary term.
+    /// Records a new version of the content for an existing glossary term.
     /// </summary>
     [HttpPost("{id:guid}/versions")]
     [ProducesResponseType<UpdateTerm.CreatedTermVersion>(StatusCodes.Status201Created)]

@@ -111,7 +111,7 @@ An authenticated operator can check current People, Glossary or Places data sepa
 
 ### FR-026 Create a glossary term
 
-An authenticated operator can create a term with a nonblank name and an optional description. The system records the identity and initial version together at the same UTC instant and returns the term ID.
+An authenticated operator can create a term with a nonblank name and optional description, category and source. The system records the identity and initial version together at the same UTC instant and returns the term ID.
 
 ### FR-027 List glossary terms
 
@@ -123,7 +123,7 @@ An authenticated operator can retrieve a term by its stable identifier at the cu
 
 ### FR-029 Update a glossary term
 
-An authenticated operator can replace a term’s name and description using the current archive ID. The update preserves the term ID and previous knowledge snapshots. Stale or unchanged submissions create no versions.
+An authenticated operator can s’s name and description using the current archive ID. The update preserves the term ID and previous knowledge snapshots. Stale or unchanged submissions create no versions.
 
 ### FR-030 Delete a glossary term
 

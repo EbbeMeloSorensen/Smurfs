@@ -11,7 +11,7 @@ namespace Smurfs.Application.Encyclopedia;
 public static class UpdateTerm
 {
     /// <summary>
-    /// Supplies the complete replacement content and identifies the version being edited.
+    /// Supplies the updated term content and identifies the version being edited.
     /// </summary>
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed class TermRequest
@@ -30,6 +30,36 @@ public static class UpdateTerm
         /// Gets the replacement description. Omission or null clears the description.
         /// </summary>
         public string? Description { get; init; }
+
+        /// <summary>
+        /// Gets the optional category of the term. Omit to keep the current value or send null to clear it.
+        /// </summary>
+        public string? Category
+        {
+            get;
+            init
+            {
+                field = value;
+                HasCategory = true;
+            }
+        }
+
+        internal bool HasCategory { get; private init; }
+
+        /// <summary>
+        /// Gets the optional source of the term. Omit to keep the current value or send null to clear it.
+        /// </summary>
+        public string? Source
+        {
+            get;
+            init
+            {
+                field = value;
+                HasSource = true;
+            }
+        }
+
+        internal bool HasSource { get; private init; }
     }
 
     /// <summary>
@@ -49,7 +79,7 @@ public static class UpdateTerm
         bool MissingTerm = false, bool Conflict = false);
 
     /// <summary>
-    /// Checks the expected version and commits a changed name or description.
+    /// Checks the expected version and commits changes to the term content.
     /// </summary>
     public sealed class Handler(IUnitOfWorkFactory unitOfWorkFactory) : IRequestHandler<Command, Outcome>
     {
@@ -81,9 +111,12 @@ public static class UpdateTerm
             }
 
             var name = content.Name.Trim();
-            if (name == current.Name && content.Description == current.Description)
+            var category = content.HasCategory ? content.Category : current.Category;
+            var source = content.HasSource ? content.Source : current.Source;
+            if (name == current.Name && content.Description == current.Description &&
+                category == current.Category && source == current.Source)
             {
-                return new Outcome(Error: "Change the name or description before recording a new version.");
+                return new Outcome(Error: "Change the name, description, category or source before recording a new version.");
             }
 
             var replacement = new TermVersion(current.Term)
@@ -91,8 +124,8 @@ public static class UpdateTerm
                 RecordedAt = DateTimeOffset.UtcNow,
                 Name = name,
                 Description = content.Description,
-                Category = current.Category,
-                Source = current.Source
+                Category = category,
+                Source = source
             };
             if (!await unit.Terms.ReplaceVersionAsync(current.ArchiveId, replacement, cancellationToken))
             {

@@ -26,6 +26,16 @@ public static class CreateTerm
         /// Gets the optional description of the term.
         /// </summary>
         public string? Description { get; init; }
+
+        /// <summary>
+        /// Gets the optional category of the term.
+        /// </summary>
+        public string? Category { get; init; }
+
+        /// <summary>
+        /// Gets the optional source of the term.
+        /// </summary>
+        public string? Source { get; init; }
     }
 
     /// <summary>
@@ -49,7 +59,9 @@ public static class CreateTerm
             {
                 RecordedAt = now,
                 Name = request.Name.Trim(),
-                Description = request.Description
+                Description = request.Description,
+                Category = request.Category,
+                Source = request.Source
             };
 
             await using var unitOfWork = unitOfWorkFactory.CreateUnitOfWork();

@@ -118,7 +118,9 @@ public sealed class TermReadService(DataContext context) : ITermReadService
             ArchiveId = version.ArchiveId,
             RecordedAt = version.RecordedAt,
             Name = version.Name,
-            Description = version.Description
+            Description = version.Description,
+            Category = version.Category,
+            Source = version.Source
         });
     }
 }

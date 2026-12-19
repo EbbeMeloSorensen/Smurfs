@@ -190,7 +190,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-023 Create a glossary term
 
 - **Actor and goal** — An authenticated operator adds a term to the glossary.
-- **Scenario** — Submit a name and optional description. The API commits the term and its first recorded version together and returns the term ID.
+- **Scenario** — Submit a name and optional description, category and source. The API commits the term and its first recorded version together and returns the term ID.
 - **Exceptions** — Missing, null or blank names and unsupported fields prevent creation.
 - **Requirements** — See the [UC-023 mapping](../_generated/traceability.md#uc-023).
 
@@ -211,7 +211,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-026 Update a glossary term
 
 - **Actor and goal** — An authenticated operator changes a glossary entry.
-- **Scenario** — Read the term, edit its name or description and submit the full replacement with the archive ID just read. The API records a new version and returns its archive ID.
+- **Scenario** — Read the term, edit its name, description, category or source and submit the updated content with the archive ID just read. The API records a new version and returns its archive ID.
 - **Exceptions** — A stale edit requires reloading the term. Invalid or unchanged data, unknown IDs and deleted terms prevent the update.
 - **Requirements** — See the [UC-026 mapping](../_generated/traceability.md#uc-026).
 
