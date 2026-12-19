@@ -59,9 +59,11 @@ test("pages and filters terms and restores the search after viewing a term", asy
 test("keeps historical term snapshots read-only", async () => {
     const instant = "2025-01-02T10:00:00.1234567Z";
     openGlossary("/glossary?knownAt=" + instant);
-    expect(await screen.findByText("Geography")).toBeInTheDocument();
-    expect(screen.getByText("Catalogue")).toBeInTheDocument();
-    fireEvent.click(await screen.findByText("Atlas"));
+    const link = await screen.findByRole("link", { name: "Atlas" });
+    expect(screen.queryByText("Geography")).toBeNull();
+    expect(screen.queryByText("Maps")).toBeNull();
+    expect(screen.queryByText("Catalogue")).toBeNull();
+    fireEvent.click(link);
     expect(terms.list.mock.calls[0][0].get("knownAt")).toBe(instant);
     expect(await screen.findByText("Maps")).toBeInTheDocument();
     expect(terms.details).toHaveBeenCalledWith("1", instant);

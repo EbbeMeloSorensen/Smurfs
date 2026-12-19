@@ -458,7 +458,7 @@ The client uses the Places API for [creation](#create-a-place), [paging](#list-p
 
 The **Glossary** tab opens the authenticated `/glossary` page. On narrow screens, use the filter button to show or hide the controls. Under **Glossary view**, choose **Current knowledge** or **Historical snapshot**. For a snapshot, enter a local date and time. **Search** applies this selection, **Name contains** and **Sorting** together. The client sends the selected UTC instant as `knownAt`. Scrolling loads more matches.
 
-Open a term to read its full description. **Back to Glossary** restores the applied search. A historical snapshot is read-only. With current knowledge, **Create term** opens a form for a required name and optional description. Saving opens the new entry. **Edit term** submits the complete content and the archive ID from the detail view. Clear the description to remove it. If the version has changed, copy any edits to keep before choosing **Reload term**. **Delete term** asks for confirmation and returns to the list after soft deletion.
+The list shows only term names. Open a term to read its category, description and source. **Back to Glossary** restores the applied search. A historical snapshot is read-only. With current knowledge, **Create term** opens a form for a required name and optional category, description and source. Saving opens the new entry. **Edit term** submits the complete content and the archive ID from the detail view. Clear any optional field to remove its value. If the version has changed, copy any edits to keep before choosing **Reload term**. **Delete term** asks for confirmation and returns to the list after soft deletion.
 
 ### Term relations
 

@@ -22,7 +22,7 @@ interface Props<T extends NamedItem> {
     path: string;
     noun: string;
     list: (params: URLSearchParams) => Promise<PaginatedResult<T[]>>;
-    preview: (item: T) => React.ReactNode;
+    preview?: (item: T) => React.ReactNode;
 }
 
 export default function EncyclopediaList<T extends NamedItem>(props: Props<T>) {
@@ -136,13 +136,13 @@ function Search<T extends NamedItem>({ title, path, noun, list, preview, searchP
                 {request.knownAt && <Message info content="Historical snapshot. Read-only." />}
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
-                    <List divided className="encyclopedia-list">
+                    <List divided className={preview ? "encyclopedia-list" : undefined}>
                         {items.map(item => (
                             <List.Item key={item.id} style={{ overflowWrap: "anywhere" }}>
                                 <List.Header as={Link} to={{ pathname: `${path}/${item.id}`, search: searchParams }}>
                                     {item.name}
                                 </List.Header>
-                                {preview(item)}
+                                {preview?.(item)}
                             </List.Item>
                         ))}
                     </List>
