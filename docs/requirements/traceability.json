@@ -383,42 +383,42 @@
     "FR-045": {
       "classification": "Functionality",
       "status": "Approved (request to delete a photo)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-delete-photo"],
-      "automated": ["IT-075"]
+      "method": "SQLite integration and HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-delete-photo", "webclient-photos"],
+      "automated": ["IT-075", "WT-076"]
     },
     "FR-044": {
       "classification": "Functionality",
       "status": "Approved (request to update a photo)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-update-photo"],
-      "automated": ["IT-074"]
+      "method": "SQLite integration and HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-update-photo", "webclient-photos"],
+      "automated": ["IT-074", "WT-075"]
     },
     "FR-043": {
       "classification": "Functionality",
       "status": "Approved (request to retrieve a photo by ID)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-read-photo"],
-      "automated": ["IT-073"]
+      "method": "SQLite integration and HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-read-photo", "webclient-photos"],
+      "automated": ["IT-073", "WT-074"]
     },
     "FR-042": {
       "classification": "Functionality",
       "status": "Approved (request for paged photo listing)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-list-photos"],
-      "automated": ["IT-072"]
+      "method": "SQLite integration and HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-list-photos", "webclient-photos"],
+      "automated": ["IT-072", "WT-073"]
     },
     "FR-041": {
       "classification": "Functionality",
       "status": "Approved (request for photo creation)",
-      "method": "SQLite integration and HTTP verification",
-      "implementation": "Implemented in the authenticated HTTP API",
-      "design": ["api-create-photo"],
-      "automated": ["IT-071"]
+      "method": "SQLite integration and HTTP verification and WebClient tests",
+      "implementation": "Implemented in the authenticated HTTP API and WebClient",
+      "design": ["api-create-photo", "webclient-photos"],
+      "automated": ["IT-071", "WT-072"]
     },
     "FR-040": {
       "classification": "Functionality",
@@ -1060,6 +1060,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "webclient-glossary-page"
     },
+    "webclient-photos": {
+      "title": "WebClient Photos page",
+      "path": "behavioral/http-api.md",
+      "anchor": "webclient-photos-page"
+    },
     "webclient-places": {
       "title": "WebClient Places",
       "path": "behavioral/http-api.md",
@@ -1586,6 +1591,31 @@
       "title": "Handle edits to stale term relations",
       "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
       "symbol": "revises only the relation wording and handles stale archive IDs"
+    },
+    "WT-072": {
+      "title": "Creates a photo and returns to the filtered list",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "creates a photo and returns to the filtered list"
+    },
+    "WT-073": {
+      "title": "Pages and filters photos and restores the search after viewing a photo",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "pages and filters photos and restores the search after viewing a photo"
+    },
+    "WT-074": {
+      "title": "Keeps historical photo snapshots read-only",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "keeps historical photo snapshots read-only"
+    },
+    "WT-075": {
+      "title": "Clears a title while retaining capture metadata and the archive ID",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "clears a title while retaining capture metadata and the archive ID"
+    },
+    "WT-076": {
+      "title": "Deletes only after confirmation and returns to the photos list",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "deletes only after confirmation and returns to the photos list"
     },
     "WT-071": {
       "title": "Confirm deletion of a term relation",

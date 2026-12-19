@@ -4,7 +4,7 @@ import { Link, useHistory, useLocation } from "react-router-dom";
 import { Button, Form, Grid, Header, List, Loader, Message } from "semantic-ui-react";
 import { PaginatedResult, Pagination, PagingParams } from "../app/models/pagination";
 
-type Sorting = "name" | "created";
+type Sorting = "name" | "filePath" | "created";
 
 function localDateTime(instant: string) {
     const date = new Date(instant);
@@ -12,15 +12,13 @@ function localDateTime(instant: string) {
     return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
 }
 
-interface NamedItem {
-    id: string;
-    name: string;
-}
+type NamedItem = { id: string } & ({ name: string } | { filePath: string });
 
 interface Props<T extends NamedItem> {
     title: string;
     path: string;
     noun: string;
+    primaryField?: "name" | "filePath";
     list: (params: URLSearchParams) => Promise<PaginatedResult<T[]>>;
 }
 
@@ -29,19 +27,22 @@ export default function EncyclopediaList<T extends NamedItem>(props: Props<T>) {
     return <Search key={search} {...props} searchParams={search} />;
 }
 
-function Search<T extends NamedItem>({ title, path, noun, list, searchParams }: Props<T> & { searchParams: string }) {
+function Search<T extends NamedItem>({ title, path, noun, list, primaryField = "name", searchParams }: Props<T> & { searchParams: string }) {
     const history = useHistory();
+    const fieldLabel = primaryField === "filePath" ? "File path" : "Name";
     const [request, setRequest] = useState(() => {
         const params = new URLSearchParams(searchParams);
-        const sorting: Sorting = params.get("sorting") === "created" ? "created" : "name";
+        const sorting: Sorting = params.get("sorting") === "created" ? "created" : primaryField;
         return {
-            name: params.get("name") ?? "",
+            name: params.get(primaryField) ?? "",
+            title: primaryField === "filePath" ? params.get("title") ?? "" : "",
             sorting,
             knownAt: params.get("knownAt") ?? "",
             page: 1
         };
     });
     const [name, setName] = useState(request.name);
+    const [titleFilter, setTitleFilter] = useState(request.title);
     const [historical, setHistorical] = useState(!!request.knownAt);
     const [knownAtLocal, setKnownAtLocal] = useState(() => localDateTime(request.knownAt || new Date().toISOString()));
     const knownAtDate = new Date(knownAtLocal);
@@ -63,8 +64,10 @@ function Search<T extends NamedItem>({ title, path, noun, list, searchParams }: 
         });
         if (request.knownAt) params.set("knownAt", request.knownAt);
         if (request.name) {
-            params.set("name", request.name);
+            params.set(primaryField, request.name);
         }
+
+        if (request.title) params.set("title", request.title);
 
         list(params).then(result => {
             if (!active) return;
@@ -78,7 +81,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, searchParams }: 
         });
 
         return () => { active = false; };
-    }, [request, list]);
+    }, [request, list, primaryField]);
 
     function search() {
         if (!validKnownAt) return;
@@ -90,8 +93,10 @@ function Search<T extends NamedItem>({ title, path, noun, list, searchParams }: 
             params.set("knownAt", knownAt);
         }
         if (name.trim()) {
-            params.set("name", name.trim());
+            params.set(primaryField, name.trim());
         }
+
+        if (titleFilter.trim()) params.set("title", titleFilter.trim());
 
         const nextSearch = "?" + params.toString();
         if (nextSearch !== searchParams) {
@@ -139,7 +144,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, searchParams }: 
                         {items.map(item => (
                             <List.Item key={item.id} style={{ overflowWrap: "anywhere" }}>
                                 <List.Header as={Link} to={{ pathname: `${path}/${item.id}`, search: searchParams }}>
-                                    {item.name}
+                                    {"filePath" in item ? item.filePath : item.name}
                                 </List.Header>
                             </List.Item>
                         ))}
@@ -172,15 +177,20 @@ function Search<T extends NamedItem>({ title, path, noun, list, searchParams }: 
                     </Form.Field>}
                     <Header as="h2" icon="filter" color="teal" content="Filters" />
                     <Form.Field>
-                        <label htmlFor="encyclopedia-name-filter">Name contains</label>
+                        <label htmlFor="encyclopedia-name-filter">{fieldLabel} contains</label>
                         <input id="encyclopedia-name-filter" value={name} onChange={event => setName(event.target.value)} />
                     </Form.Field>
+                    {primaryField === "filePath" && <Form.Field>
+                        <label htmlFor="encyclopedia-title-filter">Title contains</label>
+                        <input id="encyclopedia-title-filter" value={titleFilter}
+                            onChange={event => setTitleFilter(event.target.value)} />
+                    </Form.Field>}
                     <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
                         <legend>Sorting</legend>
                         <Form.Field>
                             <label>
-                                <input type="radio" name="encyclopedia-sorting" checked={sorting === "name"}
-                                    onChange={() => setSorting("name")} /> Name
+                                <input type="radio" name="encyclopedia-sorting" checked={sorting === primaryField}
+                                    onChange={() => setSorting(primaryField)} /> {fieldLabel}
                             </label>
                         </Form.Field>
                         <Form.Field>

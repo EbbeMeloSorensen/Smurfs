@@ -14,6 +14,8 @@ jest.mock("../../features/glossary/GlossaryDashboard", () => () => "Glossary");
 jest.mock("../../features/glossary/TermDetails", () => () => "Term details");
 jest.mock("../../features/places/PlacesDashboard", () => () => "Places");
 jest.mock("../../features/places/PlaceDetails", () => () => "Place details");
+jest.mock("../../features/photos/PhotosDashboard", () => () => "Photos");
+jest.mock("../../features/photos/PhotoDetails", () => () => "Photo details");
 jest.mock("./NavBar", () => () => null);
 jest.mock("../../features/people/CreatePersonForm", () => () => "Create person form");
 jest.mock("../../features/people/EncyclopediaData", () => () => "Encyclopedia data");
@@ -39,6 +41,9 @@ test.each([
     ["/places", "/places", "Places"],
     ["/places/new", "/places/new", "Place details"],
     ["/places/123", "/places/123", "Place details"],
+    ["/photos", "/photos", "Photos"],
+    ["/photos/new", "/photos/new", "Photo details"],
+    ["/photos/123", "/photos/123", "Photo details"],
     ["/people", "/people", "People"],
     ["/people/new", "/people/new", "Create person form"],
     ["/people/data", "/data-tools", "Encyclopedia data"],

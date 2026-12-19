@@ -68,6 +68,21 @@ body {
     }
 }
 
+.photo-properties {
+    display: grid;
+    grid-template-columns: minmax(7em, 25%) minmax(0, 1fr);
+    gap: 0.6em 1em;
+}
+
+.photo-properties dt {
+    font-weight: bold;
+}
+
+.photo-properties dd {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
 .person-actions {
     display: flex;
     flex-wrap: wrap;
@@ -88,6 +103,13 @@ body {
 @media (min-width: 768px) {
     .ui.button.encyclopedia-toggle {
         display: none;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+    .ui.inverted.top.fixed.menu > .container > .item {
+        padding-left: 0.65em;
+        padding-right: 0.65em;
     }
 }
 
@@ -112,7 +134,7 @@ body {
     .ui.inverted.top.fixed.menu > .container > a.item:not(.header) {
         order: 1;
         padding: 0.9em 0.25em;
-        font-size: min(1em, 3vw);
+        font-size: min(1em, 2.8vw);
         flex: 1 0 auto;
         justify-content: center;
         white-space: nowrap;

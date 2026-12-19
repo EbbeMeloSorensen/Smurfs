@@ -7,6 +7,7 @@ import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSu
 import { DataScope, DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
 import { Term, TermContent, TermRelation } from '../models/term';
 import { Place, PlaceContent } from '../models/place';
+import { Photo, PhotoContent } from '../models/photo';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -126,6 +127,17 @@ const Places = {
     delete: (id: string) => requests.del<void>(`/places/${id}`)
 };
 
+const Photos = {
+    list: (params: URLSearchParams) =>
+        axios.get<PaginatedResult<Photo[]>>('/photos', { params }).then(responseBody),
+    details: (id: string, knownAt?: string) =>
+        axios.get<Photo>(`/photos/${id}`, { params: { knownAt } }).then(responseBody),
+    create: (content: PhotoContent) => requests.post<{ id: string }>('/photos', content),
+    update: (id: string, content: PhotoContent & { expectedArchiveId: string }) =>
+        requests.post<{ id: string; archiveId: string }>(`/photos/${id}/versions`, content),
+    delete: (id: string) => requests.del<void>(`/photos/${id}`)
+};
+
 const People = {
     deleteRelation: (id: string) => requests.del<void>(`/people/relations/${id}`),
     relations: (id: string, validOn: string, knownAt: string, pageNumber: number) =>
@@ -181,6 +193,7 @@ const agent = {
     People,
     Terms,
     Places,
+    Photos,
     Encyclopedia,
     Account
 };

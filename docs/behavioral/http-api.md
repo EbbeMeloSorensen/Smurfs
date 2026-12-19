@@ -567,6 +567,16 @@ The People tab opens the authenticated `/people` page. **Bitemporal view** conta
 
 Use **Name contains**, **Include dead**, and **Sorting** under **Filters**. **Search** applies both timeline settings and the filters, restarts at the first page, and loads more results as you scroll. The WebClient sends the name filter as `fullName`. **Include dead** finds deceased people by their last recorded profile and marks their names with a skull icon labeled **Deceased**. Rows with a gap in their profile timeline are labeled **No profile for this date**.
 
+## WebClient Photos page
+
+The **Photos** tab opens the authenticated `/photos` page. Each row links to a photo by file path. Filter by **File path contains** and **Title contains**, choose file path order or **Newest first**, then select **Search**. Scroll to load more results. On narrow screens the filter button reveals the controls. Open a photo to inspect its metadata. **Back to Photos** restores the applied search. A **Historical snapshot** keeps the list and details read-only at the same knowledge instant.
+
+Under **Current knowledge**, choose **Create photo**. Only the file path is required. The form registers the path and metadata without uploading or opening the file. Enter local camera time as `YYYY-MM-DD HH:mm:ss` and an optional UTC offset such as `+01:00`. Coordinates accept a decimal point or comma. Creation returns to the filtered list.
+
+**Edit photo** loads all recorded fields. Clear an optional field to remove it. If another edit has changed the version, copy any edits to keep before choosing **Reload photo**. **Delete photo** asks for confirmation, preserves the file and keeps earlier versions available in historical views.
+
+The client uses the Photos API for [creation](#create-a-photo), [paging](#list-photos), [details](#read-a-photo), [updates](#update-a-photo) and [deletion](#delete-a-photo).
+
 ## WebClient Places page
 
 The **Places** tab opens the authenticated `/places` page. **Search** applies the name filter, sort order and **Known at** selection together. The filter button reveals the controls on narrow screens. The list shows only place names. Scroll to load more matches. Open a place to see its coordinates and use **Back to Places** to restore the applied search. A **Historical snapshot** uses the selected local date and time and keeps both views read-only.
