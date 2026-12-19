@@ -1,4 +1,6 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence.Encyclopedia.Repositories;
 
@@ -6,6 +8,67 @@ namespace Smurfs.Persistence.EFCore.AppData.Encyclopedia.Repositories;
 
 internal sealed class TermRepository(DataContext context) : ITermRepository
 {
+    public async Task<IReadOnlyDictionary<Guid, TermVersion>> GetInitialVersionsAsync(IEnumerable<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        var originals = new Dictionary<Guid, TermVersion>();
+        foreach (var batch in ids.Chunk(500))
+        {
+            var versions = await context.TermVersions.AsNoTracking().Include(version => version.Term)
+                .Where(version => batch.Contains(version.TermId) && version.RecordedAt == version.Term.CreatedAt)
+                .ToListAsync(cancellationToken);
+            foreach (var version in versions)
+            {
+                originals.Add(version.TermId, version);
+            }
+        }
+
+        return originals;
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetImportedRelationIdsAsync(IEnumerable<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        var existing = new HashSet<Guid>();
+        foreach (var batch in ids.Chunk(500))
+        {
+            existing.UnionWith(await context.TermRelations.Where(relation => batch.Contains(relation.Id))
+                .Select(relation => relation.Id).ToListAsync(cancellationToken));
+        }
+
+        return existing;
+    }
+
+    public async Task<bool> TryImportAsync(IReadOnlyCollection<TermVersion> terms,
+        IReadOnlyCollection<TermRelationVersion> links, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var participants = links.SelectMany(link => new[] { link.SubjectTermId, link.ObjectTermId })
+            .Except(terms.Select(term => term.TermId)).Order();
+        foreach (var id in participants)
+        {
+            if (!await LockActiveTermAsync(id, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        context.TermVersions.AddRange(terms);
+        context.TermRelationVersions.AddRange(links);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is
+            PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } or
+            SqliteException { SqliteExtendedErrorCode: 1555 or 2067 })
+        {
+            return false;
+        }
+    }
+
     public async Task AddAsync(TermVersion initialVersion, CancellationToken cancellationToken = default)
     {
         await context.TermVersions.AddAsync(initialVersion, cancellationToken);

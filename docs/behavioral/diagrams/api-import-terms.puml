@@ -1,0 +1,26 @@
+@startuml
+title HTTP API - Import a legacy glossary
+actor Operator
+participant TermsController as API
+participant "ImportTerms.Handler" as Handler
+participant TermRepository as Terms
+Operator -> API : Authenticated POST /api/terms/import
+API -> Handler : Source, dry run, records and associations
+Handler -> Handler : Validate fields and participant references
+opt Valid input
+  Handler -> Terms : Read first versions and known relation IDs
+  Handler -> Handler : Classify reruns and check active participants
+end
+alt Invalid dataset
+  Handler --> API : Issues
+  API --> Operator : 400 with report
+else Preview or no new rows
+  Handler --> API : Counts and source IDs
+  API --> Operator : 200 with report
+else Commit
+  Handler -> Terms : Lock existing participants and insert in one transaction
+  Terms --> Handler : Success or conflict
+  Handler --> API : Result
+  API --> Operator : 200 with report or 409 on conflict
+end
+@enduml

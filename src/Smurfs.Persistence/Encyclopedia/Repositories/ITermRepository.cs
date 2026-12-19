@@ -8,6 +8,23 @@ namespace Smurfs.Persistence.Encyclopedia.Repositories;
 public interface ITermRepository
 {
     /// <summary>
+    /// Reads the first version and identity of each matching term, including deleted terms.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, TermVersion>> GetInitialVersionsAsync(IEnumerable<Guid> ids,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds previously imported relationship identities, including deleted relationships.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> GetImportedRelationIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Commits new terms and associations together unless an identity conflicts or a participant was deleted.
+    /// </summary>
+    Task<bool> TryImportAsync(IReadOnlyCollection<TermVersion> terms, IReadOnlyCollection<TermRelationVersion> links,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Stages a new term and its initial version for the next unit of work commit.
     /// </summary>
     Task AddAsync(TermVersion initialVersion, CancellationToken cancellationToken = default);

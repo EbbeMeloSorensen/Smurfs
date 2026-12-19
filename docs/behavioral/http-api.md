@@ -224,6 +224,37 @@ Each place version records its name, nullable latitude and nullable longitude. C
 
 Set `dryRun=false` to repeat validation and restore. Only the selected scope must be empty, including deleted rows and, for People, legacy import references. Existing data in that scope returns `409`. The server checks emptiness and restores all selected collections in one transaction. Other scopes remain untouched.
 
+## Import a legacy glossary
+
+For [UC-037](../requirements/use-cases.md#uc-037-import-a-legacy-glossary), send JSON with a bearer token. Preview first, then repeat with the same source name and body to commit.
+
+```text
+POST /api/terms/import?source=legacy-glossary
+POST /api/terms/import?source=legacy-glossary&dryRun=false
+```
+
+```json
+{
+  "Records": [
+    {"Id":1,"Term":"API","Category":"Software","Description":"A programming interface","Source":"Handbook","Created":"2020-07-29T09:02:19.804282Z"},
+    {"Id":2,"Term":"Application Programming Interface","Created":"2020-07-29T09:02:19Z"}
+  ],
+  "RecordAssociations": [
+    {"Id":3,"SubjectRecordId":1,"ObjectRecordId":2,"Description":"is an abbreviation for","Created":"2020-07-29T09:02:20Z"}
+  ]
+}
+```
+
+Supply 1–25,000 records and up to 25,000 associations in at most 20 MiB. For terms alone, send an empty association array or a bare array of records. Use unique nonempty GUIDs or positive integers within each collection. Each association needs a nonblank description and two distinct participants in the supplied records. A dangling reference rejects the entire file.
+
+The API trims the required term name and association description. It preserves optional category, description and source text. Each required ISO `Created` timestamp becomes both the UTC creation time and the first recording time. Timestamps without offsets use UTC. The query parameter `source` identifies the dataset independently of the `Source` text on each term. Use 1–64 ASCII letters, digits, hyphens or underscores. Matching ignores case and surrounding whitespace.
+
+A successful response returns 200 with counts for new, imported and unchanged terms, changed and deleted source IDs, and a `recordAssociations` summary for object input. Stable local IDs depend on dataset source, entity kind and legacy ID. Reruns compare terms with the initial version, preserve local edits and skip known associations and deleted identities. New associations require active terms. To add missing relations after importing terms alone, resubmit the complete object with both arrays under the same source name. Check `recordAssociations.newRecords` in the preview and `recordAssociations.imported` after committing. Preview writes nothing. A commit saves all new rows together. Invalid input returns 400 with one-based row numbers for record issues. Missing authentication returns 401. A conflicting concurrent write returns 409.
+
+![Legacy glossary import](../_generated/diagrams/behavioral/diagrams/api-import-terms.svg)
+
+[PlantUML source](diagrams/api-import-terms.puml)
+
 ## Import an Encyclopedia dataset
 
 For [UC-011](../requirements/use-cases.md#uc-011-import-encyclopedia-people), send a JSON object with `People` and `PersonAssociations` arrays as the request body with `Content-Type: application/json` and an API bearer token:

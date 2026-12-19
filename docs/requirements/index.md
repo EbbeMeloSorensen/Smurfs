@@ -165,6 +165,10 @@ An authenticated operator can revise the description of a term relation using it
 
 An authenticated operator can soft-delete a term relation by ID. The system preserves both terms and all recorded assertions. Repeated deletion preserves the first deletion instant.
 
+### FR-040 Import a legacy glossary
+
+An authenticated operator can preview and atomically import legacy terms and directed associations. The API reports invalid references and preserves existing versions and deletions on repeat imports from the same source.
+
 ## Non-functional requirements
 
 ### Reliability

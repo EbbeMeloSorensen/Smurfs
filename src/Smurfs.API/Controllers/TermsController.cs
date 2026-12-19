@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Smurfs.Application.Encyclopedia;
 
 namespace Smurfs.API.Controllers;
@@ -8,6 +10,54 @@ namespace Smurfs.API.Controllers;
 /// </summary>
 public sealed class TermsController : BaseApiController
 {
+    /// <summary>
+    /// Previews or imports legacy glossary records and their directed associations.
+    /// </summary>
+    [HttpPost("import")]
+    [RequestSizeLimit(20 * 1024 * 1024)]
+    [ProducesResponseType<ImportTerms.ImportReport>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ImportTerms.ImportReport>> Import(
+        [FromBody] JsonElement body,
+        [FromServices] IOptions<JsonOptions> jsonOptions,
+        CancellationToken cancellationToken,
+        [FromQuery] string? source,
+        [FromQuery] bool dryRun = true)
+    {
+        try
+        {
+            var options = jsonOptions.Value.JsonSerializerOptions;
+            var array = body.ValueKind == JsonValueKind.Array;
+            var dataset = array
+                ? new ImportTerms.Dataset(body.Deserialize<List<ImportTerms.SourceTerm?>>(options)!, [])
+                : body.Deserialize<ImportTerms.Dataset>(options);
+            if (dataset?.Records is null || dataset.RecordAssociations is null)
+            {
+                return BadRequest(new ProblemDetails { Title = "Supply Records and RecordAssociations arrays." });
+            }
+
+            var report = await Mediator.Send(new ImportTerms.Command(source, dryRun, dataset.Records,
+                array ? null : dataset.RecordAssociations), cancellationToken);
+            if (report.Conflict)
+            {
+                return Conflict(new ProblemDetails
+                {
+                    Status = StatusCodes.Status409Conflict,
+                    Title = "The glossary changed during import. Preview the file again."
+                });
+            }
+
+            return report.Issues.Count == 0 ? Ok(report) : BadRequest(report);
+        }
+        catch (JsonException exception)
+        {
+            ModelState.AddModelError(exception.Path ?? "$", "The value does not match the legacy import format.");
+            return ValidationProblem(ModelState);
+        }
+    }
+
     /// <summary>
     /// Returns a page of glossary terms visible at the requested knowledge instant.
     /// </summary>

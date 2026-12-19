@@ -284,3 +284,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit the stable relation ID. The relation disappears from both current lists and remains visible in snapshots from before deletion.
 - **Exceptions** — An unknown ID returns not found. Repeating the request preserves the first deletion instant.
 - **Requirements** — See the [UC-036 mapping](../_generated/traceability.md#uc-036).
+
+## UC-037 Import a legacy glossary
+
+- **Actor and goal** — An authenticated operator transfers a legacy glossary and its directed associations.
+- **Scenario** — Preview the records, review the counts and submit the same file and source name with dry run disabled. The API adds only unseen identities.
+- **Exceptions** — Invalid rows, unresolved participants and concurrent conflicts prevent partial writes.
+- **Requirements** — See the [UC-037 mapping](../_generated/traceability.md#uc-037).
