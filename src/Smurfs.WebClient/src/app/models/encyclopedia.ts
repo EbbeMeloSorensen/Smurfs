@@ -1,7 +1,8 @@
-export type DataScope = "People" | "Glossary" | "Places" | "Entire";
+export type DataScope = "People" | "Glossary" | "Places" | "Photos" | "Entire";
 
 export interface NativeImportReport {
     legacyEntire?: boolean;
+    missingPhotos?: boolean;
     dryRun: boolean;
     received: {
         people: number;
@@ -12,6 +13,8 @@ export interface NativeImportReport {
         places: number;
         termVersions: number;
         placeVersions: number;
+        photos: number;
+        photoVersions: number;
     };
     restored: boolean;
     targetNotEmpty: boolean;
@@ -32,6 +35,8 @@ export interface DataCheckReport {
     places: number;
     termVersions: number;
     placeVersions: number;
+    photos: number;
+    photoVersions: number;
     findings: DataCheckFinding[];
 }
 
@@ -39,6 +44,7 @@ export interface DataCheckFinding {
     rule: string;
     recordName: string;
     message: string;
+    photoId?: string | null;
     placeId?: string | null;
     termId?: string | null;
     personId: string | null;

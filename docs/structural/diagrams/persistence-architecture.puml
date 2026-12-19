@@ -145,6 +145,8 @@ EncyclopediaRestore ..> Term : identities
 EncyclopediaRestore ..> Place : identities
 EncyclopediaRestore ..> TermVersion : history
 EncyclopediaRestore ..> PlaceVersion : history
+EncyclopediaRestore ..> Photo : identities
+EncyclopediaRestore ..> PhotoVersion : history
 EncyclopediaRestore ..> Person : identities
 EncyclopediaRestore ..> PersonVersion : history
 EncyclopediaRestore ..> PersonRelation : identities

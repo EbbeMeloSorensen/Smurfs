@@ -18,8 +18,36 @@ public sealed record EncyclopediaExport(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Places = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PlaceVersionRow>? PlaceVersions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? TermRelations = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermRelationVersionRow>? TermRelationVersions = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermRelationVersionRow>? TermRelationVersions = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Photos = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoVersionRow>? PhotoVersions = null)
 {
+    /// <summary>
+    /// Stores the complete metadata and original recording interval of a photo registration.
+    /// </summary>
+    public sealed class PhotoVersionRow : PhotoContent
+    {
+        /// <summary>
+        /// Gets the original version identifier.
+        /// </summary>
+        public required Guid ArchiveId { get; init; }
+
+        /// <summary>
+        /// Gets the associated photo identifier.
+        /// </summary>
+        public required Guid PhotoId { get; init; }
+
+        /// <summary>
+        /// Gets the inclusive start of this version in UTC.
+        /// </summary>
+        public required DateTimeOffset RecordedAt { get; init; }
+
+        /// <summary>
+        /// Gets the exclusive end of this version in UTC.
+        /// </summary>
+        public required DateTimeOffset SupersededAt { get; init; }
+    }
+
     /// <summary>
     /// Stores the directed assertion and its transaction-time interval.
     /// </summary>

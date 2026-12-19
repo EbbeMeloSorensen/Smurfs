@@ -6,13 +6,15 @@ import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
 
 const scopes = {
     Entire: { label: "Entire Encyclopedia", phrase: "CLEAR ENCYCLOPEDIA", file: "encyclopedia-all.json",
-        includes: "people, relations, glossary terms, places and all their history" },
+        includes: "people, relations, glossary terms, places, photo registrations and all their history" },
     People: { label: "People", phrase: "CLEAR PEOPLE", file: "encyclopedia.json",
         includes: "people, relations and their history" },
     Glossary: { label: "Glossary", phrase: "CLEAR GLOSSARY", file: "glossary.json",
         includes: "glossary terms and their history" },
     Places: { label: "Places", phrase: "CLEAR PLACES", file: "places.json",
-        includes: "places and their history" }
+        includes: "places and their history" },
+    Photos: { label: "Photos", phrase: "CLEAR PHOTOS", file: "photos.json",
+        includes: "photo registrations and their history" }
 } as const;
 
 const collections = {
@@ -23,7 +25,9 @@ const collections = {
     terms: "Terms",
     termVersions: "Term versions",
     places: "Places",
-    placeVersions: "Place versions"
+    placeVersions: "Place versions",
+    photos: "Photos",
+    photoVersions: "Photo versions"
 } as const;
 
 export default function EncyclopediaData() {
@@ -33,6 +37,7 @@ export default function EncyclopediaData() {
         if (scope === "Entire") return true;
         if (key === "terms" || key === "termVersions") return scope === "Glossary";
         if (key === "places" || key === "placeVersions") return scope === "Places";
+        if (key === "photos" || key === "photoVersions") return scope === "Photos";
         return scope === "People";
     });
     const [file, setFile] = useState<File>();
@@ -140,6 +145,9 @@ export default function EncyclopediaData() {
                     </Form.Field>
                 </Form>
                 <p style={{ marginTop: "0.75em" }}>Includes {includes}.</p>
+                {(scope === "Photos" || scope === "Entire") &&
+                    <p>Photo backups include file paths and metadata. Back up the image files separately.
+                        Clearing registrations leaves the files on disk.</p>}
             </Segment>
             <Segment>
                 <Header as="h2">Export</Header>
@@ -166,6 +174,8 @@ export default function EncyclopediaData() {
                     <>
                         {report.legacyEntire && <Message warning role="alert"
                             content="This older backup contains no Places. Export any existing places before clearing the Encyclopedia." />}
+                        {report.missingPhotos && <Message warning role="alert"
+                            content="This older backup contains no Photos. Export existing photo registrations before clearing the Encyclopedia." />}
                         <Table compact definition>
                             <caption>Rows in the selected file</caption>
                             <Table.Body>

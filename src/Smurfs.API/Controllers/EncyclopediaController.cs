@@ -40,6 +40,7 @@ public sealed class EncyclopediaController : BaseApiController
         {
             DataScope.Glossary => "glossary.json",
             DataScope.Places => "places.json",
+            DataScope.Photos => "photos.json",
             DataScope.Entire => "encyclopedia-all.json",
             _ => "encyclopedia.json"
         };

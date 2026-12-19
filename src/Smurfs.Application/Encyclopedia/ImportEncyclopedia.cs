@@ -25,13 +25,13 @@ public static class ImportEncyclopedia
     /// </summary>
     public sealed record NativeImportCounts(int People, int PersonVersions, int PersonRelations, int PersonRelationVersions,
         int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0,
-        int TermRelations = 0, int TermRelationVersions = 0);
+        int TermRelations = 0, int TermRelationVersions = 0, int Photos = 0, int PhotoVersions = 0);
 
     /// <summary>
     /// Reports validation and restore outcomes without including personal data.
     /// </summary>
     public sealed record NativeImportReport(bool DryRun, NativeImportCounts Received, bool Restored, bool TargetNotEmpty, IReadOnlyList<NativeImportIssue> Issues,
-        bool LegacyEntire = false);
+        bool LegacyEntire = false, bool MissingPhotos = false);
 
     /// <summary>
     /// Checks the snapshot and delegates an atomic restore to the repository.
@@ -46,20 +46,25 @@ public static class ImportEncyclopedia
                 snapshot.PersonRelations?.Count ?? 0, snapshot.PersonRelationVersions?.Count ?? 0,
                 snapshot.Terms?.Count ?? 0, snapshot.TermVersions?.Count ?? 0,
                 snapshot.Places?.Count ?? 0, snapshot.PlaceVersions?.Count ?? 0,
-                snapshot.TermRelations?.Count ?? 0, snapshot.TermRelationVersions?.Count ?? 0);
+                snapshot.TermRelations?.Count ?? 0, snapshot.TermRelationVersions?.Count ?? 0,
+                snapshot.Photos?.Count ?? 0, snapshot.PhotoVersions?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
             var glossary = request.Scope is DataScope.Glossary or DataScope.Entire;
             var legacyEntire = request.Scope == DataScope.Entire && snapshot.FormatVersion == 2;
             var includePlaces = request.Scope == DataScope.Places || (request.Scope == DataScope.Entire && !legacyEntire);
-            var withRelations = glossary && snapshot.FormatVersion == 4;
-            var expectedVersion = withRelations ? 4 : includePlaces ? 3 : glossary ? 2 : 1;
+            var missingPhotos = request.Scope == DataScope.Entire && snapshot.FormatVersion is 2 or 3 or 4;
+            var includePhotos = request.Scope == DataScope.Photos || (request.Scope == DataScope.Entire && !missingPhotos);
+            var withRelations = glossary && (snapshot.FormatVersion == 4 || includePhotos);
+            var expectedVersion = includePhotos ? 5 : withRelations ? 4 : includePlaces ? 3 : glossary ? 2 : 1;
             if (snapshot.FormatVersion != expectedVersion ||
                 snapshot.Scope != (request.Scope == DataScope.People ? null : request.Scope.ToString()) ||
                 (!withRelations && (snapshot.TermRelations != null || snapshot.TermRelationVersions != null)) ||
                 (!glossary && (snapshot.Terms != null || snapshot.TermVersions != null)) ||
                 (!includePlaces && (snapshot.Places != null || snapshot.PlaceVersions != null)) ||
-                (request.Scope is DataScope.Glossary or DataScope.Places && (counts.People != 0 || counts.PersonVersions != 0 ||
-                    counts.PersonRelations != 0 || counts.PersonRelationVersions != 0)))
+                (!includePhotos && (snapshot.Photos != null || snapshot.PhotoVersions != null)) ||
+                (request.Scope is DataScope.Glossary or DataScope.Places or DataScope.Photos &&
+                    (counts.People != 0 || counts.PersonVersions != 0 ||
+                        counts.PersonRelations != 0 || counts.PersonRelationVersions != 0)))
             {
                 issues.Add(new NativeImportIssue("formatVersion", null, "The file format or scope does not match the selected scope."));
                 return new NativeImportReport(request.DryRun, counts, false, false, issues);
@@ -95,6 +100,13 @@ public static class ImportEncyclopedia
             ValidateHistory("place", places, placeVersions.Values.Select(entry =>
                 (entry.Position, entry.Row.PlaceId, entry.Row.RecordedAt, entry.Row.SupersededAt,
                     PlaceValidation.Validate(entry.Row.Name, entry.Row.Latitude, entry.Row.Longitude))), issues, cancellationToken);
+
+            var photos = ReadRows(includePhotos ? snapshot.Photos : [], "photos", row => row.Id, issues, cancellationToken);
+            var photoVersions = ReadRows(includePhotos ? snapshot.PhotoVersions : [], "photoVersions",
+                row => row.ArchiveId, issues, cancellationToken);
+            ValidateHistory("photo", photos, photoVersions.Values.Select(entry =>
+                (entry.Position, entry.Row.PhotoId, entry.Row.RecordedAt, entry.Row.SupersededAt,
+                    entry.Row.Validate())), issues, cancellationToken);
 
             var people = ReadRows(snapshot.People, "people", row => row.Id, issues, cancellationToken);
             var versions = ReadRows(snapshot.PersonVersions, "personVersions", row => row.ArchiveId, issues, cancellationToken);
@@ -188,12 +200,19 @@ public static class ImportEncyclopedia
                     Longitude = entry.Row.Longitude
                 }).ToArray();
 
+            var restoredPhotos = photos.Values.ToDictionary(entry => entry.Row.Id,
+                entry => new Photo(entry.Row.Id, entry.Row.DeletedAt) { CreatedAt = entry.Row.CreatedAt });
+            var restoredPhotoVersions = photoVersions.Values.Select(entry =>
+                entry.Row.CreateVersion(restoredPhotos[entry.Row.PhotoId], entry.Row.RecordedAt,
+                    entry.Row.ArchiveId, entry.Row.SupersededAt)).ToArray();
+
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
             var empty = await unit.People.TryRestoreAsync(new EncyclopediaRestore(restoredPeople.Values,
                 restoredVersions, restoredRelations.Values, restoredRelationVersions, restoredTerms.Values,
                 restoredTermVersions, restoredPlaces.Values, restoredPlaceVersions, restoredTermRelations.Values,
-                restoredAssertions, request.Scope), request.DryRun, cancellationToken);
-            return new NativeImportReport(request.DryRun, counts, empty && !request.DryRun, !empty, [], legacyEntire);
+                restoredAssertions, restoredPhotos.Values, restoredPhotoVersions, request.Scope),
+                request.DryRun, cancellationToken);
+            return new NativeImportReport(request.DryRun, counts, empty && !request.DryRun, !empty, [], legacyEntire, missingPhotos);
         }
 
         private static void ValidateHistory(string kind,

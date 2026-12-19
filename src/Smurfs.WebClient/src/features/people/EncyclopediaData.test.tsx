@@ -13,7 +13,7 @@ jest.mock("../../app/api/agent", () => ({
 const importJson = agent.Encyclopedia.importJson as jest.MockedFunction<typeof agent.Encyclopedia.importJson>;
 const preview: NativeImportReport = {
     dryRun: true,
-    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0, places: 0, placeVersions: 0 },
+    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0, places: 0, placeVersions: 0, photos: 0, photoVersions: 0 },
     restored: false,
     targetNotEmpty: false,
     issues: []
@@ -126,7 +126,7 @@ test("downloads the native JSON with the export filename", async () => {
 test("reports dataset violations with links to the affected records", async () => {
     const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
     check.mockResolvedValueOnce({
-        people: 1, personVersions: 2, relations: 1, relationVersions: 1, terms: 0, termVersions: 0, places: 0, placeVersions: 0,
+        people: 1, personVersions: 2, relations: 1, relationVersions: 1, terms: 0, termVersions: 0, places: 0, placeVersions: 0, photos: 0, photoVersions: 0,
         findings: [
             {
                 rule: "person.birth-bound", recordName: "Ada Lovelace", message: "Birth bound is outside the first interval.",
@@ -192,7 +192,7 @@ test("requires typed confirmation and revalidates the same file after clearing",
 });
 
 test("resets validation and confirmation when switching data scope", async () => {
-    importJson.mockResolvedValue({ ...preview, received: { ...preview.received, terms: 1, termVersions: 2, places: 3, placeVersions: 4 } });
+    importJson.mockResolvedValue({ ...preview, received: { ...preview.received, terms: 1, termVersions: 2, places: 3, placeVersions: 4, photos: 5, photoVersions: 6 } });
     render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
     const file = chooseFile("snapshot.json");
     const scope = screen.getByLabelText("Scope");
@@ -212,6 +212,8 @@ test("resets validation and confirmation when switching data scope", async () =>
     expect(await screen.findByRole("row", { name: "Terms 1" })).toBeVisible();
     expect(screen.getByRole("row", { name: "People 2" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Places 3" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Photos 5" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Photo versions 6" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Place versions 4" })).toBeVisible();
     expect(importJson).toHaveBeenLastCalledWith(file, true, "Entire");
     fireEvent.click(screen.getByRole("button", { name: "Clear Entire Encyclopedia" }));
@@ -247,11 +249,35 @@ test("validates and restores Places separately and requires CLEAR PLACES", async
     expect(agent.Encyclopedia.clear).toHaveBeenLastCalledWith("Places");
 });
 
+test("validates and restores Photos separately and requires CLEAR PHOTOS", async () => {
+    const report = { ...preview, received: { ...preview.received, photos: 1, photoVersions: 2 } };
+    importJson.mockResolvedValueOnce(report).mockResolvedValueOnce({ ...report, dryRun: false, restored: true });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Photos" } });
+    const file = chooseFile("photos.json");
+    fireEvent.click(screen.getByText("Validate file"));
+    expect(await screen.findByRole("row", { name: "Photo versions 2" })).toBeVisible();
+    expect(screen.queryByRole("row", { name: "Terms 0" })).toBeNull();
+    expect(screen.queryByRole("row", { name: "People 2" })).toBeNull();
+    expect(importJson).toHaveBeenCalledWith(file, true, "Photos");
+    fireEvent.click(screen.getByText("Restore Photos"));
+    await screen.findByText("Photos restored.");
+    expect(importJson).toHaveBeenCalledWith(file, false, "Photos");
+    fireEvent.click(screen.getByText("Clear Photos"));
+    const confirm = screen.getByLabelText("Type CLEAR PHOTOS to confirm");
+    fireEvent.change(confirm, { target: { value: "CLEAR ENCYCLOPEDIA" } });
+    expect(screen.getByText("Confirm clear")).toBeDisabled();
+    fireEvent.change(confirm, { target: { value: "CLEAR PHOTOS" } });
+    fireEvent.click(screen.getByText("Confirm clear"));
+    await screen.findByText(/Photos cleared/);
+    expect(agent.Encyclopedia.clear).toHaveBeenLastCalledWith("Photos");
+});
+
 test("links place findings and warns about older combined backups", async () => {
     const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
     check.mockResolvedValueOnce({
         people: 0, personVersions: 0, relations: 0, relationVersions: 0, terms: 0, termVersions: 0,
-        places: 2, placeVersions: 2, findings: [{
+        places: 2, placeVersions: 2, photos: 0, photoVersions: 0, findings: [{
             rule: "place.content", recordName: "Oslo", message: "Invalid latitude.", placeId: "oslo",
             personId: null, relationId: null, profileOn: null, intervals: []
         }]
@@ -267,4 +293,26 @@ test("links place findings and warns about older combined backups", async () => 
     chooseFile("older.json");
     fireEvent.click(screen.getByText("Validate file"));
     expect(await screen.findByText(/older backup contains no Places/)).toBeVisible();
+});
+
+test("links photo findings and warns when combined backups omit photos", async () => {
+    const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
+    check.mockResolvedValueOnce({
+        people: 0, personVersions: 0, relations: 0, relationVersions: 0, terms: 0, termVersions: 0,
+        places: 0, placeVersions: 0, photos: 2, photoVersions: 2, findings: [{
+            rule: "photo.content", recordName: "oslo.jpg", message: "Invalid orientation.", photoId: "oslo",
+            personId: null, relationId: null, profileOn: null, intervals: []
+        }]
+    });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Photos" } });
+    fireEvent.click(screen.getByText("Check data"));
+    expect(await screen.findByRole("link", { name: "oslo.jpg" })).toHaveAttribute("href", "/photos/oslo");
+    expect(check).toHaveBeenCalledWith("Photos");
+    expect(screen.getByText(/Checked 2 photos and 2 photo versions/)).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Entire" } });
+    importJson.mockResolvedValueOnce({ ...preview, missingPhotos: true });
+    chooseFile("older.json");
+    fireEvent.click(screen.getByText("Validate file"));
+    expect(await screen.findByText(/older backup contains no Photos/)).toBeVisible();
 });

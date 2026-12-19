@@ -18,6 +18,9 @@ end
 opt Places or Entire
   Repo -> DB : Delete place versions and places
 end
+opt Photos or Entire
+  Repo -> DB : Delete photo versions and photo registrations
+end
 alt all deletes succeed
   Repo -> DB : Commit
   Repo --> Handler : Counts

@@ -202,8 +202,13 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             var relations = await context.TermRelations.ExecuteDeleteAsync(cancellationToken);
             var versions = await context.TermVersions.ExecuteDeleteAsync(cancellationToken);
             var terms = await context.Terms.ExecuteDeleteAsync(cancellationToken);
-            result = result with { Terms = terms, TermVersions = versions,
-                TermRelations = relations, TermRelationVersions = relationVersions };
+            result = result with
+            {
+                Terms = terms,
+                TermVersions = versions,
+                TermRelations = relations,
+                TermRelationVersions = relationVersions
+            };
         }
 
         if (scope is DataScope.Places or DataScope.Entire)
@@ -211,6 +216,13 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             var versions = await context.PlaceVersions.ExecuteDeleteAsync(cancellationToken);
             var places = await context.Places.ExecuteDeleteAsync(cancellationToken);
             result = result with { Places = places, PlaceVersions = versions };
+        }
+
+        if (scope is DataScope.Photos or DataScope.Entire)
+        {
+            var versions = await context.PhotoVersions.ExecuteDeleteAsync(cancellationToken);
+            var photos = await context.Photos.ExecuteDeleteAsync(cancellationToken);
+            result = result with { Photos = photos, PhotoVersions = versions };
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -270,6 +282,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         await using var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken);
         var people = rows.Scope is DataScope.People or DataScope.Entire;
         var includePlaces = rows.Scope is DataScope.Places or DataScope.Entire;
+        var includePhotos = rows.Scope is DataScope.Photos or DataScope.Entire;
         var glossary = rows.Scope is DataScope.Glossary or DataScope.Entire;
         if (!sqlite && !dryRun)
         {
@@ -294,6 +307,12 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
                 await context.Database.ExecuteSqlRawAsync(
                     """LOCK TABLE "Places", "PlaceVersions" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
             }
+
+            if (includePhotos)
+            {
+                await context.Database.ExecuteSqlRawAsync(
+                    """LOCK TABLE "Photos", "PhotoVersions" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
+            }
         }
 
         if (people && (await context.People.AnyAsync(cancellationToken) ||
@@ -314,6 +333,12 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
 
         if (includePlaces && (await context.Places.AnyAsync(cancellationToken) ||
             await context.PlaceVersions.AnyAsync(cancellationToken)))
+        {
+            return false;
+        }
+
+        if (includePhotos && (await context.Photos.AnyAsync(cancellationToken) ||
+            await context.PhotoVersions.AnyAsync(cancellationToken)))
         {
             return false;
         }
@@ -340,6 +365,12 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             {
                 context.Places.AddRange(rows.Places);
                 context.PlaceVersions.AddRange(rows.PlaceVersions);
+            }
+
+            if (includePhotos)
+            {
+                context.Photos.AddRange(rows.Photos);
+                context.PhotoVersions.AddRange(rows.PhotoVersions);
             }
 
             await context.SaveChangesAsync(cancellationToken);

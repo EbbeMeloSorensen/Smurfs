@@ -21,7 +21,12 @@ public enum DataScope
     Places = 8,
 
     /// <summary>
-    /// People, Glossary and Places together, including their histories.
+    /// Photo registrations and metadata history, excluding image files.
+    /// </summary>
+    Photos = 16,
+
+    /// <summary>
+    /// People, Glossary, Places and Photos together, including their histories.
     /// </summary>
     Entire = 4
 }

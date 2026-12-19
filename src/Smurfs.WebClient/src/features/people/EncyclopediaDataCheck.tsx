@@ -6,6 +6,7 @@ import { DataScope, DataCheckFinding, DataCheckReport } from "../../app/models/e
 
 function recordLink(finding: DataCheckFinding) {
     if (finding.placeId) return <Link to={`/places/${finding.placeId}`}>{finding.recordName}</Link>;
+    if (finding.photoId) return <Link to={`/photos/${finding.photoId}`}>{finding.recordName}</Link>;
     if (finding.termId) return <Link to={`/glossary/${finding.termId}`}>{finding.recordName}</Link>;
     if (!finding.personId) return finding.recordName;
     if (finding.profileOn) {
@@ -46,6 +47,7 @@ export default function EncyclopediaDataCheck({ scope }: { scope: DataScope }) {
                         and {report.relationVersions} relation versions.</>}
                         {(scope === "Glossary" || scope === "Entire") && <> Checked {report.terms} terms and {report.termVersions} term versions.</>}
                         {(scope === "Places" || scope === "Entire") && <> Checked {report.places} places and {report.placeVersions} place versions.</>}
+                        {(scope === "Photos" || scope === "Entire") && <> Checked {report.photos} photos and {report.photoVersions} photo versions.</>}
                     </p>
                     {report.findings.length === 0 ? <Message positive role="status" content="No violations found." /> :
                         <Table compact>

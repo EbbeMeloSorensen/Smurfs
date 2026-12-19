@@ -95,7 +95,7 @@ public sealed class ScopedDataTests
         var all = await ReadBackup(DataScope.Entire);
         var places = await reads.ExportAsync(ct, DataScope.Places);
         Assert.Equal(3, places.FormatVersion);
-        Assert.Equal(3, all.FormatVersion);
+        Assert.Equal(5, all.FormatVersion);
         Assert.Null(people.Places);
         Assert.Null(glossary.Places);
         Assert.Null(places.Terms);
@@ -128,7 +128,16 @@ public sealed class ScopedDataTests
         var rejected = await restore.Handle(new(glossary with { TermVersions = broken }, true, DataScope.Glossary), ct);
         Assert.Contains(rejected.Issues, issue => issue.Collection == "termVersions" && issue.Row == 1);
 
-        var legacy = all with { FormatVersion = 2, Places = null, PlaceVersions = null };
+        var legacy = all with
+        {
+            FormatVersion = 2,
+            Places = null,
+            PlaceVersions = null,
+            TermRelations = null,
+            TermRelationVersions = null,
+            Photos = null,
+            PhotoVersions = null
+        };
         Assert.True((await restore.Handle(new(legacy, true, DataScope.Entire), ct)).LegacyEntire);
         Assert.NotEmpty((await restore.Handle(new(all with { Places = null }, true, DataScope.Entire), ct)).Issues);
         Assert.NotEmpty((await restore.Handle(new(places, true, DataScope.Entire), ct)).Issues);
@@ -195,6 +204,126 @@ public sealed class ScopedDataTests
         Assert.True((await restore.Handle(new(legacy, false, DataScope.Entire), ct)).Restored);
         Assert.False(await context.Places.AnyAsync(ct));
         await clear.Handle(new(DataScope.Entire), ct);
+        Assert.True((await restore.Handle(new(all, false, DataScope.Entire), ct)).Restored);
+        Assert.Equal(JsonSerializer.Serialize(all), JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Entire)));
+    }
+
+    /// <summary>
+    /// Checks isolated and combined photo history, validation, compatibility and transactional rollback.
+    /// </summary>
+    [Fact]
+    public async Task RoundTripsPhotoHistoryAndProtectsOlderBackups()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var services = new ServiceCollection();
+        services.AddAppDataPersistence<SqliteDataContext>(options => options.UseSqlite(connection));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<SqliteDataContext>();
+        var ct = CancellationToken.None;
+        await context.Database.MigrateAsync(ct);
+        var factory = new UnitOfWorkFactory(scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>());
+        var clear = new ClearEncyclopedia.Handler(factory);
+        var restore = new ImportEncyclopedia.Handler(factory);
+        var reads = new PersonReadService(context);
+        var check = new CheckEncyclopedia.Handler(reads);
+        var now = DateTimeOffset.UtcNow;
+        var start = now.AddDays(-2);
+        var photo = new Photo { CreatedAt = start };
+        context.PhotoVersions.AddRange(
+            new PhotoVersion(photo, Guid.NewGuid(), now) { FilePath = "first.jpg", RecordedAt = start },
+            new PhotoVersion(photo)
+            {
+                RecordedAt = now,
+                FilePath = "photos/city.jpg",
+                Title = "City",
+                Category = "Travel",
+                Description = "A harbour",
+                Source = "Archive",
+                Photographer = "Ada",
+                Copyright = "Ada 2020",
+                DateTaken = new DateTime(2020, 7, 29, 9, 2, 19, DateTimeKind.Unspecified),
+                UtcOffset = TimeSpan.FromHours(-3.5),
+                Latitude = 0,
+                Longitude = -180,
+                Altitude = -1,
+                Width = 4000,
+                Height = 3000,
+                Orientation = 6,
+                FileSize = 5_000_000_000L,
+                FileType = "JPEG",
+                CameraMake = "Example",
+                CameraModel = "X1",
+                FileHash = new string('a', 64)
+            },
+            new PhotoVersion(new Photo(Guid.NewGuid(), now) { CreatedAt = start })
+            {
+                FilePath = "deleted.jpg",
+                RecordedAt = start
+            });
+        context.PlaceVersions.Add(new PlaceVersion(new Place { CreatedAt = start }) { RecordedAt = start, Name = "City" });
+        await context.SaveChangesAsync(ct);
+        context.ChangeTracker.Clear();
+
+        var options = JsonSerializerOptions.Web;
+        var json = JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Photos), options);
+        var backup = JsonSerializer.Deserialize<EncyclopediaExport>(json, options)!;
+        var all = await reads.ExportAsync(ct, DataScope.Entire);
+        Assert.Equal(5, backup.FormatVersion);
+        Assert.Equal(2, backup.Photos?.Count);
+        Assert.NotNull(backup.PhotoVersions);
+        Assert.Equal(3, backup.PhotoVersions.Count);
+        Assert.Equal(TimeSpan.FromHours(-3.5), backup.PhotoVersions.Single(v => v.Title == "City").UtcOffset);
+        Assert.Null(backup.Places);
+        Assert.Null((await reads.ExportAsync(ct, DataScope.Places)).Photos);
+        Assert.NotEmpty((await restore.Handle(new(backup, true, DataScope.Entire), ct)).Issues);
+        Assert.NotEmpty((await restore.Handle(new(all with { Photos = null }, true, DataScope.Entire), ct)).Issues);
+        Assert.True((await restore.Handle(new(backup, true, DataScope.Photos), ct)).TargetNotEmpty);
+        var report = await check.Handle(new(DataScope.Entire), ct);
+        Assert.Equal(1, report.Photos);
+        Assert.Equal(1, report.PhotoVersions);
+        Assert.Empty(report.Findings);
+
+        await context.PhotoVersions.Where(v => v.PhotoId == photo.Id && v.RecordedAt == now)
+            .ExecuteUpdateAsync(set => set.SetProperty(v => v.Orientation, 9), ct);
+        var finding = Assert.Single((await check.Handle(new(DataScope.Photos), ct)).Findings);
+        Assert.Equal(photo.Id, finding.PhotoId);
+        var invalid = await reads.ExportAsync(ct, DataScope.Photos);
+        var issues = (await restore.Handle(new(invalid, false, DataScope.Photos), ct)).Issues;
+        Assert.Contains(issues, issue => issue.Collection == "photoVersions" && issue.Message.Contains("orientation"));
+
+        var removed = await clear.Handle(new(DataScope.Photos), ct);
+        Assert.Equal(2, removed.Photos);
+        Assert.Equal(3, removed.PhotoVersions);
+        Assert.Single(await context.Places.ToListAsync(ct));
+        var preview = await restore.Handle(new(backup, true, DataScope.Photos), ct);
+        Assert.Equal(3, preview.Received.PhotoVersions);
+        Assert.False(await context.Photos.AnyAsync(ct));
+        Assert.True((await restore.Handle(new(backup, false, DataScope.Photos), ct)).Restored);
+        Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Photos), options));
+
+        await clear.Handle(new(DataScope.Places), ct);
+        var older = all with { FormatVersion = 4, Photos = null, PhotoVersions = null };
+        var formatThree = older with { FormatVersion = 3, TermRelations = null, TermRelationVersions = null };
+        var olderPreview = await restore.Handle(new(formatThree, true, DataScope.Entire), ct);
+        Assert.Empty(olderPreview.Issues);
+        Assert.True(olderPreview.MissingPhotos);
+        Assert.False(olderPreview.LegacyEntire);
+        Assert.True(olderPreview.TargetNotEmpty);
+        var blocked = await restore.Handle(new(older, false, DataScope.Entire), ct);
+        Assert.True(blocked.MissingPhotos);
+        Assert.True(blocked.TargetNotEmpty);
+        await clear.Handle(new(DataScope.Entire), ct);
+        Assert.True((await restore.Handle(new(older, false, DataScope.Entire), ct)).Restored);
+        Assert.False(await context.Photos.AnyAsync(ct));
+        await clear.Handle(new(DataScope.Entire), ct);
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TRIGGER FailPhoto BEFORE INSERT ON PhotoVersions BEGIN SELECT RAISE(ABORT, 'stop'); END;", ct);
+        await Assert.ThrowsAsync<DbUpdateException>(() => restore.Handle(new(all, false, DataScope.Entire), ct));
+        Assert.False(await context.Places.AnyAsync(ct));
+        Assert.False(await context.Photos.AnyAsync(ct));
+        await context.Database.ExecuteSqlRawAsync("DROP TRIGGER FailPhoto", ct);
         Assert.True((await restore.Handle(new(all, false, DataScope.Entire), ct)).Restored);
         Assert.Equal(JsonSerializer.Serialize(all), JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Entire)));
     }

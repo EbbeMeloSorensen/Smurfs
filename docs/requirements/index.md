@@ -74,7 +74,7 @@ An authenticated API caller can supply a valid date and knowledge instant indepe
 
 ### FR-017 Clear Encyclopedia
 
-An authenticated API caller can permanently remove People, Glossary, Places or all three in one operation, including archived versions and soft-deleted identities. A failed clear preserves all rows. Other AppData models, Identity, and migration history remain available.
+An authenticated API caller can permanently remove People, Glossary, Places, Photos or all four in one operation, including archived versions and soft-deleted identities. A failed clear preserves all rows. Other AppData models, Identity, and migration history remain available.
 
 ### FR-018 Create a person relation
 
@@ -98,7 +98,7 @@ An authenticated API caller can retrieve the non-superseded timeline for an acti
 
 ### FR-023 Export the Encyclopedia dataset
 
-The authenticated HTTP API shall download one versioned JSON snapshot containing people and relations, glossary terms, places or all three collections, with all selected versions, including deleted identities and superseded versions. The export shall preserve original keys, field values, and temporal bounds.
+The authenticated HTTP API shall download one versioned JSON snapshot containing people and relations, glossary terms, places, photo registrations or all four collections, with all selected versions, including deleted identities and superseded versions. The export shall preserve original keys, field values, and temporal bounds.
 
 ### FR-024 Restore a native Encyclopedia export
 
@@ -106,7 +106,7 @@ The authenticated HTTP API shall validate native export files in a dry run by de
 
 ### FR-025 Check current Encyclopedia data
 
-An authenticated operator can check current People, Glossary or Places data separately or together against business rules without changing any rows. The report identifies affected records and intervals and links to the relevant WebClient views when available.
+An authenticated operator can check current People, Glossary, Places or Photos data separately or together against business rules without changing any rows. The report identifies affected records and intervals and links to the relevant WebClient views when available.
 
 
 ### FR-026 Create a glossary term

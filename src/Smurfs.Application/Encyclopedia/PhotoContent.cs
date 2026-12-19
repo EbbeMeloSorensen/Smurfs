@@ -172,12 +172,13 @@ public abstract class PhotoContent
             FileHash == current.FileHash;
     }
 
-    internal PhotoVersion CreateVersion(Photo photo, DateTimeOffset recordedAt)
+    internal PhotoVersion CreateVersion(Photo photo, DateTimeOffset recordedAt, Guid? archiveId = null,
+        DateTimeOffset? supersededAt = null)
     {
-        return new PhotoVersion(photo)
+        return new PhotoVersion(photo, archiveId ?? Guid.NewGuid(), supersededAt ?? DateTimeOffset.MaxValue)
         {
             RecordedAt = recordedAt,
-            FilePath = FilePath.Trim(),
+            FilePath = archiveId.HasValue ? FilePath : FilePath.Trim(),
             Title = Title,
             Description = Description,
             Category = Category,

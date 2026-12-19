@@ -354,7 +354,7 @@
         "api-clear-encyclopedia",
         "webclient-encyclopedia-data"
       ],
-      "automated": ["IT-035", "IT-058", "WT-059", "WT-066"]
+      "automated": ["IT-035", "IT-058", "WT-059", "WT-066", "IT-076", "WT-077"]
     },
     "FR-036": {
       "classification": "Functionality",
@@ -494,7 +494,7 @@
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-export-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-041", "WT-042", "IT-058"]
+      "automated": ["IT-041", "WT-042", "IT-058", "IT-076"]
     },
     "FR-024": {
       "classification": "Functionality",
@@ -502,7 +502,7 @@
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-import-native-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066"]
+      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "WT-077"]
     },
     "FR-025": {
       "classification": "Functionality",
@@ -510,7 +510,7 @@
       "method": "SQLite integration and WebClient verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-check-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-044", "WT-045", "IT-058", "WT-067"]
+      "automated": ["IT-044", "WT-045", "IT-058", "WT-067", "IT-076", "WT-078"]
     },
     "FR-031": {
       "classification": "Functionality",
@@ -1532,6 +1532,11 @@
       "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
       "symbol": "deletes only after confirmation and returns to the glossary"
     },
+    "IT-076": {
+      "title": "Restore isolated and combined photo history and protect older backups",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ScopedDataTests.cs",
+      "symbol": "RoundTripsPhotoHistoryAndProtectsOlderBackups"
+    },
     "IT-058": {
       "title": "Isolate scopes and roll back combined operations",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ScopedDataTests.cs",
@@ -1621,6 +1626,16 @@
       "title": "Confirm deletion of a term relation",
       "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
       "symbol": "confirms deletion of the relation without deleting a term"
+    },
+    "WT-077": {
+      "title": "Validate, restore and clear Photos separately",
+      "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
+      "symbol": "validates and restores Photos separately and requires CLEAR PHOTOS"
+    },
+    "WT-078": {
+      "title": "Link photo findings and warn about older backups",
+      "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
+      "symbol": "links photo findings and warns when combined backups omit photos"
     },
     "WT-059": {
       "title": "Reset validation and confirmation after changing scope",

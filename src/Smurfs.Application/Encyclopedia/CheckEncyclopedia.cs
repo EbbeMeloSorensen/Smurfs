@@ -17,13 +17,15 @@ public static class CheckEncyclopedia
     /// Summarizes the active identities and versions checked.
     /// </summary>
     public sealed record DataCheckReport(int People, int PersonVersions, int Relations, int RelationVersions,
-        IReadOnlyList<DataCheckFinding> Findings, int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0);
+        IReadOnlyList<DataCheckFinding> Findings, int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0,
+        int Photos = 0, int PhotoVersions = 0);
 
     /// <summary>
     /// Identifies a rule violation, its affected rows, and an available profile to open.
     /// </summary>
     public sealed record DataCheckFinding(string Rule, string RecordName, string Message, Guid? PersonId,
-        Guid? RelationId, DateOnly? ProfileOn, IReadOnlyList<DataCheckInterval> Intervals, Guid? TermId = null, Guid? PlaceId = null);
+        Guid? RelationId, DateOnly? ProfileOn, IReadOnlyList<DataCheckInterval> Intervals, Guid? TermId = null, Guid? PlaceId = null,
+        Guid? PhotoId = null);
 
     /// <summary>
     /// Identifies a version and its validity dates in the checked snapshot.
@@ -108,8 +110,33 @@ public static class CheckEncyclopedia
                 }
             }
 
+            var photos = (snapshot.Photos ?? []).Where(photo => photo.DeletedAt == null).ToArray();
+            var photoVersions = (snapshot.PhotoVersions ?? []).ToLookup(version => version.PhotoId);
+            var photoVersionCount = 0;
+            foreach (var photo in photos)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var versions = photoVersions[photo.Id].ToArray();
+                photoVersionCount += versions.Length;
+                if (versions.Length != 1)
+                {
+                    findings.Add(new("photo.version", photo.Id.ToString(), "Expected one current photo version.", null, null, null, []));
+                    continue;
+                }
+
+                var version = versions[0];
+                var error = version.Validate();
+                if (error != null || version.RecordedAt < photo.CreatedAt ||
+                    version.RecordedAt >= version.SupersededAt)
+                {
+                    findings.Add(new("photo.content", string.IsNullOrWhiteSpace(version.FilePath) ? photo.Id.ToString() : version.FilePath,
+                        error ?? "Check the photo recording time.", null, null, null, [], PhotoId: photo.Id));
+                }
+            }
+
             return new DataCheckReport(people.Count, profiles.Sum(group => group.Count()), relations.Length,
-                relationVersionCount, findings, terms.Length, termVersionCount, places.Length, placeVersionCount);
+                relationVersionCount, findings, terms.Length, termVersionCount, places.Length, placeVersionCount,
+                photos.Length, photoVersionCount);
         }
 
         private static void CheckLifeline(Guid id, EncyclopediaExport.PersonVersionRow[] versions,
