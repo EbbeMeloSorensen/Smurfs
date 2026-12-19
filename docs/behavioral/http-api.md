@@ -38,6 +38,96 @@ An unauthenticated request returns `401`. An invalid body, an unexpected JSON pr
 
 [PlantUML source](diagrams/api-create-person.puml)
 
+## Create a photo
+
+For [UC-038](../requirements/use-cases.md#uc-038-create-a-photo), send an authenticated `POST /api/photos` with a JSON body. Only `filePath` is required. The server trims the path and records it without accessing the file or extracting metadata.
+
+```json
+{
+  "filePath": "photos/harbour.jpg",
+  "title": "Harbour",
+  "dateTaken": "2024-12-31T10:15:30",
+  "utcOffset": "01:00:00",
+  "latitude": 55.67,
+  "longitude": 12.56
+}
+```
+
+All optional fields accept null. Supply `dateTaken` as local camera time without a zone or offset. Use a separate signed time span for `utcOffset` within ±14 hours. Latitude ranges from −90 to 90 degrees and longitude from −180 to 180 degrees. Supply `altitude` in metres. Pixel `width` and `height` must be positive, EXIF `orientation` must be 1–8 and `fileSize` in bytes must be nonnegative. Use 64 hexadecimal characters for the SHA-256 `fileHash`. Other text fields include `description`, `category`, `source`, `photographer`, `copyright`, `fileType`, `cameraMake` and `cameraModel`.
+
+The API commits the photo and first version at the same UTC instant and returns `201 Created` with the photo ID in `id` and a `Location` header of `/api/photos/{id}`. Invalid input, a blank path or unrecognized fields return 400. Missing or invalid authentication returns 401.
+
+![Create a photo](../_generated/diagrams/behavioral/diagrams/api-create-photo.svg)
+
+[PlantUML source](diagrams/api-create-photo.puml)
+
+## List photos
+
+For [UC-039](../requirements/use-cases.md#uc-039-list-photos), send an authenticated `GET /api/photos`. For example, `GET /api/photos?filePath=travel&title=harbour&sorting=created&pageNumber=1&pageSize=10` returns the ten newest matching photos.
+
+| Parameter | Behavior |
+| --- | --- |
+| `pageNumber` | One-based, defaults to 1. |
+| `pageSize` | Defaults to 25, capped at 50. |
+| `filePath` | Case-insensitive substring of the recorded file path. |
+| `title` | Case-insensitive substring of the recorded title. |
+| `sorting` | `filePath` (default) orders by path. `created` orders newest registrations first. Photo ID breaks ties. |
+| `knownAt` | ISO 8601 instant, defaulting to now. Use the same instant across pages for a historical snapshot. |
+
+Blank filters are ignored. Both filters must match when supplied. Each photo is visible from its first recording up to its deletion. At a version boundary the new version is returned.
+
+A successful response returns 200 with a JSON array containing `id`, `createdAt`, `archiveId`, `recordedAt` and all [photo content fields](#create-a-photo). The `Pagination` header contains `currentPage`, `itemsPerPage`, `totalItems` and `totalPages`. Counts reflect the filters even on an empty page. Invalid instants, unsupported sorting and nonpositive paging values return 400. Missing or invalid authentication returns 401.
+
+![List photos](../_generated/diagrams/behavioral/diagrams/api-list-photos.svg)
+
+[PlantUML source](diagrams/api-list-photos.puml)
+
+## Read a photo
+
+For [UC-040](../requirements/use-cases.md#uc-040-read-a-photo), send an authenticated `GET /api/photos/{id}` using the stable photo ID. Omit `knownAt` for current knowledge or use the same instant as the photo list, for example `GET /api/photos/97052667-d998-4638-976c-1d620a6913a2?knownAt=2026-12-19T10:00:00Z`.
+
+A successful request returns 200 with one JSON object containing the same identifiers, timestamps, file path and metadata as a [photo list entry](#list-photos). The endpoint does not read or return image bytes. An unknown ID or a photo outside its recorded lifetime returns 404. Invalid timestamps return 400. Missing or invalid authentication returns 401.
+
+![Read a photo](../_generated/diagrams/behavioral/diagrams/api-read-photo.svg)
+
+[PlantUML source](diagrams/api-read-photo.puml)
+
+## Update a photo
+
+For [UC-041](../requirements/use-cases.md#uc-041-update-a-photo), [read the current photo](#read-a-photo) and send an authenticated `POST /api/photos/{id}/versions` using the stable photo ID. Supply the returned `archiveId` as `expectedArchiveId` and the complete replacement content.
+
+```json
+{
+  "expectedArchiveId": "24d30ead-83bb-49b2-8b12-efeea9b704b3",
+  "filePath": "photos/harbour.jpg",
+  "title": "Copenhagen Harbour",
+  "dateTaken": "2024-12-31T10:15:30",
+  "utcOffset": "01:00:00",
+  "latitude": 55.67,
+  "longitude": 12.56
+}
+```
+
+Include every optional value you want to keep. Omitting a field or setting it to null clears it. The [photo creation rules](#create-a-photo) apply to the path and metadata. Updating the path does not move or modify the image file.
+
+A successful update returns `201 Created` with the stable `id` and new `archiveId`. Earlier knowledge snapshots retain the previous content. Invalid or unchanged input returns 400. Missing authentication returns 401. Unknown or deleted photos return 404. A stale archive ID returns 409. Reload and review the current photo before retrying.
+
+![Update a photo](../_generated/diagrams/behavioral/diagrams/api-update-photo.svg)
+
+[PlantUML source](diagrams/api-update-photo.puml)
+
+## Delete a photo
+
+For [UC-042](../requirements/use-cases.md#uc-042-delete-a-photo), send an authenticated `DELETE /api/photos/{id}` with the stable photo ID and no request body.
+
+The API records the deletion instant and returns `204 No Content`. Repeating the request returns 204 and preserves the first deletion instant. An unknown ID returns 404. Missing or invalid authentication returns 401.
+
+The photo disappears from current lists and detail reads. Earlier snapshots remain available through `knownAt`. The API retains all recorded versions and leaves the image file untouched.
+
+![Delete a photo](../_generated/diagrams/behavioral/diagrams/api-delete-photo.svg)
+
+[PlantUML source](diagrams/api-delete-photo.puml)
+
 ## Create a place
 
 For [UC-028](../requirements/use-cases.md#uc-028-create-a-place), send an authenticated `POST /api/places` with a JSON body.

@@ -169,6 +169,26 @@ An authenticated operator can soft-delete a term relation by ID. The system pres
 
 An authenticated operator can preview and atomically import legacy terms and directed associations. The API reports invalid references and preserves existing versions and deletions on repeat imports from the same source.
 
+### FR-041 Create a photo
+
+An authenticated operator can register a photo by file path with optional metadata. The system commits the photo and its first recorded version together and returns the stable photo identifier.
+
+### FR-042 List photos
+
+An authenticated operator can page through photos at a selected knowledge instant, filter by file path and title, and order by path or creation time. Page counts reflect the filtered result.
+
+### FR-043 Read a photo
+
+An authenticated operator can retrieve one photo by its stable identifier at the current or a specified knowledge instant. The result matches the version visible in the photo list at that instant.
+
+### FR-044 Update a photo
+
+An authenticated operator can replace a photo file path and metadata using the current archive ID. The system preserves the stable photo ID and earlier knowledge snapshots. Stale or unchanged submissions create no versions.
+
+### FR-045 Delete a photo
+
+An authenticated operator can soft-delete a photo by its stable ID. The system preserves the image file, earlier versions and the first deletion instant.
+
 ## Non-functional requirements
 
 ### Reliability

@@ -380,6 +380,46 @@
       "design": ["api-revise-term-relation", "webclient-glossary"],
       "automated": ["IT-068", "WT-070"]
     },
+    "FR-045": {
+      "classification": "Functionality",
+      "status": "Approved (request to delete a photo)",
+      "method": "SQLite integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-delete-photo"],
+      "automated": ["IT-075"]
+    },
+    "FR-044": {
+      "classification": "Functionality",
+      "status": "Approved (request to update a photo)",
+      "method": "SQLite integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-update-photo"],
+      "automated": ["IT-074"]
+    },
+    "FR-043": {
+      "classification": "Functionality",
+      "status": "Approved (request to retrieve a photo by ID)",
+      "method": "SQLite integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-read-photo"],
+      "automated": ["IT-073"]
+    },
+    "FR-042": {
+      "classification": "Functionality",
+      "status": "Approved (request for paged photo listing)",
+      "method": "SQLite integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-list-photos"],
+      "automated": ["IT-072"]
+    },
+    "FR-041": {
+      "classification": "Functionality",
+      "status": "Approved (request for photo creation)",
+      "method": "SQLite integration and HTTP verification",
+      "implementation": "Implemented in the authenticated HTTP API",
+      "design": ["api-create-photo"],
+      "automated": ["IT-071"]
+    },
     "FR-040": {
       "classification": "Functionality",
       "status": "Approved (request for legacy glossary import)",
@@ -642,7 +682,12 @@
     "UC-034": ["FR-037"],
     "UC-035": ["FR-038"],
     "UC-036": ["FR-039"],
-    "UC-037": ["FR-040"]
+    "UC-037": ["FR-040"],
+    "UC-038": ["FR-041"],
+    "UC-039": ["FR-042"],
+    "UC-040": ["FR-043"],
+    "UC-041": ["FR-044"],
+    "UC-042": ["FR-045"]
   },
   "acceptance": {
     "AT-001": {
@@ -944,6 +989,31 @@
       "title": "HTTP API term relation revision",
       "path": "behavioral/http-api.md",
       "anchor": "revise-a-term-relation"
+    },
+    "api-delete-photo": {
+      "title": "HTTP API photo deletion",
+      "path": "behavioral/http-api.md",
+      "anchor": "delete-a-photo"
+    },
+    "api-update-photo": {
+      "title": "HTTP API photo update",
+      "path": "behavioral/http-api.md",
+      "anchor": "update-a-photo"
+    },
+    "api-read-photo": {
+      "title": "HTTP API photo details",
+      "path": "behavioral/http-api.md",
+      "anchor": "read-a-photo"
+    },
+    "api-list-photos": {
+      "title": "HTTP API photo listing",
+      "path": "behavioral/http-api.md",
+      "anchor": "list-photos"
+    },
+    "api-create-photo": {
+      "title": "HTTP API photo creation",
+      "path": "behavioral/http-api.md",
+      "anchor": "create-a-photo"
     },
     "api-import-terms": {
       "title": "HTTP API legacy glossary import",
@@ -1276,6 +1346,31 @@
       "title": "Preserve direction and history when correcting a term relation",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ReviseTermRelationTests.cs",
       "symbol": "RevisesDescriptionAndPreservesHistory"
+    },
+    "IT-075": {
+      "title": "Delete a photo while retaining history",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/DeletePhotoTests.cs",
+      "symbol": "SoftDeletePreservesPhotoHistory"
+    },
+    "IT-074": {
+      "title": "Update a photo and preserve previous versions",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UpdatePhotoTests.cs",
+      "symbol": "ReplacesCurrentPhotoAndPreservesEarlierKnowledge"
+    },
+    "IT-073": {
+      "title": "Read the photo visible at a knowledge instant",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoDetailsTests.cs",
+      "symbol": "FindsPhotoAtKnowledgeInstant"
+    },
+    "IT-072": {
+      "title": "Page and filter historical photos",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ListPhotosTests.cs",
+      "symbol": "PagesPhotosAtTheRequestedInstant"
+    },
+    "IT-071": {
+      "title": "Create a photo and its initial version",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/CreatePhotoTests.cs",
+      "symbol": "CreatesPhotoAndInitialVersion"
     },
     "IT-070": {
       "title": "Import a legacy glossary and repeat safely",

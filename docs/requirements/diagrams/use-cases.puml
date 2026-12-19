@@ -18,6 +18,11 @@ rectangle "Smurfs" {
   usecase "UC-014\nClear Encyclopedia" as ClearEncyclopedia
   usecase "UC-015\nCreate a person relation" as CreatePersonRelation
   usecase "UC-033\nCreate a term relation" as CreateTermRelation
+  usecase "UC-042\nDelete a photo" as DeletePhoto
+  usecase "UC-041\nUpdate a photo" as UpdatePhoto
+  usecase "UC-040\nRead a photo" as ReadPhoto
+  usecase "UC-039\nList photos" as ListPhotos
+  usecase "UC-038\nCreate a photo" as CreatePhoto
   usecase "UC-037\nImport a legacy glossary" as ImportTerms
   usecase "UC-036\nDelete a term relation" as DeleteTermRelation
   usecase "UC-035\nRevise a term relation" as ReviseTermRelation
@@ -58,6 +63,11 @@ Operator -- CreatePersonRelation
 Operator -- CreateTermRelation
 Operator -- DeleteTermRelation
 Operator -- ImportTerms
+Operator -- CreatePhoto
+Operator -- ListPhotos
+Operator -- ReadPhoto
+Operator -- UpdatePhoto
+Operator -- DeletePhoto
 Operator -- ReviseTermRelation
 Operator -- ReadPersonRelations
 Operator -- ReadTermRelations

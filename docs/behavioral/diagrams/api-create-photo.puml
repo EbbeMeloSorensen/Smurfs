@@ -1,0 +1,30 @@
+@startuml
+title HTTP API - Create a photo
+actor Caller
+participant "JWT authentication" as Auth
+participant PhotosController as API
+participant "CreatePhoto.Handler" as Handler
+participant "AppData unit of work" as Work
+Caller -> Auth : POST /api/photos
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : JSON body
+  alt invalid body
+    API --> Caller : 400
+  else valid body
+    API -> Handler : Send command
+    alt invalid path or metadata
+      Handler --> API : Validation failure
+      API --> Caller : 400
+    else valid input
+      Handler -> Handler : Create photo and initial version at one UTC instant
+      Handler -> Work : Stage linked pair
+      Handler -> Work : CompleteAsync
+      Work --> Handler : Commit succeeded
+      Handler --> API : Photo ID
+      API --> Caller : 201 Created with photo ID and Location
+    end
+  end
+end
+@enduml

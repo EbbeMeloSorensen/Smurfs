@@ -1,0 +1,32 @@
+@startuml
+title HTTP API - Update a photo
+actor Caller
+participant "JWT authentication" as Auth
+participant PhotosController as API
+participant "UpdatePhoto.Handler" as Handler
+participant PhotoRepository as Photos
+Caller -> Auth : POST /api/photos/{id}/versions
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Photo ID and replacement content
+  API -> Handler : Dispatch command
+  Handler -> Photos : Find latest active version
+  Photos --> Handler : Current version or null
+  alt missing photo
+    Handler --> API : Missing
+    API --> Caller : 404
+  else stale version
+    Handler --> API : Conflict
+    API --> Caller : 409
+  else unchanged content
+    Handler --> API : Validation failure
+    API --> Caller : 400
+  else changed content
+    Handler -> Photos : Recheck archive ID and replace atomically
+    Photos --> Handler : Committed or conflict
+    Handler --> API : Version identifiers or conflict
+    API --> Caller : 201 with ID and archive ID or 409
+  end
+end
+@enduml

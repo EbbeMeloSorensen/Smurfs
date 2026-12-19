@@ -1,0 +1,17 @@
+@startuml
+title HTTP API - Delete an Encyclopedia photo
+actor Caller
+participant PhotosController as API
+participant "DeletePhoto.Handler" as Handler
+participant PhotoRepository as Repo
+Caller -> API : Authenticated DELETE /api/photos/{id}
+API -> Handler : Dispatch photo ID
+Handler -> Repo : Set DeletedAt atomically if null
+alt row updated
+  Repo --> Handler : Photo exists
+else no row updated
+  Handler <-- Repo : Whether identity exists
+end
+Handler --> API : Success or missing identity
+API --> Caller : 204 or 404
+@enduml

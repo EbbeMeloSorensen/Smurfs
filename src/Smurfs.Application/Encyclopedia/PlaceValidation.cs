@@ -9,6 +9,11 @@ internal static class PlaceValidation
             return "Name is required.";
         }
 
+        return ValidateCoordinates(latitudeDegrees, longitudeDegrees);
+    }
+
+    internal static string? ValidateCoordinates(double? latitudeDegrees, double? longitudeDegrees)
+    {
         if (latitudeDegrees is double latitude && (!double.IsFinite(latitude) || latitude is < -90 or > 90))
         {
             return "Latitude must be between -90 and 90 degrees.";

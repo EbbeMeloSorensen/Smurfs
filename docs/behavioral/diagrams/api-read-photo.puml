@@ -1,0 +1,23 @@
+@startuml
+title HTTP API - Read a photo
+actor Caller
+participant "JWT authentication" as Auth
+participant PhotosController as API
+participant "PhotoDetails.Handler" as Query
+participant PhotoReadService as Read
+Caller -> Auth : GET /api/photos/{id}
+alt unauthenticated
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Route and query parameters
+  alt invalid knownAt
+    API --> Caller : 400
+  else valid request
+    API -> Query : Dispatch photo ID and optional knownAt
+    Query -> Read : Find version at knownAt or now
+    Read --> Query : Photo or null
+    Query --> API : Query result
+    API --> Caller : 200 with photo or 404 if unavailable
+  end
+end
+@enduml
