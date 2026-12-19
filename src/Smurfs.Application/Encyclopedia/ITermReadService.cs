@@ -18,4 +18,10 @@ public interface ITermReadService
     /// Finds the version visible at the supplied instant, defaulting to now, or null if unavailable.
     /// </summary>
     Task<TermDto?> FindAsync(Guid id, CancellationToken cancellationToken, DateTimeOffset? knownAt = null);
+
+    /// <summary>
+    /// Returns visible incoming and outgoing relations, or null if the term was unknown at the requested instant.
+    /// </summary>
+    Task<PagedList<TermRelationDto>?> FindRelationsAsync(Guid id, DateTimeOffset knownAt,
+        CancellationToken cancellationToken, int pageNumber = 1, int pageSize = 25);
 }

@@ -17,7 +17,11 @@ rectangle "Smurfs" {
   usecase "UC-013\nRead people as of two times" as PeopleAsOf
   usecase "UC-014\nClear Encyclopedia" as ClearEncyclopedia
   usecase "UC-015\nCreate a person relation" as CreatePersonRelation
+  usecase "UC-033\nCreate a term relation" as CreateTermRelation
+  usecase "UC-036\nDelete a term relation" as DeleteTermRelation
+  usecase "UC-035\nRevise a term relation" as ReviseTermRelation
   usecase "UC-016\nRead a person's relations" as ReadPersonRelations
+  usecase "UC-034\nRead a term's relations" as ReadTermRelations
   usecase "UC-017\nSchedule a prospective person update" as SchedulePersonUpdate
   usecase "UC-018\nCorrect a person profile retroactively" as CorrectPersonProfile
   usecase "UC-019\nList current person versions" as ListPersonVersions
@@ -50,7 +54,11 @@ Operator -- DeletePerson
 Operator -- PeopleAsOf
 Operator -- ClearEncyclopedia
 Operator -- CreatePersonRelation
+Operator -- CreateTermRelation
+Operator -- DeleteTermRelation
+Operator -- ReviseTermRelation
 Operator -- ReadPersonRelations
+Operator -- ReadTermRelations
 Operator -- SchedulePersonUpdate
 Operator -- CorrectPersonProfile
 Operator -- ListPersonVersions

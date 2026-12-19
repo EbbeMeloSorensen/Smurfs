@@ -95,6 +95,76 @@ public sealed class TermsController : BaseApiController
     }
 
     /// <summary>
+    /// Returns relation assertions for a term as either subject or object.
+    /// </summary>
+    [HttpGet("{id:guid}/relations")]
+    [ProducesResponseType<IReadOnlyList<TermRelationDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetRelations(
+        Guid id, [FromQuery] ListTermRelations.RelationParams parameters,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new ListTermRelations.Query(id, parameters), cancellationToken);
+        return result is null ? NotFound() : HandlePagedResult(result);
+    }
+
+    /// <summary>
+    /// Soft-deletes a relationship while preserving its historical assertions.
+    /// </summary>
+    [HttpDelete("relations/{relationId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> DeleteRelation(Guid relationId, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new DeleteTermRelation.Command(relationId), cancellationToken);
+        return result.IsSuccess ? NoContent() : NotFound();
+    }
+
+    /// <summary>
+    /// Records a revised assertion for an existing relationship.
+    /// </summary>
+    [HttpPost("relations/{relationId:guid}/versions")]
+    [ProducesResponseType<CreateTermRelation.CreatedTermRelation>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<CreateTermRelation.CreatedTermRelation>> ReviseRelation(Guid relationId,
+        [FromBody] ReviseTermRelation.TermRelationRevision revision, CancellationToken cancellationToken)
+    {
+        var outcome = await Mediator.Send(new ReviseTermRelation.Command(relationId, revision), cancellationToken);
+        if (outcome.Relation is { } relation)
+        {
+            return StatusCode(StatusCodes.Status201Created, relation);
+        }
+
+        if (outcome.Missing)
+        {
+            return NotFound();
+        }
+
+        return outcome.Conflict ? Conflict(outcome.Error) : BadRequest(outcome.Error);
+    }
+
+    /// <summary>
+    /// Creates a relationship and its first assertion between two active terms.
+    /// </summary>
+    [HttpPost("relations")]
+    [ProducesResponseType<CreateTermRelation.CreatedTermRelation>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<CreateTermRelation.CreatedTermRelation>> CreateRelation(
+        [FromBody] CreateTermRelation.TermRelationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(request, cancellationToken);
+        return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : BadRequest(result.Error);
+    }
+
+    /// <summary>
     /// Identifies the term created by the request.
     /// </summary>
     /// <param name="Id">

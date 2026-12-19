@@ -256,3 +256,31 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit the stable place ID. The place disappears from current reads and remains available in snapshots from before deletion.
 - **Exceptions** — An unknown ID returns not found. Repeating a successful deletion leaves the original timestamp unchanged.
 - **Requirements** — See the [UC-032 mapping](../_generated/traceability.md#uc-032).
+
+## UC-033 Create a term relation
+
+- **Actor and goal** — An authenticated operator connects two glossary terms.
+- **Scenario** — Submit the subject and object term IDs and a description read from subject to object. The API returns the relationship ID and archive ID.
+- **Exceptions** — Missing, identical or inactive participants, a blank description or unsupported fields prevent creation.
+- **Requirements** — See the [UC-033 mapping](../_generated/traceability.md#uc-033).
+
+## UC-034 Read term relations
+
+- **Actor and goal** — An authenticated operator inspects how a glossary term relates to other terms.
+- **Scenario** — Supply the stable term ID and optionally a knowledge instant and paging parameters. The API returns a page of directed relations with participant IDs and names, wording and version identifiers.
+- **Exceptions** — A term absent at that instant returns not found. A visible term without relations returns an empty page. Invalid paging or timestamps prevent the lookup.
+- **Requirements** — See the [UC-034 mapping](../_generated/traceability.md#uc-034).
+
+## UC-035 Revise a term relation
+
+- **Actor and goal** — An authenticated operator corrects the wording of an existing term relation.
+- **Scenario** — Read the current relation, then submit its archive ID and replacement description. The API returns the original relation ID and a new archive ID. Earlier snapshots retain the original wording.
+- **Exceptions** — Invalid input, missing or deleted relations and stale archive IDs prevent the update.
+- **Requirements** — See the [UC-035 mapping](../_generated/traceability.md#uc-035).
+
+## UC-036 Delete a term relation
+
+- **Actor and goal** — An authenticated operator removes a relationship between two terms.
+- **Scenario** — Submit the stable relation ID. The relation disappears from both current lists and remains visible in snapshots from before deletion.
+- **Exceptions** — An unknown ID returns not found. Repeating the request preserves the first deletion instant.
+- **Requirements** — See the [UC-036 mapping](../_generated/traceability.md#uc-036).

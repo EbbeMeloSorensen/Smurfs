@@ -49,6 +49,50 @@ public sealed class TermReadService(DataContext context) : ITermReadService
             .SingleOrDefaultAsync(term => term.Id == id, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<PagedList<TermRelationDto>?> FindRelationsAsync(Guid id, DateTimeOffset knownAt,
+        CancellationToken cancellationToken, int pageNumber = 1, int pageSize = 25)
+    {
+        knownAt = knownAt.ToUniversalTime();
+        var terms = TermsKnownAt(knownAt);
+        if (!await terms.AnyAsync(term => term.Id == id, cancellationToken))
+        {
+            return null;
+        }
+
+        var assertions = context.TermRelationVersions.AsNoTracking()
+            .Where(version => version.SubjectTermId == id || version.ObjectTermId == id);
+        if (context.Database.IsSqlite())
+        {
+            // SQLite stores UTC instants as sortable text and cannot compare DateTimeOffset values directly.
+            var utc = knownAt.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture);
+            assertions = assertions.Where(version => version.RecordedAt.ToString().CompareTo(utc) <= 0 &&
+                version.SupersededAt.ToString().CompareTo(utc) > 0 &&
+                (version.Relation.DeletedAt == null || version.Relation.DeletedAt.Value.ToString().CompareTo(utc) > 0));
+        }
+        else
+        {
+            assertions = assertions.Where(version => version.RecordedAt <= knownAt && knownAt < version.SupersededAt &&
+                (version.Relation.DeletedAt == null || knownAt < version.Relation.DeletedAt));
+        }
+
+        var matches = from version in assertions
+                      join subject in terms on version.SubjectTermId equals subject.Id
+                      join target in terms on version.ObjectTermId equals target.Id
+                      orderby version.RelationId
+                      select new TermRelationDto(version.RelationId, version.ArchiveId, version.SubjectTermId,
+                          version.ObjectTermId, version.Description, subject.Name, target.Name);
+        var count = await matches.CountAsync(cancellationToken);
+        var offset = (pageNumber - 1L) * pageSize;
+        if (offset >= count)
+        {
+            return new PagedList<TermRelationDto>([], count, pageNumber, pageSize);
+        }
+
+        var rows = await matches.Skip((int) offset).Take(pageSize).ToListAsync(cancellationToken);
+        return new PagedList<TermRelationDto>(rows, count, pageNumber, pageSize);
+    }
+
     private IQueryable<TermDto> TermsKnownAt(DateTimeOffset knownAt)
     {
         knownAt = knownAt.ToUniversalTime();

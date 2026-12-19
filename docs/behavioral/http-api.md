@@ -327,6 +327,67 @@ The entire correction uses a single recording timestamp in one transaction. Earl
 
 [PlantUML source](diagrams/api-retroactive-person-update.puml)
 
+## Create a term relation
+
+For [UC-033](../requirements/use-cases.md#uc-033-create-a-term-relation), send an authenticated `POST /api/terms/relations` with the stable IDs of two active glossary terms.
+
+```json
+{
+  "subjectTermId": "f99f52b8-2314-45f2-a4ef-343eb1a18298",
+  "objectTermId": "a22ebbf1-9c55-42e5-b572-d706a4b528ff",
+  "description": "contains"
+}
+```
+
+The description reads from subject to object. The server trims it and records the relationship and its first version at one UTC instant. A successful response returns `201 Created` with the relationship `id` and version `archiveId`.
+
+Missing, empty, identical, unknown or deleted term IDs, a blank description or unsupported fields such as `validFrom` and `validTo` return `400 Bad Request`. Missing or invalid authentication returns `401 Unauthorized`.
+
+![Create a term relation](../_generated/diagrams/behavioral/diagrams/api-create-term-relation.svg)
+
+[PlantUML source](diagrams/api-create-term-relation.puml)
+
+## Read term relations
+
+For [UC-034](../requirements/use-cases.md#uc-034-read-term-relations), send an authenticated `GET /api/terms/{id}/relations`. Use the stable term ID. The optional `knownAt` instant defaults to now. Use the same instant across pages to read a snapshot. There is no valid-time filter.
+
+The API returns `200 OK` with a flat array ordered by relation ID and a `Pagination` header. The one-based `pageNumber` defaults to 1. The default `pageSize` is 25 and the maximum is 50. Each row includes `id`, `archiveId`, `description`, `subjectTermId`, `objectTermId`, `subjectName` and `objectName`. Incoming and outgoing relations retain their original direction. The assertion and both terms must be visible at the selected instant.
+
+A visible term with no matches returns an empty array. A term unknown or deleted at the selected instant returns `404`. Invalid timestamps and nonpositive paging parameters return `400`. Missing or invalid authentication returns `401`.
+
+![Read term relations](../_generated/diagrams/behavioral/diagrams/api-read-term-relations.svg)
+
+[PlantUML source](diagrams/api-read-term-relations.puml)
+
+## Revise a term relation
+
+For [UC-035](../requirements/use-cases.md#uc-035-revise-a-term-relation), [read the current relations](#read-term-relations) and send an authenticated `POST /api/terms/relations/{relationId}/versions`. Use the relation's `id` in the path and its `archiveId` in the body.
+
+```json
+{
+  "expectedArchiveId": "24d30ead-83bb-49b2-8b12-efeea9b704b3",
+  "description": "includes"
+}
+```
+
+The API trims the wording and preserves both participants and their direction. A successful response returns `201 Created` with the same `id` and a new `archiveId`. Earlier `knownAt` queries retain the previous wording.
+
+A stale archive ID returns `409`. Reload the current relation before retrying. An unknown or deleted relation returns `404`. A missing or empty archive ID, a blank description, inactive participants or unsupported fields such as participant IDs or validity dates return `400`. Missing or invalid authentication returns `401`.
+
+![Revise a term relation](../_generated/diagrams/behavioral/diagrams/api-revise-term-relation.svg)
+
+[PlantUML source](diagrams/api-revise-term-relation.puml)
+
+## Delete a term relation
+
+For [UC-036](../requirements/use-cases.md#uc-036-delete-a-term-relation), send an authenticated `DELETE /api/terms/relations/{relationId}` without a body. Use the stable relation `id` from [the relations list](#read-term-relations).
+
+The API returns `204 No Content` for an existing or previously deleted relation. Repeated deletion preserves the original deletion instant. Both terms remain available. Current lists hide the relation, while earlier `knownAt` queries retain its recorded history. An unknown ID returns `404`. Missing or invalid authentication returns `401`.
+
+![Delete a term relation](../_generated/diagrams/behavioral/diagrams/api-delete-term-relation.svg)
+
+[PlantUML source](diagrams/api-delete-term-relation.puml)
+
 ## Create a person relation
 
 For [UC-015](../requirements/use-cases.md#uc-015-create-a-person-relation), send an authenticated `POST /api/people/relations` using local person IDs.

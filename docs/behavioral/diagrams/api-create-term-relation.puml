@@ -1,0 +1,19 @@
+@startuml
+title HTTP API - Create a term relation
+actor Caller
+participant TermsController as API
+participant "CreateTermRelation.Handler" as Handler
+participant "AppData unit of work" as Work
+Caller -> API : Authenticated POST /api/terms/relations
+API -> Handler : Dispatch assertion
+Handler -> Handler : Validate IDs and description
+Handler -> Work : Lock both active terms and save the relation and assertion
+alt valid assertion
+  Work --> Handler : Saved
+  Handler --> API : Relation and archive IDs
+  API --> Caller : 201 Created
+else invalid assertion
+  Handler --> API : Validation failure
+  API --> Caller : 400
+end
+@enduml

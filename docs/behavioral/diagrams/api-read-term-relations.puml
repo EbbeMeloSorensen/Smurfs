@@ -1,0 +1,23 @@
+@startuml
+title HTTP API - Read a term's relations
+actor Caller
+participant TermsController as API
+participant "ListTermRelations.Handler" as Handler
+participant TermReadService as Read
+Caller -> API : Authenticated GET /api/terms/{id}/relations
+API -> Handler : Term ID and paging and optional knownAt
+Handler -> Handler : Resolve current UTC defaults
+Handler -> Read : Find relations at the requested instant
+alt term visible at knownAt
+  Read -> Read : Select assertions visible at knownAt
+  Read -> Read : Join both term versions visible at knownAt
+  Read -> Read : Count, order by relation ID and page
+  Read --> Handler : Relations or empty list
+  Handler --> API : Success
+  API --> Caller : 200 with array and Pagination header
+else term absent at knownAt
+  Read --> Handler : Missing term
+  Handler --> API : Not found
+  API --> Caller : 404
+end
+@enduml

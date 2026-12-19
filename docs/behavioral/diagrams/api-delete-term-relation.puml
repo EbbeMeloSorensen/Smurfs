@@ -1,0 +1,19 @@
+@startuml
+title HTTP API - Delete a term relation
+actor Caller
+participant TermsController as API
+participant "DeleteTermRelation.Handler" as Handler
+participant TermRepository as Terms
+Caller -> API : Authenticated DELETE /api/terms/relations/{relationId}
+API -> Handler : Dispatch relation ID
+Handler -> Terms : SoftDeleteRelationAsync with current UTC instant
+Terms -> Terms : Set DeletedAt only if null
+Terms --> Handler : Whether the relation exists
+alt existing or already deleted
+  Handler --> API : Success
+  API --> Caller : 204 No Content
+else unknown relation
+  Handler --> API : Missing
+  API --> Caller : 404 Not Found
+end
+@enduml

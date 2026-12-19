@@ -149,6 +149,22 @@ An authenticated operator can replace a place’s name and coordinates using the
 
 An authenticated operator can soft-delete a place by ID. The system hides the place from current reads and preserves its recorded history. Repeated deletion preserves the original deletion instant.
 
+### FR-036 Create a term relation
+
+An authenticated operator can record a directed relationship between two distinct active terms. The system commits the relationship and its first assertion together and returns both identifiers.
+
+### FR-037 Read term relations
+
+An authenticated operator can page through incoming and outgoing relations of a term. Each result preserves direction and shows the assertion and both names at the same knowledge instant.
+
+### FR-038 Revise a term relation
+
+An authenticated operator can revise the description of a term relation using its current archive ID. The system preserves the relation ID, participants, direction and prior assertions and rejects stale revisions.
+
+### FR-039 Delete a term relation
+
+An authenticated operator can soft-delete a term relation by ID. The system preserves both terms and all recorded assertions. Repeated deletion preserves the first deletion instant.
+
 ## Non-functional requirements
 
 ### Reliability

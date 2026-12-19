@@ -1,0 +1,27 @@
+@startuml
+title HTTP API - Revise a term relation
+actor Caller
+participant TermsController as API
+participant "ReviseTermRelation.Handler" as Handler
+participant TermRepository as Terms
+Caller -> API : Authenticated POST /api/terms/relations/{relationId}/versions
+API -> Handler : Relation ID, expected archive ID and description
+Handler -> Handler : Validate archive ID and wording
+alt invalid input
+  Handler --> API : Validation error
+  API --> Caller : 400
+else valid input
+  Handler -> Terms : Find current relation
+  Terms --> Handler : Assertion or missing
+  alt missing or deleted
+    API --> Caller : 404
+  else stale archive ID
+    API --> Caller : 409
+  else current
+    Handler -> Terms : Check participants and atomically replace expected assertion
+    Terms --> Handler : Outcome
+    Handler --> API : New identifiers or failure
+    API --> Caller : 201, 400 for inactive terms or 409 for a concurrent change
+  end
+end
+@enduml
