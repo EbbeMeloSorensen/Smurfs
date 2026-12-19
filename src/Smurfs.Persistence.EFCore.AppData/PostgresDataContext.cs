@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Smurfs.Domain.Encyclopedia;
 
 namespace Smurfs.Persistence.EFCore.AppData;
 
@@ -16,5 +17,14 @@ public sealed class PostgresDataContext : DataContext
     public PostgresDataContext(DbContextOptions<PostgresDataContext> options)
         : base(options)
     {
+    }
+
+    /// <inheritdoc />
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        // Camera time is local. The offset may be unknown and is stored separately.
+        modelBuilder.Entity<PhotoVersion>().Property(version => version.DateTaken)
+            .HasColumnType("timestamp without time zone");
     }
 }

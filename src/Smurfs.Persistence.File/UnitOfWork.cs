@@ -28,6 +28,9 @@ public sealed class UnitOfWork : IUnitOfWork
     IPlaceRepository IUnitOfWork.Places =>
         throw new NotSupportedException("This adapter does not support the Encyclopedia model.");
 
+    IPhotoRepository IUnitOfWork.Photos =>
+        throw new NotSupportedException("This adapter does not support the Encyclopedia model.");
+
     /// <summary>
     /// Creates a session for the configured catalog file.
     /// </summary>

@@ -85,6 +85,29 @@ entity "PlaceVersions" as PlaceVersionsTable {
   UNIQUE (PlaceId, SupersededAt)
 }
 PlaceVersionsTable "0..*" --> "1" PlacesTable : PlaceId (Restrict)
+entity "Photos" as PhotosTable {
+  * Id : Guid <<PK>>
+  * CreatedAt : DateTimeOffset
+  DeletedAt : DateTimeOffset?
+}
+entity "PhotoVersions" as PhotoVersionsTable {
+  * ArchiveId : Guid <<PK>>
+  * PhotoId : Guid <<FK>>
+  * RecordedAt : DateTimeOffset
+  * SupersededAt : DateTimeOffset
+  * FilePath : string
+  Title, Description, Category, Source : string?
+  Photographer, Copyright : string?
+  DateTaken : DateTime?
+  UtcOffset : TimeSpan?
+  Latitude, Longitude, Altitude : double?
+  Width, Height, Orientation : int?
+  FileSize : long?
+  FileType, CameraMake, CameraModel, FileHash : string?
+  --
+  UNIQUE (PhotoId, SupersededAt)
+}
+PhotoVersionsTable "0..*" --> "1" PhotosTable : PhotoId (Restrict)
 entity "People" as PeopleTable {
   * Id : Guid <<PK>>
   * CreatedAt : DateTimeOffset

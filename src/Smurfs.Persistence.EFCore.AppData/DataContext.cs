@@ -60,6 +60,16 @@ public abstract class DataContext : DbContext
     public DbSet<PlaceVersion> PlaceVersions { get; set; }
 
     /// <summary>
+    /// Gets or sets the Encyclopedia photo identities.
+    /// </summary>
+    public DbSet<Photo> Photos { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recorded versions of Encyclopedia photos.
+    /// </summary>
+    public DbSet<PhotoVersion> PhotoVersions { get; set; }
+
+    /// <summary>
     /// Gets or sets the Encyclopedia relationship identities.
     /// </summary>
     public DbSet<PersonRelation> PersonRelations { get; set; }
@@ -106,6 +116,7 @@ public abstract class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new PersonVersionConfiguration());
         modelBuilder.ApplyConfiguration(new TermVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PlaceVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new PhotoVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PersonRelationVersionConfiguration());
         modelBuilder.ApplyConfiguration(new TermRelationVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PersonImportReferenceConfiguration());

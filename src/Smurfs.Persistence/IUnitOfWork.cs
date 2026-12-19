@@ -41,6 +41,14 @@ public interface IUnitOfWork : IAsyncDisposable
     IPlaceRepository Places { get; }
 
     /// <summary>
+    /// Gets the Encyclopedia photo repository participating in this session.
+    /// </summary>
+    /// <exception cref="NotSupportedException">
+    /// The adapter does not support the Encyclopedia model.
+    /// </exception>
+    IPhotoRepository Photos { get; }
+
+    /// <summary>
     /// Persists changes staged in this session.
     /// </summary>
     /// <param name="cancellationToken">

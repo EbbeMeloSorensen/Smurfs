@@ -25,11 +25,13 @@ component "Smurfs.Persistence" as SmurfContracts {
   interface IPersonRepository
   interface ITermRepository
   interface IPlaceRepository
+  interface IPhotoRepository
   interface IUnitOfWork {
     +Smurfs : ISmurfRepository {get;}
     +People : IPersonRepository {get;}
     +Terms : ITermRepository {get;}
     +Places : IPlaceRepository {get;}
+    +Photos : IPhotoRepository {get;}
     +CompleteAsync(cancellationToken) : Task
   }
   interface IUnitOfWorkFactory {
@@ -41,9 +43,11 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class PersonRepository
   class TermRepository
   class PlaceRepository
+  class PhotoRepository
   class PersonVersionConfiguration
   class TermVersionConfiguration
   class PlaceVersionConfiguration
+  class PhotoVersionConfiguration
   class PersonRelationVersionConfiguration
   class TermRelationVersionConfiguration
   class PersonImportReferenceConfiguration
@@ -57,9 +61,11 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
     +People : DbSet<Person> {get; set;}
     +Terms : DbSet<Term> {get; set;}
     +Places : DbSet<Place> {get; set;}
+    +Photos : DbSet<Photo> {get; set;}
     +PersonVersions : DbSet<PersonVersion> {get; set;}
     +TermVersions : DbSet<TermVersion> {get; set;}
     +PlaceVersions : DbSet<PlaceVersion> {get; set;}
+    +PhotoVersions : DbSet<PhotoVersion> {get; set;}
     +PersonRelations : DbSet<PersonRelation> {get; set;}
     +TermRelations : DbSet<TermRelation> {get; set;}
     +PersonRelationVersions : DbSet<PersonRelationVersion> {get; set;}
@@ -89,9 +95,11 @@ component "Smurfs.Domain" as Domain {
   class Person
   class Term
   class Place
+  class Photo
   class PersonVersion
   class TermVersion
   class PlaceVersion
+  class PhotoVersion
   class PersonRelation
   class TermRelation
   class PersonRelationVersion
@@ -123,9 +131,11 @@ IUnitOfWorkFactory <|.. UnitOfWorkFactory
 IUnitOfWork --> IPersonRepository : exposes
 IUnitOfWork --> ITermRepository : exposes
 IUnitOfWork --> IPlaceRepository : exposes
+IUnitOfWork --> IPhotoRepository : exposes
 IPersonRepository <|.. PersonRepository
 ITermRepository <|.. TermRepository
 IPlaceRepository <|.. PlaceRepository
+IPhotoRepository <|.. PhotoRepository
 IPersonRepository ..> DataScope : selects collections
 IPersonRepository ..> EncyclopediaRestore : accepts
 PersonRepository ..> DataScope : selects collections
@@ -144,23 +154,30 @@ EncyclopediaRestore ..> TermRelationVersion : history
 IPersonRepository ..> PersonVersion : manages timeline
 ITermRepository ..> TermVersion : manages versions
 IPlaceRepository ..> PlaceVersion : manages versions
+IPhotoRepository ..> PhotoVersion : manages versions
 PersonRepository ..> PersonVersion : manages timeline
 TermRepository ..> TermVersion : manages versions
 PlaceRepository ..> PlaceVersion : manages versions
+PhotoRepository ..> PhotoVersion : manages versions
 PersonRepository --> DataContext : stages in
 TermRepository --> DataContext : stages in
 PlaceRepository --> DataContext : stages in
+PhotoRepository --> DataContext : stages in
 TermRepository ..> Term : checks and soft-deletes
 PlaceRepository ..> Place : checks and soft-deletes
+PhotoRepository ..> Photo : checks and soft-deletes
 PersonVersionConfiguration ..> PersonVersion : configures
 TermVersionConfiguration ..> TermVersion : configures
 PlaceVersionConfiguration ..> PlaceVersion : configures
+PhotoVersionConfiguration ..> PhotoVersion : configures
 PersonVersionConfiguration ..> Person : configures principal
 TermVersionConfiguration ..> Term : configures principal
 PlaceVersionConfiguration ..> Place : configures principal
+PhotoVersionConfiguration ..> Photo : configures principal
 DataContext ..> PersonVersionConfiguration : applies
 DataContext ..> TermVersionConfiguration : applies
 DataContext ..> PlaceVersionConfiguration : applies
+DataContext ..> PhotoVersionConfiguration : applies
 DataContext ..> PersonRelationVersionConfiguration : applies
 DataContext ..> TermRelationVersionConfiguration : applies
 DataContext .up.> PersonRelation : entity set
@@ -180,18 +197,22 @@ PersonImportReferenceConfiguration ..> Person : configures principal
 DataContext .up.> Person : entity set
 DataContext .up.> Term : entity set
 DataContext .up.> Place : entity set
+DataContext .up.> Photo : entity set
 DataContext .up.> PersonVersion : entity set
 DataContext .up.> TermVersion : entity set
 DataContext .up.> PlaceVersion : entity set
+DataContext .up.> PhotoVersion : entity set
 UnitOfWork --> PersonRepository : constructs
 UnitOfWork --> TermRepository : constructs
 UnitOfWork --> PlaceRepository : constructs
+UnitOfWork --> PhotoRepository : constructs
 IUnitOfWork --> ISmurfRepository : exposes
 IUnitOfWorkFactory ..> IUnitOfWork : creates
 UnitOfWork --> SmurfRepository : constructs
 UnitOfWork --> DataContext : owns / saves / disposes
 UnitOfWorkFactory ..> UnitOfWork : constructs with fresh context
 DataContext <|-- PostgresDataContext
+PostgresDataContext ..> PhotoVersion : maps local capture time
 DataContext <|-- SqliteDataContext
 PostgresDataContextFactory ..> PostgresDataContext : creates
 SqliteDataContextFactory ..> SqliteDataContext : creates
