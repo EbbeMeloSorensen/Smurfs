@@ -72,13 +72,18 @@ test("keeps historical place snapshots read-only", async () => {
 test("creates a place and saves changed coordinates with its archive ID", async () => {
     places.create.mockResolvedValue({ id: "1" });
     places.details.mockResolvedValueOnce(oslo).mockResolvedValueOnce({ ...oslo, latitude: null, longitude: 0 });
-    openPlaces();
+    openPlaces("/places?name=Os&sorting=created");
     fireEvent.click(await screen.findByText("Create place"));
     expect(screen.getByRole("button", { name: "Create place" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Oslo " } });
     fireEvent.change(screen.getByLabelText("Latitude"), { target: { value: "59,91" } });
     fireEvent.change(screen.getByLabelText("Longitude"), { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Create place" }));
+    const entry = await screen.findByRole("link", { name: "Oslo" });
+    expect(places.details).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Name contains")).toHaveValue("Os");
+    expect(screen.getByLabelText("Newest first")).toBeChecked();
+    fireEvent.click(entry);
     fireEvent.click(await screen.findByText("Edit place"));
     expect(places.create).toHaveBeenCalledWith({ name: "Oslo", latitude: 59.91, longitude: 0 });
     expect(screen.getByText("Save changes")).toBeDisabled();
@@ -124,6 +129,6 @@ test("validates coordinate bounds and allows a missing latitude", async () => {
     expect(submit).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Longitude"), { target: { value: "-180" } });
     fireEvent.click(submit);
-    await screen.findByText("Edit place");
+    await screen.findByRole("link", { name: "Oslo" });
     expect(places.create).toHaveBeenCalledWith({ name: "Oslo", latitude: null, longitude: -180 });
 });

@@ -79,7 +79,7 @@ test("keeps historical term snapshots read-only", async () => {
 test("creates a term and saves a changed description with its archive ID", async () => {
     terms.create.mockResolvedValue({ id: "1" });
     terms.details.mockResolvedValueOnce(atlas).mockResolvedValueOnce({ ...atlas, description: null });
-    openGlossary();
+    openGlossary("/glossary?name=At&sorting=created");
     fireEvent.click(await screen.findByText("Create term"));
     expect(screen.getByRole("button", { name: "Create term" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Atlas " } });
@@ -87,6 +87,11 @@ test("creates a term and saves a changed description with its archive ID", async
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Geography" } });
     fireEvent.change(screen.getByLabelText("Source"), { target: { value: "Catalogue" } });
     fireEvent.click(screen.getByRole("button", { name: "Create term" }));
+    const entry = await screen.findByRole("link", { name: "Atlas" });
+    expect(terms.details).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Name contains")).toHaveValue("At");
+    expect(screen.getByLabelText("Newest first")).toBeChecked();
+    fireEvent.click(entry);
     fireEvent.click(await screen.findByText("Edit term"));
     expect(terms.create).toHaveBeenCalledWith({ name: "Atlas", description: "Maps", category: "Geography", source: "Catalogue" });
     expect(screen.getByText("Save changes")).toBeDisabled();

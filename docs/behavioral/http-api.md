@@ -481,7 +481,7 @@ Use **Name contains**, **Include dead**, and **Sorting** under **Filters**. **Se
 
 The **Places** tab opens the authenticated `/places` page. **Search** applies the name filter, sort order and **Known at** selection together. The filter button reveals the controls on narrow screens. The list shows only place names. Scroll to load more matches. Open a place to see its coordinates and use **Back to Places** to restore the applied search. A **Historical snapshot** uses the selected local date and time and keeps both views read-only.
 
-Under **Current knowledge**, choose **Create place** and enter a name. Latitude and longitude are optional. Use a decimal point or comma. **Edit place** saves the complete name and coordinates with the current archive ID. Clear either field to remove that coordinate. If another edit has changed the version, copy any edits to keep before choosing **Reload place**. **Delete place** asks for confirmation and preserves earlier snapshots.
+Under **Current knowledge**, choose **Create place** and enter a name. Latitude and longitude are optional. Use a decimal point or comma. Creating a place returns to the Places list with the applied search and sort order. **Edit place** saves the complete name and coordinates with the current archive ID. Clear either field to remove that coordinate. If another edit has changed the version, copy any edits to keep before choosing **Reload place**. **Delete place** asks for confirmation and preserves earlier snapshots.
 
 The client uses the Places API for [creation](#create-a-place), [paging](#list-places), [details](#read-a-place), [updates](#update-a-place) and [deletion](#delete-a-place).
 
@@ -489,7 +489,7 @@ The client uses the Places API for [creation](#create-a-place), [paging](#list-p
 
 The **Glossary** tab opens the authenticated `/glossary` page. On narrow screens, use the filter button to show or hide the controls. Under **Glossary view**, choose **Current knowledge** or **Historical snapshot**. For a snapshot, enter a local date and time. **Search** applies this selection, **Name contains** and **Sorting** together. The client sends the selected UTC instant as `knownAt`. Scrolling loads more matches.
 
-The list shows only term names. Open a term to read its category, description and source. **Back to Glossary** restores the applied search. A historical snapshot is read-only. With current knowledge, **Create term** opens a form for a required name and optional category, description and source. Saving opens the new entry. **Edit term** submits the complete content and the archive ID from the detail view. Clear any optional field to remove its value. If the version has changed, copy any edits to keep before choosing **Reload term**. **Delete term** asks for confirmation and returns to the list after soft deletion.
+The list shows only term names. Open a term to read its category, description and source. **Back to Glossary** restores the applied search. A historical snapshot is read-only. With current knowledge, **Create term** opens a form for a required name and optional category, description and source. Creating a term returns to the Glossary list with the applied search and sort order. **Edit term** submits the complete content and the archive ID from the detail view. Clear any optional field to remove its value. If the version has changed, copy any edits to keep before choosing **Reload term**. **Delete term** asks for confirmation and returns to the list after soft deletion.
 
 ### Term relations
 

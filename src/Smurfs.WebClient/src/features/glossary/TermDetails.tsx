@@ -64,8 +64,7 @@ function TermPage({ id, search, knownAt }: { id?: string; search: string; knownA
                 await agent.Terms.update(term.id, { ...content, expectedArchiveId: term.archiveId });
                 reload();
             } else {
-                const created = await agent.Terms.create(content);
-                history.replace({ pathname: "/glossary/" + created.id, search });
+                await agent.Terms.create(content);
             }
         } catch (reason: any) {
             if (reason?.response?.status === 409) {
@@ -74,9 +73,12 @@ function TermPage({ id, search, knownAt }: { id?: string; search: string; knownA
             } else {
                 setError("Unable to save this term. Please try again.");
             }
+            return;
         } finally {
             setBusy(false);
         }
+
+        if (!term) history.push(list);
     }
 
     async function deleteTerm() {

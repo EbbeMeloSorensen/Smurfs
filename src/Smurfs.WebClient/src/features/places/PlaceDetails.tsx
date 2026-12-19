@@ -66,8 +66,7 @@ function PlacePage({ id, search, knownAt }: { id?: string; search: string; known
                 await agent.Places.update(place.id, { ...content, expectedArchiveId: place.archiveId });
                 reload();
             } else {
-                const created = await agent.Places.create(content);
-                history.replace({ pathname: "/places/" + created.id, search });
+                await agent.Places.create(content);
             }
         } catch (reason: any) {
             if (reason?.response?.status === 409) {
@@ -76,9 +75,12 @@ function PlacePage({ id, search, knownAt }: { id?: string; search: string; known
             } else {
                 setError("Unable to save this place. Please try again.");
             }
+            return;
         } finally {
             setBusy(false);
         }
+
+        if (!place) history.push(list);
     }
 
     async function deletePlace() {
