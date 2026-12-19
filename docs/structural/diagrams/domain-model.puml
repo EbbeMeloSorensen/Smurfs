@@ -61,6 +61,8 @@ class TermVersion {
   +SupersededAt : DateTimeOffset
   +Name : string
   +Description : string?
+  +Category : string?
+  +Source : string?
 }
 TermVersion "0..*" --> "1" Term : Term
 class Photo {

@@ -295,6 +295,9 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Category")
+                        .HasColumnType("text");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
@@ -304,6 +307,9 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
 
                     b.Property<DateTimeOffset>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Source")
+                        .HasColumnType("text");
 
                     b.Property<DateTimeOffset>("SupersededAt")
                         .HasColumnType("timestamp with time zone");

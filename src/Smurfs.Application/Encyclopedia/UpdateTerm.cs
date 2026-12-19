@@ -90,7 +90,9 @@ public static class UpdateTerm
             {
                 RecordedAt = DateTimeOffset.UtcNow,
                 Name = name,
-                Description = content.Description
+                Description = content.Description,
+                Category = current.Category,
+                Source = current.Source
             };
             if (!await unit.Terms.ReplaceVersionAsync(current.ArchiveId, replacement, cancellationToken))
             {

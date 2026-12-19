@@ -39,11 +39,15 @@ public sealed class TermRepositoryTests
         Assert.NotNull(original);
         Assert.Equal(term.Id, original.Term.Id);
         Assert.Null(original.Description);
+        Assert.Null(original.Category);
+        Assert.Null(original.Source);
         var revision = new TermVersion(original.Term)
         {
             RecordedAt = start.AddDays(1),
             Name = "World atlas",
-            Description = "A collection of maps"
+            Description = "A collection of maps",
+            Category = "Geography",
+            Source = "Library catalogue"
         };
         Assert.True(await terms.ReplaceVersionAsync(first.ArchiveId, revision, ct));
         var current = await terms.FindLatestVersionAsync(term.Id, ct);
@@ -51,6 +55,9 @@ public sealed class TermRepositoryTests
         Assert.Equal(revision.ArchiveId, current.ArchiveId);
         Assert.Equal(revision.Name, current.Name);
         Assert.Equal(revision.Description, current.Description);
+        var stored = await reader.TermVersions.AsNoTracking().SingleAsync(row => row.ArchiveId == revision.ArchiveId, ct);
+        Assert.Equal(revision.Category, stored.Category);
+        Assert.Equal(revision.Source, stored.Source);
         var stale = new TermVersion(original.Term) { RecordedAt = start.AddDays(2), Name = "Stale" };
         Assert.False(await terms.ReplaceVersionAsync(first.ArchiveId, stale, ct));
         Assert.False(await terms.ReplaceVersionAsync(revision.ArchiveId, first, ct));

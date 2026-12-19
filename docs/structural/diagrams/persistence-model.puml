@@ -63,6 +63,7 @@ entity "TermVersions" as TermVersionsTable {
   * SupersededAt : DateTimeOffset
   * Name : string
   Description : string?
+  Category, Source : string?
   --
   UNIQUE (TermId, SupersededAt)
 }

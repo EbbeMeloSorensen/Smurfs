@@ -64,4 +64,14 @@ public class TermVersion
     /// Gets the description, if supplied.
     /// </summary>
     public string? Description { get; init; }
+
+    /// <summary>
+    /// Gets the category of the term, if supplied.
+    /// </summary>
+    public string? Category { get; init; }
+
+    /// <summary>
+    /// Gets the source of the term information, if supplied.
+    /// </summary>
+    public string? Source { get; init; }
 }
