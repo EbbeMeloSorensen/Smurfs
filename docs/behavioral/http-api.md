@@ -448,7 +448,7 @@ Use **Name contains**, **Include dead**, and **Sorting** under **Filters**. **Se
 
 ## WebClient Places page
 
-The **Places** tab opens the authenticated `/places` page. **Search** applies the name filter, sort order and **Known at** selection together. The filter button reveals the controls on narrow screens. Scroll to load more matches. Open a place to see its coordinates and use **Back to Places** to restore the applied search. A **Historical snapshot** uses the selected local date and time and keeps both views read-only.
+The **Places** tab opens the authenticated `/places` page. **Search** applies the name filter, sort order and **Known at** selection together. The filter button reveals the controls on narrow screens. The list shows only place names. Scroll to load more matches. Open a place to see its coordinates and use **Back to Places** to restore the applied search. A **Historical snapshot** uses the selected local date and time and keeps both views read-only.
 
 Under **Current knowledge**, choose **Create place** and enter a name. Latitude and longitude are optional. Use a decimal point or comma. **Edit place** saves the complete name and coordinates with the current archive ID. Clear either field to remove that coordinate. If another edit has changed the version, copy any edits to keep before choosing **Reload place**. **Delete place** asks for confirmation and preserves earlier snapshots.
 

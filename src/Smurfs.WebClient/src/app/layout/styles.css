@@ -74,10 +74,6 @@ body {
     gap: 0.5em;
 }
 
-.ui.divided.list.encyclopedia-list > .item {
-    padding: 0.65em 0;
-}
-
 @media (max-width: 767px) {
     .ui.stackable.grid.encyclopedia-grid > .column.encyclopedia-controls {
         order: -1;

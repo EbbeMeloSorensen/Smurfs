@@ -22,7 +22,6 @@ interface Props<T extends NamedItem> {
     path: string;
     noun: string;
     list: (params: URLSearchParams) => Promise<PaginatedResult<T[]>>;
-    preview?: (item: T) => React.ReactNode;
 }
 
 export default function EncyclopediaList<T extends NamedItem>(props: Props<T>) {
@@ -30,7 +29,7 @@ export default function EncyclopediaList<T extends NamedItem>(props: Props<T>) {
     return <Search key={search} {...props} searchParams={search} />;
 }
 
-function Search<T extends NamedItem>({ title, path, noun, list, preview, searchParams }: Props<T> & { searchParams: string }) {
+function Search<T extends NamedItem>({ title, path, noun, list, searchParams }: Props<T> & { searchParams: string }) {
     const history = useHistory();
     const [request, setRequest] = useState(() => {
         const params = new URLSearchParams(searchParams);
@@ -136,13 +135,12 @@ function Search<T extends NamedItem>({ title, path, noun, list, preview, searchP
                 {request.knownAt && <Message info content="Historical snapshot. Read-only." />}
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
-                    <List divided className={preview ? "encyclopedia-list" : undefined}>
+                    <List divided>
                         {items.map(item => (
                             <List.Item key={item.id} style={{ overflowWrap: "anywhere" }}>
                                 <List.Header as={Link} to={{ pathname: `${path}/${item.id}`, search: searchParams }}>
                                     {item.name}
                                 </List.Header>
-                                {preview?.(item)}
                             </List.Item>
                         ))}
                     </List>

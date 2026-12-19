@@ -44,7 +44,9 @@ test("pages and filters places and restores the search after viewing a place", a
     fireEvent.change(screen.getByLabelText("Name contains"), { target: { value: " Osl " } });
     fireEvent.click(screen.getByLabelText("Newest first"));
     fireEvent.click(screen.getByText("Search"));
-    fireEvent.click(await screen.findByRole("link", { name: "Oslo" }));
+    const link = await screen.findByRole("link", { name: "Oslo" });
+    expect(link.closest('[role="listitem"]')).toHaveTextContent(/^Oslo$/);
+    fireEvent.click(link);
     expect(await screen.findByText("59.91")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Back to Places"));
     expect(await screen.findByDisplayValue("Osl")).toBeInTheDocument();
