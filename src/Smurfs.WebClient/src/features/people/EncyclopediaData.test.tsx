@@ -91,6 +91,14 @@ test("shows row issues, malformed JSON errors, and a restore conflict", async ()
 });
 
 test("downloads the native JSON with the export filename", async () => {
+    await verifyDownload("People", "people.json");
+});
+
+test("downloads the entire Encyclopedia as encyclopedia.json", async () => {
+    await verifyDownload("Entire", "encyclopedia.json");
+});
+
+async function verifyDownload(scope: string, filename: string) {
     const blob = new Blob(["{}"], { type: "application/json" });
     const exportJson = agent.Encyclopedia.exportJson as jest.MockedFunction<typeof agent.Encyclopedia.exportJson>;
     exportJson.mockResolvedValueOnce(blob);
@@ -101,12 +109,13 @@ test("downloads the native JSON with the export filename", async () => {
     Object.defineProperty(URL, "createObjectURL", { configurable: true, value: create });
     Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revoke });
     const click = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-        expect(this.download).toBe("encyclopedia.json");
+        expect(this.download).toBe(filename);
         expect(this.href).toBe("blob:encyclopedia");
     });
 
     try {
         render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+        fireEvent.change(screen.getByLabelText("Scope"), { target: { value: scope } });
         fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
         await screen.findByRole("button", { name: "Export JSON" });
         await new Promise(resolve => setTimeout(resolve, 1100));
@@ -121,7 +130,7 @@ test("downloads the native JSON with the export filename", async () => {
         if (revokeUrl) Object.defineProperty(URL, "revokeObjectURL", revokeUrl);
         else Reflect.deleteProperty(URL, "revokeObjectURL");
     }
-});
+}
 
 test("reports dataset violations with links to the affected records", async () => {
     const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;

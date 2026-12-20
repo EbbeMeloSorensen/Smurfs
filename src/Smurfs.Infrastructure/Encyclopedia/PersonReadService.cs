@@ -55,7 +55,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         var includePeople = scope is DataScope.People or DataScope.Entire;
         var people = includePeople ? await context.People.AsNoTracking()
             .Select(person => new EncyclopediaExport.IdentityRow(person.Id, person.CreatedAt, person.DeletedAt))
-            .ToListAsync(cancellationToken) : [];
+            .ToListAsync(cancellationToken) : null;
         var personVersions = includePeople ? await context.PersonVersions.AsNoTracking()
             .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
             .Select(version => new EncyclopediaExport.PersonVersionRow(
@@ -64,16 +64,16 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                 version.Category, version.Description, version.Gender, version.StreetAddress, version.PostalCode,
                 version.City, version.Country, version.PhoneNumber, version.EmailAddress,
                 version.LatestPossibleBirthDate, version.EarliestPossibleDeathDate))
-            .ToListAsync(cancellationToken) : [];
+            .ToListAsync(cancellationToken) : null;
         var relations = includePeople ? await context.PersonRelations.AsNoTracking()
             .Select(relation => new EncyclopediaExport.IdentityRow(relation.Id, relation.CreatedAt, relation.DeletedAt))
-            .ToListAsync(cancellationToken) : [];
+            .ToListAsync(cancellationToken) : null;
         var relationVersions = includePeople ? await context.PersonRelationVersions.AsNoTracking()
             .Where(version => !currentOnly || version.SupersededAt == DateTimeOffset.MaxValue)
             .Select(version => new EncyclopediaExport.PersonRelationVersionRow(
                 version.ArchiveId, version.RelationId, version.SubjectPersonId, version.ObjectPersonId,
                 version.Description, version.ValidFrom, version.ValidTo, version.RecordedAt, version.SupersededAt))
-            .ToListAsync(cancellationToken) : [];
+            .ToListAsync(cancellationToken) : null;
 
         var glossary = scope is DataScope.Glossary or DataScope.Entire;
         var terms = glossary ? await context.Terms.AsNoTracking()
@@ -94,7 +94,6 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             .Select(row => new EncyclopediaExport.TermRelationVersionRow(row.ArchiveId, row.RelationId,
                 row.SubjectTermId, row.ObjectTermId, row.Description, row.RecordedAt, row.SupersededAt))
             .ToListAsync(cancellationToken) : null;
-        var withRelations = scope == DataScope.Entire || termRelations?.Count > 0 || assertions?.Count > 0;
 
         var includePlaces = scope is DataScope.Places or DataScope.Entire;
         var places = includePlaces ? await context.Places.AsNoTracking()
@@ -141,18 +140,18 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             }).ToListAsync(cancellationToken) : null;
 
         await transaction.CommitAsync(cancellationToken);
-        return new EncyclopediaExport(includePhotos ? 5 : withRelations ? 4 : includePlaces ? 3 : glossary ? 2 : 1,
-            people.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
-            personVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
-            relations.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
-            relationVersions.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
-            scope == DataScope.People ? null : scope.ToString(),
+        return new EncyclopediaExport(EncyclopediaExport.CurrentFormatVersion,
+            people?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
+            personVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
+            relations?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
+            relationVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
+            scope.ToString(),
             terms?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             termVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
             places?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             placeVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
-            withRelations ? termRelations?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray() : null,
-            withRelations ? assertions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray() : null,
+            termRelations?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
+            assertions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
             photos?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             photoVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray());
     }

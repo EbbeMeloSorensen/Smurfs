@@ -41,8 +41,8 @@ public sealed class EncyclopediaController : BaseApiController
             DataScope.Glossary => "glossary.json",
             DataScope.Places => "places.json",
             DataScope.Photos => "photos.json",
-            DataScope.Entire => "encyclopedia-all.json",
-            _ => "encyclopedia.json"
+            DataScope.Entire => "encyclopedia.json",
+            _ => "people.json"
         };
         Response.Headers.ContentDisposition = $"attachment; filename={filename}";
         var options = new JsonSerializerOptions(jsonOptions.Value.JsonSerializerOptions) { WriteIndented = true };

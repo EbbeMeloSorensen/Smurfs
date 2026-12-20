@@ -130,10 +130,15 @@ public sealed class PersonReadServiceTests
         var ct = CancellationToken.None;
 
         var empty = await service.ExportAsync(ct);
-        Assert.Equal(1, empty.FormatVersion);
+        Assert.Equal(6, empty.FormatVersion);
+        Assert.Equal("People", empty.Scope);
+        Assert.NotNull(empty.People);
         Assert.Empty(empty.People);
+        Assert.NotNull(empty.PersonVersions);
         Assert.Empty(empty.PersonVersions);
+        Assert.NotNull(empty.PersonRelations);
         Assert.Empty(empty.PersonRelations);
+        Assert.NotNull(empty.PersonRelationVersions);
         Assert.Empty(empty.PersonRelationVersions);
 
         var recorded = new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -193,6 +198,10 @@ public sealed class PersonReadServiceTests
 
         var snapshot = await service.ExportAsync(ct);
 
+        Assert.NotNull(snapshot.People);
+        Assert.NotNull(snapshot.PersonVersions);
+        Assert.NotNull(snapshot.PersonRelations);
+        Assert.NotNull(snapshot.PersonRelationVersions);
         Assert.Equal(new[] { other.Id, subject.Id }, snapshot.People.Select(row => row.Id));
         Assert.Contains(new EncyclopediaExport.IdentityRow(subject.Id, recorded, deleted), snapshot.People);
         Assert.Contains(new EncyclopediaExport.IdentityRow(other.Id, other.CreatedAt, null), snapshot.People);
@@ -234,6 +243,7 @@ public sealed class PersonReadServiceTests
         var json = JsonSerializer.Serialize(snapshot, jsonOptions);
         var input = JsonSerializer.Deserialize<EncyclopediaExport>(json, jsonOptions)!;
 
+        Assert.NotNull(input.People);
         var invalid = await handler.Handle(new(input with
         {
             PersonRelations = [],
@@ -256,7 +266,9 @@ public sealed class PersonReadServiceTests
             BEGIN SELECT RAISE(ABORT, 'test rollback'); END;
             """, ct);
         await Assert.ThrowsAsync<DbUpdateException>(() => handler.Handle(new(input, false), ct));
-        Assert.Empty((await targetRead.ExportAsync(ct)).People);
+        var afterRollback = await targetRead.ExportAsync(ct);
+        Assert.NotNull(afterRollback.People);
+        Assert.Empty(afterRollback.People);
         await target.Database.ExecuteSqlRawAsync("DROP TRIGGER reject_native_restore;", ct);
 
         var restored = await handler.Handle(new(input, false), ct);

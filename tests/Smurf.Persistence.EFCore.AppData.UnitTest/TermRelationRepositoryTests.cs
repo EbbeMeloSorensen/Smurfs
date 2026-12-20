@@ -84,7 +84,7 @@ public sealed class TermRelationRepositoryTests
         foreach (var selection in new[] { DataScope.Glossary, DataScope.Entire })
         {
             var snapshot = await reads.ExportAsync(ct, selection);
-            Assert.Equal(selection == DataScope.Entire ? 5 : 4, snapshot.FormatVersion);
+            Assert.Equal(6, snapshot.FormatVersion);
             Assert.Equal(3, snapshot.TermRelationVersions?.Count);
             var counts = await clear.Handle(new(selection), ct);
             Assert.Equal(2, counts.TermRelations);

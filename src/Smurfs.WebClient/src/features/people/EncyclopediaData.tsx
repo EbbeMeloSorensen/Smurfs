@@ -5,9 +5,9 @@ import { DataScope, NativeImportReport } from "../../app/models/encyclopedia";
 import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
 
 const scopes = {
-    Entire: { label: "Entire Encyclopedia", phrase: "CLEAR ENCYCLOPEDIA", file: "encyclopedia-all.json",
+    Entire: { label: "Entire Encyclopedia", phrase: "CLEAR ENCYCLOPEDIA", file: "encyclopedia.json",
         includes: "people, relations, glossary terms, places, photo registrations and all their history" },
-    People: { label: "People", phrase: "CLEAR PEOPLE", file: "encyclopedia.json",
+    People: { label: "People", phrase: "CLEAR PEOPLE", file: "people.json",
         includes: "people, relations and their history" },
     Glossary: { label: "Glossary", phrase: "CLEAR GLOSSARY", file: "glossary.json",
         includes: "glossary terms and their history" },

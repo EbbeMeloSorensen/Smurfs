@@ -287,15 +287,17 @@ The server sets `DeletedAt` in UTC and preserves every version. Current lists ex
 
 Send an authenticated `GET /api/encyclopedia/export?scope=Entire` for one consistent JSON snapshot. The export, check and native import routes accept the same `scope` query parameter. Omitting it retains the original People behavior.
 
+Every new export uses `formatVersion` 6 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
+
 | Scope | File | Contents |
 | --- | --- | --- |
-| `People` | `encyclopedia.json` | Format 1 with `people`, `personVersions`, `personRelations` and `personRelationVersions`. |
-| `Glossary` | `glossary.json` | Format 2 with `scope` set to `Glossary`, `terms` and `termVersions`. The four People arrays are empty. |
-| `Places` | `places.json` | Format 3 with `scope` set to `Places`, `places` and `placeVersions`. The four People arrays are empty. |
-| `Photos` | `photos.json` | Format 5 with `scope` set to `Photos`, `photos` and `photoVersions`. The four People arrays are empty. |
-| `Entire` | `encyclopedia-all.json` | Format 5 with `scope` set to `Entire` and all twelve arrays, including empty collections. |
+| `People` | `people.json` | `people`, `personVersions`, `personRelations` and `personRelationVersions` |
+| `Glossary` | `glossary.json` | `terms`, `termVersions`, `termRelations` and `termRelationVersions` |
+| `Places` | `places.json` | `places` and `placeVersions` |
+| `Photos` | `photos.json` | `photos` and `photoVersions` |
+| `Entire` | `encyclopedia.json` | All twelve arrays |
 
-Glossary exports containing term relationships use format 4. Older combined exports with relationships also use format 4. They add `termRelations` and `termRelationVersions` to the arrays above, including deleted relationships and superseded assertions. Each assertion preserves both term IDs, the description and its recording interval. Older formats remain readable. Restoring or clearing the glossary includes its relationships in the same transaction.
+Glossary and combined exports preserve both term IDs, the description and recording interval of every assertion, including deleted relationships and superseded assertions.
 
 The response is a `200 OK` JSON attachment. Each file includes `formatVersion`, the selected identities including deleted rows, and all their versions including superseded rows. Original IDs, timestamps, nulls and temporal bounds are preserved. Legacy import references remain outside the file. Identities are ordered by creation time and versions by recording time, oldest first with IDs breaking ties. Unauthenticated requests return `401`.
 
@@ -309,11 +311,13 @@ Findings include missing versions, invalid or overlapping intervals, gaps in lif
 
 Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term and place histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
 
+The importer also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
+
 Glossary and Entire Encyclopedia backups preserve `category` and `source` on each term version, including earlier versions. Null values are omitted from JSON. Missing fields in older backups restore as null.
 
-Each place version records its name, nullable latitude and nullable longitude. Coordinates must satisfy the same bounds as [place creation](#create-a-place). Format 3 requires both place arrays even when empty. Older format 2 `Entire` files remain supported. The report sets `legacyEntire` to true for these files and the WebClient warns that they contain no Places. Combined files in formats 2, 3 and 4 set `missingPhotos` to true. The WebClient warns that these backups cannot restore photo registrations. All four collections must be empty before any combined restore.
+Each place version records its name, nullable latitude and nullable longitude. Coordinates must satisfy the same bounds as [place creation](#create-a-place). Older format 2 `Entire` files remain supported. The report sets `legacyEntire` to true for these files and the WebClient warns that they contain no Places. Combined files in formats 2, 3 and 4 set `missingPhotos` to true. The WebClient warns that these backups cannot restore photo registrations. All four collections must be empty before any combined restore.
 
-Photos and Entire backups preserve paths, metadata, original IDs, deleted photos and all recording intervals. Both photo arrays are required in format 5. Validation applies the [photo creation rules](#create-a-photo) to each version and checks its parent ID and continuous history. Back up the image files separately. No operation reads, writes or deletes the image files.
+Photos and Entire backups preserve paths, metadata, original IDs, deleted photos and all recording intervals. Validation applies the [photo creation rules](#create-a-photo) to each version and checks its parent ID and continuous history. Back up the image files separately. No operation reads, writes or deletes the image files.
 
 Set `dryRun=false` to repeat validation and restore. Only the selected scope must be empty, including deleted rows and, for People, legacy import references. Existing data in that scope returns `409`. The server checks emptiness and restores all selected collections in one transaction. Other scopes remain untouched.
 

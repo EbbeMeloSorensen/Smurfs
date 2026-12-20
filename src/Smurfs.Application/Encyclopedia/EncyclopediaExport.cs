@@ -7,12 +7,12 @@ namespace Smurfs.Application.Encyclopedia;
 /// A native Encyclopedia snapshot containing one object per domain row.
 /// </summary>
 public sealed record EncyclopediaExport(
-    int FormatVersion,
-    IReadOnlyList<EncyclopediaExport.IdentityRow> People,
-    IReadOnlyList<EncyclopediaExport.PersonVersionRow> PersonVersions,
-    IReadOnlyList<EncyclopediaExport.IdentityRow> PersonRelations,
-    IReadOnlyList<EncyclopediaExport.PersonRelationVersionRow> PersonRelationVersions,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Scope = null,
+    [property: JsonPropertyOrder(-2)] int FormatVersion,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? People = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PersonVersionRow>? PersonVersions = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? PersonRelations = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PersonRelationVersionRow>? PersonRelationVersions = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonPropertyOrder(-1)] string? Scope = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Terms = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermVersionRow>? TermVersions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Places = null,
@@ -22,6 +22,11 @@ public sealed record EncyclopediaExport(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Photos = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoVersionRow>? PhotoVersions = null)
 {
+    /// <summary>
+    /// Identifies the native JSON format written for every export scope.
+    /// </summary>
+    public const int CurrentFormatVersion = 6;
+
     /// <summary>
     /// Stores the complete metadata and original recording interval of a photo registration.
     /// </summary>

@@ -41,11 +41,11 @@ public static class CheckEncyclopedia
         public async Task<DataCheckReport> Handle(Query request, CancellationToken cancellationToken)
         {
             var snapshot = await readService.ReadCurrentSnapshotAsync(cancellationToken, request.Scope);
-            var people = snapshot.People.Where(row => row.DeletedAt is null).ToDictionary(row => row.Id);
-            var relations = snapshot.PersonRelations.Where(row => row.DeletedAt is null).ToArray();
-            var profiles = snapshot.PersonVersions.Where(row => people.ContainsKey(row.PersonId))
+            var people = (snapshot.People ?? []).Where(row => row.DeletedAt is null).ToDictionary(row => row.Id);
+            var relations = (snapshot.PersonRelations ?? []).Where(row => row.DeletedAt is null).ToArray();
+            var profiles = (snapshot.PersonVersions ?? []).Where(row => people.ContainsKey(row.PersonId))
                 .OrderBy(row => row.ValidFrom).ThenByDescending(row => row.ArchiveId).ToLookup(row => row.PersonId);
-            var assertions = snapshot.PersonRelationVersions.ToLookup(row => row.RelationId);
+            var assertions = (snapshot.PersonRelationVersions ?? []).ToLookup(row => row.RelationId);
             var findings = new List<DataCheckFinding>();
 
             foreach (var person in people.Values)

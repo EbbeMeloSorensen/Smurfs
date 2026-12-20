@@ -49,20 +49,33 @@ public static class ImportEncyclopedia
                 snapshot.TermRelations?.Count ?? 0, snapshot.TermRelationVersions?.Count ?? 0,
                 snapshot.Photos?.Count ?? 0, snapshot.PhotoVersions?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
+            var version = snapshot.FormatVersion;
+            var current = version == EncyclopediaExport.CurrentFormatVersion;
+            var supported = current || (request.Scope switch
+            {
+                DataScope.People => version == 1,
+                DataScope.Glossary => version is 2 or 4,
+                DataScope.Places => version == 3,
+                DataScope.Photos => version == 5,
+                DataScope.Entire => version is 2 or 3 or 4 or 5,
+                _ => false
+            });
+            var expectedScope = version == 1 ? null : request.Scope.ToString();
+            var includePeople = request.Scope is DataScope.People or DataScope.Entire;
             var glossary = request.Scope is DataScope.Glossary or DataScope.Entire;
-            var legacyEntire = request.Scope == DataScope.Entire && snapshot.FormatVersion == 2;
+            var legacyEntire = request.Scope == DataScope.Entire && version == 2;
             var includePlaces = request.Scope == DataScope.Places || (request.Scope == DataScope.Entire && !legacyEntire);
-            var missingPhotos = request.Scope == DataScope.Entire && snapshot.FormatVersion is 2 or 3 or 4;
+            var missingPhotos = request.Scope == DataScope.Entire && version is 2 or 3 or 4;
             var includePhotos = request.Scope == DataScope.Photos || (request.Scope == DataScope.Entire && !missingPhotos);
-            var withRelations = glossary && (snapshot.FormatVersion == 4 || includePhotos);
-            var expectedVersion = includePhotos ? 5 : withRelations ? 4 : includePlaces ? 3 : glossary ? 2 : 1;
-            if (snapshot.FormatVersion != expectedVersion ||
-                snapshot.Scope != (request.Scope == DataScope.People ? null : request.Scope.ToString()) ||
+            var withRelations = glossary && version >= 4;
+            if (!supported || snapshot.Scope != expectedScope ||
+                (!includePeople && current && (snapshot.People != null || snapshot.PersonVersions != null ||
+                    snapshot.PersonRelations != null || snapshot.PersonRelationVersions != null)) ||
                 (!withRelations && (snapshot.TermRelations != null || snapshot.TermRelationVersions != null)) ||
                 (!glossary && (snapshot.Terms != null || snapshot.TermVersions != null)) ||
                 (!includePlaces && (snapshot.Places != null || snapshot.PlaceVersions != null)) ||
                 (!includePhotos && (snapshot.Photos != null || snapshot.PhotoVersions != null)) ||
-                (request.Scope is DataScope.Glossary or DataScope.Places or DataScope.Photos &&
+                (!includePeople &&
                     (counts.People != 0 || counts.PersonVersions != 0 ||
                         counts.PersonRelations != 0 || counts.PersonRelationVersions != 0)))
             {
@@ -108,10 +121,10 @@ public static class ImportEncyclopedia
                 (entry.Position, entry.Row.PhotoId, entry.Row.RecordedAt, entry.Row.SupersededAt,
                     entry.Row.Validate())), issues, cancellationToken);
 
-            var people = ReadRows(snapshot.People, "people", row => row.Id, issues, cancellationToken);
-            var versions = ReadRows(snapshot.PersonVersions, "personVersions", row => row.ArchiveId, issues, cancellationToken);
-            var relations = ReadRows(snapshot.PersonRelations, "personRelations", row => row.Id, issues, cancellationToken);
-            var relationVersions = ReadRows(snapshot.PersonRelationVersions, "personRelationVersions",
+            var people = ReadRows(includePeople ? snapshot.People : [], "people", row => row.Id, issues, cancellationToken);
+            var versions = ReadRows(includePeople ? snapshot.PersonVersions : [], "personVersions", row => row.ArchiveId, issues, cancellationToken);
+            var relations = ReadRows(includePeople ? snapshot.PersonRelations : [], "personRelations", row => row.Id, issues, cancellationToken);
+            var relationVersions = ReadRows(includePeople ? snapshot.PersonRelationVersions : [], "personRelationVersions",
                 row => row.ArchiveId, issues, cancellationToken);
 
             foreach (var (position, row) in versions.Values)
