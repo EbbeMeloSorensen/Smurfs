@@ -5,6 +5,7 @@ import GlossaryDashboard from '../../features/glossary/GlossaryDashboard';
 import TermDetails from '../../features/glossary/TermDetails';
 import PlacesDashboard from '../../features/places/PlacesDashboard';
 import PlaceDetails from '../../features/places/PlaceDetails';
+import MapDashboard from '../../features/map/MapDashboard';
 import PhotosDashboard from '../../features/photos/PhotosDashboard';
 import PhotoDetails from '../../features/photos/PhotoDetails';
 import CreatePersonForm from '../../features/people/CreatePersonForm';
@@ -67,6 +68,7 @@ function App() {
                 <PrivateRoute exact path='/photos/:id' component={PhotoDetails} />
                 <PrivateRoute exact path='/people' component={PeopleDashboard} />
                 <PrivateRoute exact path='/people/new' component={CreatePersonForm} />
+                <PrivateRoute exact path='/map' component={MapDashboard} />
                 <PrivateRoute exact path='/data-tools' component={EncyclopediaData} />
                 <Redirect exact from='/people/data' to='/data-tools' />
                 <PrivateRoute exact path='/people/:id' component={PersonDetails} />

@@ -189,6 +189,10 @@ An authenticated operator can replace a photo file path and metadata using the c
 
 An authenticated operator can soft-delete a photo by its stable ID. The system preserves the image file, earlier versions and the first deletion instant.
 
+### FR-046 Explore places and photos on a map
+
+An authenticated operator can independently show places and photos with coordinates, filter by name, apply a shared knowledge instant and open details without losing the map view.
+
 ## Non-functional requirements
 
 ### Reliability

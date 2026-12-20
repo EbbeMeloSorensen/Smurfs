@@ -380,6 +380,14 @@
       "design": ["api-revise-term-relation", "webclient-glossary"],
       "automated": ["IT-068", "WT-070"]
     },
+    "FR-046": {
+      "classification": "Functionality",
+      "status": "Approved (request for a map with places and photos)",
+      "method": "WebClient tests",
+      "implementation": "Implemented in the authenticated WebClient",
+      "design": ["webclient-map"],
+      "automated": ["WT-079", "WT-080"]
+    },
     "FR-045": {
       "classification": "Functionality",
       "status": "Approved (request to delete a photo)",
@@ -687,6 +695,7 @@
     "UC-039": ["FR-042"],
     "UC-040": ["FR-043"],
     "UC-041": ["FR-044"],
+    "UC-043": ["FR-046"],
     "UC-042": ["FR-045"]
   },
   "acceptance": {
@@ -1059,6 +1068,11 @@
       "title": "WebClient Glossary",
       "path": "behavioral/http-api.md",
       "anchor": "webclient-glossary-page"
+    },
+    "webclient-map": {
+      "title": "WebClient Map page",
+      "path": "behavioral/http-api.md",
+      "anchor": "webclient-map-page"
     },
     "webclient-photos": {
       "title": "WebClient Photos page",
@@ -1631,6 +1645,16 @@
       "title": "Validate, restore and clear Photos separately",
       "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
       "symbol": "validates and restores Photos separately and requires CLEAR PHOTOS"
+    },
+    "WT-079": {
+      "title": "Loads every page and toggles coincident places and photos independently",
+      "file": "src/Smurfs.WebClient/src/features/map/MapDashboard.test.tsx",
+      "symbol": "loads every page and toggles coincident places and photos independently"
+    },
+    "WT-080": {
+      "title": "Preserves the historical map and layer selection through details",
+      "file": "src/Smurfs.WebClient/src/features/map/MapDashboard.test.tsx",
+      "symbol": "preserves the historical map and layer selection through details"
     },
     "WT-078": {
       "title": "Link photo findings and warn about older backups",

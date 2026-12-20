@@ -1,3 +1,4 @@
+import { localDateTime } from "./localDateTime";
 import React, { useEffect, useState } from "react";
 import InfiniteScroll from "react-infinite-scroller";
 import { Link, useHistory, useLocation } from "react-router-dom";
@@ -5,12 +6,6 @@ import { Button, Form, Grid, Header, List, Loader, Message } from "semantic-ui-r
 import { PaginatedResult, Pagination, PagingParams } from "../app/models/pagination";
 
 type Sorting = "name" | "filePath" | "created";
-
-function localDateTime(instant: string) {
-    const date = new Date(instant);
-    if (!Number.isFinite(date.getTime())) return "";
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
-}
 
 type NamedItem = { id: string } & ({ name: string } | { filePath: string });
 

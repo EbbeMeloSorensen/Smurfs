@@ -570,6 +570,10 @@ The People tab opens the authenticated `/people` page. **Bitemporal view** conta
 
 Use **Name contains**, **Include dead**, and **Sorting** under **Filters**. **Search** applies both timeline settings and the filters, restarts at the first page, and loads more results as you scroll. The WebClient sends the name filter as `fullName`. **Include dead** finds deceased people by their last recorded profile and marks their names with a skull icon labeled **Deceased**. Rows with a gap in their profile timeline are labeled **No profile for this date**.
 
+## WebClient Map page
+
+The authenticated route `/map` reads all pages of places and photos in batches of 50. Both requests use the same optional `knownAt` instant. OpenLayers projects longitude and latitude onto OpenStreetMap tiles. The client filters the displayed labels locally and excludes incomplete coordinates. The browser history entry stores the layers, applied filters, center and zoom for return navigation. Details links carry the selected instant for read-only access.
+
 ## WebClient Photos page
 
 The **Photos** tab opens the authenticated `/photos` page. Each row links to a photo by file path. Filter by **File path contains** and **Title contains**, choose file path order or **Newest first**, then select **Search**. Scroll to load more results. On narrow screens the filter button reveals the controls. Open a photo to inspect its metadata. **Back to Photos** restores the applied search. A **Historical snapshot** keeps the list and details read-only at the same knowledge instant.

@@ -1,0 +1,64 @@
+.map-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21em;
+    gap: 1.5em;
+    padding-bottom: 2em;
+}
+
+.map-frame {
+    position: relative;
+    min-width: 0;
+}
+
+.map-canvas {
+    height: clamp(26em, 70vh, 60em);
+    background: #e4ecf1;
+    border-radius: .3em;
+    overflow: hidden;
+}
+
+.map-frame .ui.segment.map-popup {
+    position: absolute;
+    top: 0;
+    right: 1em;
+    max-width: min(22em, 78%);
+    max-height: 45%;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.map-layer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1em;
+}
+
+.map-layer label {
+    cursor: pointer;
+}
+
+.map-layer span {
+    display: inline-block;
+    width: .9em;
+    height: .9em;
+    margin: 0 .6em;
+    border-radius: 50%;
+    background: #1765b6;
+}
+
+.map-layer .Photos {
+    background: #128452;
+}
+
+@media (max-width: 767px) {
+    .map-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1em;
+    }
+
+    .map-canvas {
+        height: 50vh;
+        min-height: 18em;
+    }
+}

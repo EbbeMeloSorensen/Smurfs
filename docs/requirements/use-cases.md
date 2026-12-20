@@ -326,3 +326,10 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Submit the stable photo ID. The API records the deletion once and retains the image file and historical versions.
 - **Exceptions** — An unknown ID returns 404. Repeating a successful deletion returns 204.
 - **Requirements** — See the [UC-042 mapping](../_generated/traceability.md#uc-042).
+
+## UC-043 Explore the map
+
+- **Actor and goal** — An authenticated operator explores locations and photos together.
+- **Scenario** — Open Map, select layers, optionally apply a name or Known at filter and zoom to fit. Select a marker, follow a details link and return to the same view.
+- **Exceptions** — Records without complete coordinates are omitted. Retry a failed layer independently.
+- **Requirements** — See the [UC-043 mapping](../_generated/traceability.md#uc-043).

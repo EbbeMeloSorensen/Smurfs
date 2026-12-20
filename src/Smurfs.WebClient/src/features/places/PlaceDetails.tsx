@@ -20,7 +20,8 @@ export default function PlaceDetails() {
 
 function PlacePage({ id, search, knownAt }: { id?: string; search: string; knownAt?: string }) {
     const history = useHistory();
-    const list = { pathname: "/places", search };
+    const { state } = useLocation<{ map?: object }>();
+    const list = state?.map ? { pathname: "/map", state: state.map } : { pathname: "/places", search };
     const [place, setPlace] = useState<Place>();
     const [editing, setEditing] = useState(!id);
     const [name, setName] = useState("");
@@ -100,7 +101,7 @@ function PlacePage({ id, search, knownAt }: { id?: string; search: string; known
         <Segment.Group style={{ overflowWrap: "anywhere" }}>
             <Segment>
                 <Header as="h1">{editing ? (id ? "Edit place" : "Create place") : place?.name ?? "Place details"}</Header>
-                <Link to={list}>Back to Places</Link>
+                <Link to={list}>Back to {state?.map ? "Map" : "Places"}</Link>
                 {knownAt && <Message info content={`Historical snapshot. Known at ${new Date(knownAt).toLocaleString()}. Read-only.`} />}
             </Segment>
             <Segment>

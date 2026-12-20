@@ -15,7 +15,8 @@ export default function PhotoDetails() {
 
 function PhotoPage({ id, search, knownAt }: { id?: string; search: string; knownAt?: string }) {
     const history = useHistory();
-    const list = { pathname: "/photos", search };
+    const { state } = useLocation<{ map?: object }>();
+    const list = state?.map ? { pathname: "/map", state: state.map } : { pathname: "/photos", search };
     const [photo, setPhoto] = useState<Photo>();
     const [editing, setEditing] = useState(!id);
     const [draft, setDraft] = useState<Draft>({});
@@ -89,7 +90,7 @@ function PhotoPage({ id, search, knownAt }: { id?: string; search: string; known
         <Segment.Group style={{ overflowWrap: "anywhere" }}>
             <Segment>
                 <Header as="h1">{editing ? (id ? "Edit photo" : "Create photo") : photo?.filePath ?? "Photo details"}</Header>
-                <Link to={list}>Back to Photos</Link>
+                <Link to={list}>Back to {state?.map ? "Map" : "Photos"}</Link>
                 {knownAt && <Message info content={`Historical snapshot. Known at ${new Date(knownAt).toLocaleString()}. Read-only.`} />}
             </Segment>
             <Segment>
