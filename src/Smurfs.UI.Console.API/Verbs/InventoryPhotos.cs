@@ -5,7 +5,7 @@ namespace Smurfs.UI.Console.API.Verbs;
 /// <summary>
 /// Requests an offline inventory of a local photo collection.
 /// </summary>
-[Verb("inventory-photos", HelpText = "List all files and sizes recursively without opening images or contacting the API.")]
+[Verb("inventory-photos", HelpText = "List files, sizes and available image metadata recursively without contacting the API.")]
 public sealed class InventoryPhotos
 {
     /// <summary>

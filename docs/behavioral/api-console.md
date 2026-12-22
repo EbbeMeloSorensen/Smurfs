@@ -4,22 +4,32 @@
 
 ## Offline photo inventory
 
-The first increment of [UC-044](../requirements/use-cases.md#uc-044-inventory-a-photo-collection) enumerates a local directory tree. Run it from the repository root without starting the API or signing in.
+The [inventory use case](../structural/index.md#offline-photo-inventory) implements the offline portion of [UC-044](../requirements/use-cases.md#uc-044-inventory-a-photo-collection) and enumerates a local directory tree. Run it from the repository root without starting the API or signing in.
 
 ```powershell
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images"
 ```
 
-Use `-s` or `--source` to select an existing folder. The command reads filesystem entries and sizes only. It lists every file, including sidecars and unknown formats. It does not open image content, infer dates, calculate hashes, copy files or register photos. Redirect output outside the scanned tree if saving a report.
+Use `-s` or `--source` to select an existing folder. The command opens files for reading and detects formats from their contents with MetadataExtractor. It lists sidecars and unknown formats too. It does not calculate hashes, copy, rename or register files. Reading a cloud placeholder may trigger a download by the local sync client. Save redirected output outside the scanned tree. Treat reports as private because they can include GPS coordinates and filenames.
 
-Standard output contains one JSON object per line, followed by a summary. Paths are relative to the source with native separators. Order is unspecified. The example shows a Windows path.
+Standard output contains one JSON object per line, followed by a summary. Paths are relative to the source with native separators. Order is unspecified. Example for a single file on Windows:
 
 ```json
-{"path":"2024\\Family trip\\IMG_1234.jpg","sizeBytes":3145728}
+{"path":"2024\\IMG_1234.jpg","fileName":"IMG_1234.jpg","sizeBytes":3145728,"metadata":{"status":"read","format":"JPEG","width":2048,"height":1536,"cameraMake":"Sample","cameraModel":"Example","orientation":1,"dateTaken":"2024-07-18T14:23:05","originalDateText":"2024:07:18 14:23:05","captureYear":2024,"utcOffset":"+02:00","dateDigitized":null,"latitude":null,"longitude":null,"altitude":null}}
 {"files":1,"totalBytes":3145728,"failures":0}
 ```
 
-A complete scan exits 0, including an empty folder. Unavailable directories, failed size queries and skipped symbolic links or junctions produce diagnostics on standard error and exit 1. The command continues with other reachable entries. Counts include only listed files. Invalid syntax exits 2. File sizes do not establish that the image contents are readable. The online setup below applies only to API operations.
+Dimensions describe stored pixels before applying EXIF orientation. GPS uses signed decimal degrees and altitude in metres. EXIF capture and digitization timestamps remain local with the original capture offset separate. A partial original date can supply a candidate year while `dateTaken` remains null. Neither the digitization date, folder nor file timestamp substitutes for capture evidence. The report does not determine final placement.
+
+| Metadata status | Meaning |
+| --- | --- |
+| `read` | Metadata read. Missing fields are null. This does not verify the pixel data. |
+| `partial` | The reader reported metadata issues or the original date could not be fully parsed. Review the available values. |
+| `unsupported` | Unrecognized or excluded file type. |
+| `unreadable` | The file opened but the metadata read failed. |
+| `readError` | Opening or accessing the file failed. |
+
+A complete scan exits 0, including an empty folder. Missing tags, partial results and unsupported formats are nonfatal. Unreadable inputs, filesystem errors and skipped links or junctions produce diagnostics on standard error and exit 1. Files with known sizes remain in the totals even when metadata reading fails. Invalid syntax exits 2. Online setup below applies only to API operations.
 
 ![Offline photo inventory](../_generated/diagrams/behavioral/diagrams/api-console-inventory.svg)
 

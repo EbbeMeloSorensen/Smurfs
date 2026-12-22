@@ -61,6 +61,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Smurfs.Persistence.API", "s
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Smurfs.UI.Console.API", "src\Smurfs.UI.Console.API\Smurfs.UI.Console.API.csproj", "{80C6CE7F-11F7-43E9-872C-645F2AB8B276}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Smurfs.Infrastructure.Photos", "src\Smurfs.Infrastructure.Photos\Smurfs.Infrastructure.Photos.csproj", "{7595824A-5D64-4DC9-BE80-4B6B68616A7A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -131,6 +133,10 @@ Global
 		{80C6CE7F-11F7-43E9-872C-645F2AB8B276}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{80C6CE7F-11F7-43E9-872C-645F2AB8B276}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{80C6CE7F-11F7-43E9-872C-645F2AB8B276}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7595824A-5D64-4DC9-BE80-4B6B68616A7A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7595824A-5D64-4DC9-BE80-4B6B68616A7A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7595824A-5D64-4DC9-BE80-4B6B68616A7A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7595824A-5D64-4DC9-BE80-4B6B68616A7A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -153,6 +159,7 @@ Global
 		{06E445D7-6C0F-499E-B708-12B46F7D02BD} = {10FB5530-BDB1-4FBB-AD36-72DB77FC0C2E}
 		{1F88758D-CACB-4D24-AA01-F0ACFF9B83C9} = {10FB5530-BDB1-4FBB-AD36-72DB77FC0C2E}
 		{80C6CE7F-11F7-43E9-872C-645F2AB8B276} = {10FB5530-BDB1-4FBB-AD36-72DB77FC0C2E}
+		{7595824A-5D64-4DC9-BE80-4B6B68616A7A} = {10FB5530-BDB1-4FBB-AD36-72DB77FC0C2E}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {33F3668F-2253-40DD-ACEE-2BFCCE9FE7E7}

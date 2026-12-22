@@ -1,0 +1,43 @@
+@startuml
+allowmixing
+set namespaceSeparator none
+skinparam componentStyle uml2
+skinparam classAttributeIconSize 0
+title Offline photo inventory (implemented)
+component "Smurfs.Application" as App {
+  interface IPhotoInventorySource
+  interface IPhotoMetadataReader
+  class InventoryFile
+  class PhotoMetadata
+  class PhotoInventory
+  class InventoryEntry
+  class InventorySummary
+}
+component "Smurfs.Infrastructure.Photos" as Infra {
+  class "FileSystemPhotoInventorySource" as FS
+  class "PhotoMetadataReader" as Reader
+}
+component "Smurfs.UI.Console.API" as CLI {
+  class Program
+  class "PhotoInventoryCommand" as Command
+}
+FS .up.|> IPhotoInventorySource
+Reader .up.|> IPhotoMetadataReader
+FS ..> InventoryFile : creates
+Reader ..> PhotoMetadata : returns
+IPhotoInventorySource ..> InventoryFile : visits
+IPhotoMetadataReader ..> PhotoMetadata : returns
+PhotoInventory --> IPhotoInventorySource
+PhotoInventory --> IPhotoMetadataReader
+PhotoInventory ..> InventoryFile
+PhotoInventory ..> PhotoMetadata
+PhotoInventory ..> InventoryEntry
+PhotoInventory ..> InventorySummary
+InventoryEntry --> PhotoMetadata
+Program ..> Command
+Command ..> PhotoInventory : runs
+Command ..> InventoryEntry : serializes
+Command ..> InventorySummary : serializes
+Command ..> FS : creates
+Command ..> Reader : creates
+@enduml

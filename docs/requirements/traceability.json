@@ -4,23 +4,21 @@
       "classification": "Functionality",
       "status": "Approved (owner request for increment 1 offline inventory)",
       "method": "Temporary directory tests and console smoke checks",
-      "implementation": "Implemented in Smurfs.UI.Console.API",
+      "implementation": "Application inventory with local adapters and API console output",
       "design": [
-        "photo-management", "api-console-inventory"
+        "photo-management", "api-console-inventory", "inventory-architecture"
       ],
-      "automated": ["IT-077", "IT-078"],
-      "note": "Enumeration only. AT-014 metadata and duplicate checks remain planned."
+      "automated": ["IT-077", "IT-078", "IT-082"],
+      "note": "Enumeration only. AT-014 duplicate checks remain planned."
     },
     "FR-048": {
       "classification": "Functionality",
-      "status": "Proposed",
-      "method": "Isolated manual scenario and planned integration tests",
-      "implementation": "Planned",
-      "design": [
-        "photo-management"
-      ],
-      "automated": [],
-      "note": "No implementation evidence or acceptance yet"
+      "status": "Approved (owner request for increment 2 metadata extraction)",
+      "method": "Synthetic image fixtures and offline console smoke checks",
+      "implementation": "Offline metadata extraction and candidate year in Smurfs.UI.Console.API",
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture"],
+      "automated": ["IT-079", "IT-080", "IT-081"],
+      "note": "Persistent provenance and accepted placement are deferred."
     },
     "FR-049": {
       "classification": "Functionality",
@@ -1063,6 +1061,11 @@
     }
   },
   "design": {
+    "inventory-architecture": {
+      "title": "Offline inventory adapters",
+      "path": "structural/index.md",
+      "anchor": "offline-photo-inventory"
+    },
     "api-console-inventory": {
       "title": "Offline photo inventory",
       "path": "behavioral/api-console.md",
@@ -1385,6 +1388,26 @@
     }
   },
   "automated": {
+    "IT-082": {
+      "title": "Exercise inventory with injected source and metadata reader",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",
+      "symbol": "Inventory_UsesInjectedSourceAndReader"
+    },
+    "IT-079": {
+      "title": "Extract local EXIF time and signed GPS coordinates",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",
+      "symbol": "Inventory_ExtractsCameraMetadataAndCoordinates"
+    },
+    "IT-080": {
+      "title": "Preserve an incomplete capture date",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",
+      "symbol": "Inventory_PreservesPartialDate"
+    },
+    "IT-081": {
+      "title": "Keep undated and unsupported files in inventory",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",
+      "symbol": "Inventory_KeepsFilesWhenMetadataIsUnavailable"
+    },
     "IT-077": {
       "title": "Enumerate a disposable tree twice without modifying its files",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",

@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Smurfs.Persistence.API\Smurfs.Persistence.API.csproj" />
+    <ProjectReference Include="..\Smurfs.Infrastructure.Photos\Smurfs.Infrastructure.Photos.csproj" />
     <ProjectReference Include="..\Smurfs.Application\Smurfs.Application.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -19,7 +19,7 @@ internal static class Program
                 (Logout _) => RunAsync(console => console.LogoutAsync()),
                 (CreateOptions options) => RunAsync(console => console.CreateAsync(options)),
                 (ListOptions options) => RunAsync(console => console.ListAsync(options)),
-                (InventoryPhotos options) => Task.FromResult(PhotoInventory.Run(options.Source, System.Console.Out, System.Console.Error)),
+                (InventoryPhotos options) => Task.FromResult(PhotoInventoryCommand.Run(options.Source, System.Console.Out, System.Console.Error)),
                 errors => Task.FromResult(errors.All(error => error.StopsProcessing) ? 0 : 2));
 
     private static async Task<int> RunAsync(Func<ApiConsole, Task<int>> operation)

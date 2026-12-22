@@ -49,7 +49,7 @@ LinuxTokenStoreTests exercises owner-only directory/file creation, saved tokens 
 
 [ADR 0003](../decisions/0003-photo-management.md) defines the sequence. [AT-014 through AT-020](acceptance.md#at-014-inventory-without-writes) are planned scenarios. Use synthetic images and isolated directories only. Record fixture manifests, before and after counts and checksums, build revision, injected faults and actual outcomes in a separate execution record. Do not mark unimplemented portions as passed.
 
-- Start with enumeration tests for nested folders, missing entries, access errors and unchanged input. Run only the enumeration portion of AT-014 in the first increment.
+- Start with enumeration tests for nested folders, missing entries, access errors and unchanged input. Run the enumeration and metadata portions of AT-014. Automated fixtures include EXIF and GPS, partial dates, undated PNG, malformed JPEG and unsupported text.
 - Add unit fixtures for missing metadata, local year boundaries, scans, checksum groups and collisions. Test providers against temporary repositories.
 - Exercise authenticated API registration with isolated persistence, retries and failure injection. Compare re-exported history after recovery. Keep existing format 6 and older restore fixtures as regression checks.
 - Verify offline handover on a separate machine and access control against private test storage when those features exist. Human acceptance is pending.

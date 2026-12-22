@@ -1,0 +1,124 @@
+using System.Globalization;
+using MetadataExtractor;
+using MetadataExtractor.Formats.Bmp;
+using MetadataExtractor.Formats.Exif;
+using MetadataExtractor.Formats.Gif;
+using MetadataExtractor.Formats.Heif;
+using MetadataExtractor.Formats.Jpeg;
+using MetadataExtractor.Formats.Png;
+using MetadataExtractor.Formats.WebP;
+using MetadataExtractor.Util;
+using Smurfs.Application.Encyclopedia.Inventory;
+using MetadataDirectory = MetadataExtractor.Directory;
+
+namespace Smurfs.Infrastructure.Photos;
+
+/// <summary>
+/// Extracts technical and capture evidence using MetadataExtractor.
+/// </summary>
+public sealed class PhotoMetadataReader : IPhotoMetadataReader
+{
+    /// <inheritdoc />
+    public PhotoMetadata Read(Stream stream)
+    {
+        string? format = null;
+        try
+        {
+            var type = FileTypeDetector.DetectFileType(stream);
+            if (type is FileType.Unknown or FileType.Wav or FileType.Avi or FileType.Mp3 or FileType.Mp4
+                or FileType.QuickTime or FileType.Pdf or FileType.Ebml or FileType.Mkv or FileType.WebM or FileType.Riff)
+            {
+                return new("unsupported");
+            }
+
+            format = type.GetName();
+            stream.Position = 0;
+            var directories = ImageMetadataReader.ReadMetadata(stream);
+            var camera = directories.OfType<ExifIfd0Directory>().FirstOrDefault();
+            var exif = directories.OfType<ExifSubIfdDirectory>().FirstOrDefault();
+            var gps = directories.OfType<GpsDirectory>().FirstOrDefault();
+            var location = gps?.GetGeoLocation();
+            var original = exif?.GetString(ExifDirectoryBase.TagDateTimeOriginal)?.Trim();
+            var (width, height) = Dimensions(directories, camera, exif);
+            var taken = LocalTime(original);
+            var year = taken?.Year ?? PartialYear(original);
+            var incomplete = directories.Any(directory => directory.HasError) || (original != null && taken == null);
+            return new PhotoMetadata(incomplete ? "partial" : "read", format)
+            {
+                Width = width,
+                Height = height,
+                CameraMake = camera?.GetString(ExifDirectoryBase.TagMake)?.Trim(),
+                CameraModel = camera?.GetString(ExifDirectoryBase.TagModel)?.Trim(),
+                Orientation = Number(camera, ExifDirectoryBase.TagOrientation),
+                DateTaken = taken,
+                OriginalDateText = original,
+                CaptureYear = year,
+                UtcOffset = exif?.GetString(ExifDirectoryBase.TagTimeZoneOriginal)?.Trim(),
+                DateDigitized = LocalTime(exif?.GetString(ExifDirectoryBase.TagDateTimeDigitized)?.Trim()),
+                Latitude = location?.Latitude is >= -90 and <= 90 ? location.Value.Latitude : null,
+                Longitude = location?.Longitude is >= -180 and <= 180 ? location.Value.Longitude : null,
+                Altitude = Altitude(gps)
+            };
+        }
+        catch (Exception exception) when (exception is ImageProcessingException or MetadataException or
+            IOException or ArgumentException or FormatException or OverflowException or InvalidDataException
+            or IndexOutOfRangeException or NotSupportedException)
+        {
+            return new("unreadable", format);
+        }
+    }
+
+    private static int? PartialYear(string? text)
+    {
+        if (text == null || text.Length < 4 || (text.Length > 4 && text[4] != ':'))
+        {
+            return null;
+        }
+
+        return int.TryParse(text.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+            && year > 0 ? year : null;
+    }
+
+    private static DateTime? LocalTime(string? text) =>
+        DateTime.TryParseExact(text, "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None,
+            out var date) ? date : null;
+
+    private static int? Number(MetadataDirectory? directory, int tag) =>
+        directory != null && directory.TryGetInt32(tag, out var value) ? value : null;
+
+    private static double? Altitude(GpsDirectory? gps)
+    {
+        if (gps == null || !gps.TryGetDouble(GpsDirectory.TagAltitude, out var altitude) || !double.IsFinite(altitude))
+        {
+            return null;
+        }
+
+        return Number(gps, GpsDirectory.TagAltitudeRef) == 1 ? -altitude : altitude;
+    }
+
+    private static (int? Width, int? Height) Dimensions(IReadOnlyList<MetadataDirectory> directories,
+        ExifIfd0Directory? camera, ExifSubIfdDirectory? exif)
+    {
+        foreach (var directory in directories)
+        {
+            var tags = directory switch
+            {
+                JpegDirectory => (JpegDirectory.TagImageWidth, JpegDirectory.TagImageHeight),
+                PngDirectory => (PngDirectory.TagImageWidth, PngDirectory.TagImageHeight),
+                GifHeaderDirectory => (GifHeaderDirectory.TagImageWidth, GifHeaderDirectory.TagImageHeight),
+                BmpHeaderDirectory => (BmpHeaderDirectory.TagImageWidth, BmpHeaderDirectory.TagImageHeight),
+                WebPDirectory => (WebPDirectory.TagImageWidth, WebPDirectory.TagImageHeight),
+                HeicImagePropertiesDirectory => (HeicImagePropertiesDirectory.TagImageWidth, HeicImagePropertiesDirectory.TagImageHeight),
+                _ => (-1, -1)
+            };
+            if (tags.Item1 >= 0 && Number(directory, tags.Item1) is > 0 and int width &&
+                Number(directory, tags.Item2) is > 0 and int height)
+            {
+                return (width, height);
+            }
+        }
+
+        return (Number(camera, ExifDirectoryBase.TagImageWidth) ?? Number(exif, ExifDirectoryBase.TagExifImageWidth),
+            Number(camera, ExifDirectoryBase.TagImageHeight) ?? Number(exif, ExifDirectoryBase.TagExifImageHeight));
+    }
+}

@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\src\Smurfs.Persistence.API\Smurfs.Persistence.API.csproj" />
     <ProjectReference Include="..\..\src\Smurfs.Persistence.File\Smurfs.Persistence.File.csproj" />
     <ProjectReference Include="..\..\src\Smurfs.Persistence.EFCore.Identity\Smurfs.Persistence.EFCore.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Smurfs.Infrastructure.Photos\Smurfs.Infrastructure.Photos.csproj" />
     <ProjectReference Include="..\..\src\Smurfs.Application\Smurfs.Application.csproj" />
     <ProjectReference Include="..\..\src\Smurfs.Infrastructure\Smurfs.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Smurfs.Persistence.EFCore.AppData\Smurfs.Persistence.EFCore.AppData.csproj" />

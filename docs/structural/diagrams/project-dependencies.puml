@@ -10,6 +10,7 @@ package "Production projects (src)" {
   component "Smurfs.API" as Smurfs_API
   component "Smurfs.Application" as Smurfs_Application
   component "Smurfs.Domain" as Smurfs_Domain
+  component "Smurfs.Infrastructure.Photos" as Smurfs_Infrastructure_Photos
   component "Smurfs.Infrastructure" as Smurfs_Infrastructure
   component "Smurfs.Persistence" as Smurfs_Persistence
   component "Smurfs.Persistence.EFCore.AppData" as Smurfs_Persistence_EFCore_AppData
@@ -30,6 +31,9 @@ package "Test projects (tests)" {
 
 Smurfs_API -up-> Smurfs_Infrastructure
 Smurfs_Application -up-> Smurfs_Persistence
+Smurfs_Infrastructure_Photos -up-> Smurfs_Application
+Smurfs_UI_Console_API -up-> Smurfs_Infrastructure_Photos
+Smurf_Persistence_EFCore_AppData_UnitTest -up-> Smurfs_Infrastructure_Photos
 Smurfs_Infrastructure -up-> Smurfs_Application
 Smurfs_Infrastructure -up-> Smurfs_Persistence_EFCore_AppData
 Smurfs_API -up-> Smurfs_Persistence_EFCore_Identity
