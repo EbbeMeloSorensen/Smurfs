@@ -6,11 +6,11 @@ import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
 
 const scopes = {
     Entire: { label: "Entire Encyclopedia", phrase: "CLEAR ENCYCLOPEDIA", file: "encyclopedia.json",
-        includes: "people, relations, glossary terms, places, photo registrations and all their history" },
+        includes: "people, person relations, glossary terms, term relations, places, photo registrations and all their history" },
     People: { label: "People", phrase: "CLEAR PEOPLE", file: "people.json",
         includes: "people, relations and their history" },
     Glossary: { label: "Glossary", phrase: "CLEAR GLOSSARY", file: "glossary.json",
-        includes: "glossary terms and their history" },
+        includes: "glossary terms, term relations and their history" },
     Places: { label: "Places", phrase: "CLEAR PLACES", file: "places.json",
         includes: "places and their history" },
     Photos: { label: "Photos", phrase: "CLEAR PHOTOS", file: "photos.json",
@@ -24,6 +24,8 @@ const collections = {
     personRelationVersions: "Person relation versions",
     terms: "Terms",
     termVersions: "Term versions",
+    termRelations: "Term relations",
+    termRelationVersions: "Term relation versions",
     places: "Places",
     placeVersions: "Place versions",
     photos: "Photos",
@@ -35,7 +37,7 @@ export default function EncyclopediaData() {
     const { label, phrase, file: filename, includes } = scopes[scope];
     const visibleCollections = (Object.keys(collections) as (keyof typeof collections)[]).filter(key => {
         if (scope === "Entire") return true;
-        if (key === "terms" || key === "termVersions") return scope === "Glossary";
+        if (key.startsWith("term")) return scope === "Glossary";
         if (key === "places" || key === "placeVersions") return scope === "Places";
         if (key === "photos" || key === "photoVersions") return scope === "Photos";
         return scope === "People";

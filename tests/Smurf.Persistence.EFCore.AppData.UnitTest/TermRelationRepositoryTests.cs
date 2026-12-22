@@ -91,7 +91,15 @@ public sealed class TermRelationRepositoryTests
             Assert.Equal(3, counts.TermRelationVersions);
             var invalid = snapshot with { TermRelations = [] };
             Assert.NotEmpty((await restore.Handle(new(invalid, true, selection), ct)).Issues);
-            Assert.True((await restore.Handle(new(snapshot, false, selection), ct)).Restored);
+            var json = JsonSerializer.Serialize(snapshot, JsonSerializerOptions.Web);
+            var input = JsonSerializer.Deserialize<EncyclopediaExport>(json, JsonSerializerOptions.Web)!;
+            var preview = await restore.Handle(new(input, true, selection), ct);
+            Assert.Empty(preview.Issues);
+            Assert.Equal(2, preview.Received.TermRelations);
+            Assert.Equal(3, preview.Received.TermRelationVersions);
+            var result = await restore.Handle(new(input, false, selection), ct);
+            Assert.True(result.Restored);
+            Assert.Equal(preview.Received, result.Received);
             Assert.Equal(JsonSerializer.Serialize(snapshot), JsonSerializer.Serialize(await reads.ExportAsync(ct, selection)));
         }
     }

@@ -13,7 +13,7 @@ jest.mock("../../app/api/agent", () => ({
 const importJson = agent.Encyclopedia.importJson as jest.MockedFunction<typeof agent.Encyclopedia.importJson>;
 const preview: NativeImportReport = {
     dryRun: true,
-    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0, places: 0, placeVersions: 0, photos: 0, photoVersions: 0 },
+    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0, termRelations: 0, termRelationVersions: 0, places: 0, placeVersions: 0, photos: 0, photoVersions: 0 },
     restored: false,
     targetNotEmpty: false,
     issues: []
@@ -49,6 +49,7 @@ test("validates the selected file and previews counts before allowing a restore"
     expect(screen.getByRole("row", { name: "Person versions 4" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Person relations 1" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Person relation versions 3" })).toBeVisible();
+    expect(screen.queryByText("Term relations")).toBeNull();
     expect(restore).toBeEnabled();
 
     const second = chooseFile("second.json");
@@ -200,8 +201,28 @@ test("requires typed confirmation and revalidates the same file after clearing",
     expect(importJson).toHaveBeenLastCalledWith(file, false, "People");
 });
 
+test("shows glossary relation counts during validation and after restore", async () => {
+    const received = { ...preview.received, terms: 3, termVersions: 5, termRelations: 2, termRelationVersions: 4 };
+    importJson.mockResolvedValueOnce({ ...preview, received })
+        .mockResolvedValueOnce({ ...preview, received, dryRun: false, restored: true });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Glossary" } });
+    const file = chooseFile("glossary.json");
+    fireEvent.click(screen.getByText("Validate file"));
+    expect(await screen.findByRole("row", { name: "Term relations 2" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Term relation versions 4" })).toBeVisible();
+    expect(screen.queryByText("Person relations")).toBeNull();
+    expect(importJson).toHaveBeenLastCalledWith(file, true, "Glossary");
+
+    fireEvent.click(screen.getByText("Restore Glossary"));
+    expect(await screen.findByText("Glossary restored.")).toBeVisible();
+    expect(importJson).toHaveBeenLastCalledWith(file, false, "Glossary");
+    expect(screen.getByRole("row", { name: "Term relations 2" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Term relation versions 4" })).toBeVisible();
+});
+
 test("resets validation and confirmation when switching data scope", async () => {
-    importJson.mockResolvedValue({ ...preview, received: { ...preview.received, terms: 1, termVersions: 2, places: 3, placeVersions: 4, photos: 5, photoVersions: 6 } });
+    importJson.mockResolvedValue({ ...preview, received: { ...preview.received, terms: 1, termVersions: 2, termRelations: 7, termRelationVersions: 8, places: 3, placeVersions: 4, photos: 5, photoVersions: 6 } });
     render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
     const file = chooseFile("snapshot.json");
     const scope = screen.getByLabelText("Scope");
@@ -220,6 +241,8 @@ test("resets validation and confirmation when switching data scope", async () =>
     fireEvent.click(screen.getByText("Validate file"));
     expect(await screen.findByRole("row", { name: "Terms 1" })).toBeVisible();
     expect(screen.getByRole("row", { name: "People 2" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Term relations 7" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Term relation versions 8" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Places 3" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Photos 5" })).toBeVisible();
     expect(screen.getByRole("row", { name: "Photo versions 6" })).toBeVisible();
