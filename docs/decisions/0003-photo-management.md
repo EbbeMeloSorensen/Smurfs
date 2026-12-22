@@ -1,0 +1,73 @@
+# ADR 0003: Local photo ingestion and a portable family archive
+
+Status: Proposed for review. The owner selected the client, local repository and filename policy. Detailed design and acceptance remain open.
+
+Date: 2026-12-22
+
+## Context
+
+The family needs to preserve original photographs and their meaning even after Smurfs is retired. The existing Images tree and its synchronized copy may contain duplicates, misfiled photographs and useful event names. Neither copy is a migration target.
+
+**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 6 preserves registrations and history. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console currently handles authentication and Smurf commands only.
+
+## Options
+
+| Approach | Trade-off |
+| --- | --- |
+| Browser upload for the first migration | Requires transferring originals to a server and provisioning storage before the family can organize the local collection. |
+| Direct database access from the local console | Couples the importer to the deployed database and bypasses API authorization and business rules. |
+| Local API console and hosted catalog | Keeps bulk file work local and reuses authenticated API access. Requires explicit recovery when a local operation and an API request finish separately. |
+
+## Storage and client responsibilities
+
+![Proposed photo deployment and data flows](../_generated/diagrams/structural/diagrams/photo-management-proposal.svg)
+
+[Editable deployment diagram](../structural/diagrams/photo-management-proposal.puml)
+
+- The owner chose `Smurfs.UI.Console.API` for local ingestion. It reads the source tree or inbox, coordinates local file operations and uses `Smurfs.Persistence.API` to communicate with `Smurfs.API`. Offline inventory needs neither login nor server initialization. Authenticated changes use the existing API credential flow. No direct database access from the importer.
+- The API enforces authorization, registration identity, uniqueness and history. The relational database holds metadata, provenance, references and associations. Local file inspection and reusable metadata extraction belong behind infrastructure interfaces. MetadataExtractor is the intended first reader.
+- The WebClient may run on Heroku and manage remote registrations. Neither it nor a hosted API can resolve a path on the owner's PC. Until an authorized delivery mechanism exists, the hosted UI can show metadata and map positions only. No local file server, public share or persistent dyno storage is assumed.
+- The local repository is authoritative for original bytes. Configure its root locally. Only the importer writes managed originals. Family members contribute through an inbox. Keep the migration source separate and exclude managed output from scans. Validate that resolved destinations stay under the configured root, including through filesystem links.
+- A future storage adapter can serve private previews or originals. Decide authority, synchronization direction and recovery before enabling another writer. Authorize each retrieval, keep provider credentials out of clients and treat any signed link as temporary. Review family names, GPS and source paths before sharing exports.
+
+## Identity and placement
+
+**Proposed model.** Keep `Photo.Id` stable. A photo version records accepted knowledge and refers to a stable asset. The asset identifies immutable bytes by their full SHA-256 and holds a current repository-relative location. A move changes location without replacing bytes or invalidating historical views. Store the original extracted values separately from corrections. Capture time is descriptive metadata, independent of transaction time. No valid-time intervals are proposed.
+
+One asset can have many source occurrences. A candidate occurrence key combines source identity, normalized relative path and checksum. Repeating an unchanged source adds nothing. Different bytes at the same path constitute a new occurrence. A moved or renamed source can contribute additional provenance. Detect equal bytes across the repository. Never merge existing photo identities solely on a hash supplied in an old registration. Re-encoded or edited files remain separate assets.
+
+**Owner decision.** Keep the original filename and extension. Under `Originals/2024/`, the first `IMG_1234.jpg` keeps its name. For different bytes with the same destination name, try `IMG_1234_a7f3b812.jpg` and extend the checksum suffix if necessary. Check the actual destination without overwriting it. Record both original names. Do not rename an existing file to accommodate an arrival.
+
+Use the accepted local capture year. A known year with no month still qualifies. Conflicting evidence or a range spanning years goes to `Originals/UnknownYear/` until resolved. A scan made in 2024 of a 1965 print has two distinct dates. Folder names, scan dates and file timestamps are evidence only. A 1975 to 1973 correction changes the desired directory while the current location remains usable pending local reconciliation.
+
+## Consistency and recovery
+
+Proposed ordering for a later import increment:
+
+1. Inventory, check for existing bytes and plan the destination. Verify that an existing registered asset is present before declaring success. Report missing or mismatched content for reconciliation.
+2. Keep recoverable progress locally. Stage a copy, verify its full checksum against the inventoried bytes and publish without overwriting another file. Stop and report if the source changed.
+3. Register the asset, photo and provenance together through the API. Enforce uniqueness server-side even if two clients checked simultaneously. On timeout, resolve the prior outcome by stable operation identity before retrying. Never blindly replay a create request.
+4. For relocation, verify the destination before switching the registered path. Retain the previous copy until the switch is confirmed. Report leftovers for review. No automatic purge. A failure at any boundary must leave a verified copy or the untouched source and a recoverable discrepancy.
+
+Existing **Check data** remains a database check. A separate local integrity check can compare the inventory and registrations, flag missing, unexpected, misplaced or changed files and offer a dry run. Existing **Clear Photos** must never purge managed files. Decide how to retain or recover the asset inventory and handle cross-scope references before extending clear operations.
+
+## Consequences and validation
+
+The [requirements](../requirements/index.md#managed-family-photos), [use cases](../requirements/use-cases.md#uc-044-inventory-a-photo-collection) and [planned checks](../testing/acceptance.md#at-014-inventory-without-writes) describe intended behavior. Phase 1 changes no runtime contracts, commands, projects, database tables or export formats.
+
+| Small increment | Observable result and stopping point |
+| --- | --- |
+| 1. Offline inventory | Enumerate a disposable nested tree and report relative paths, sizes and read failures. No parsing, hashing, API calls or writes to the tree. |
+| 2. Metadata | Add the reader and report available fields, uncertainty and unsupported files. Keep unreadable metadata distinct from unreadable bytes. |
+| 3. Duplicate preview | Add streaming SHA-256, duplicate groups and suggested paths. Review a dry run before introducing any persistent state. |
+| 4. Registration design | Review identity, existing registration migration and restore compatibility. Then implement domain, persistence and API changes separately with tests. |
+| 5. Verified local import | Exercise copying, registration, interruption and retries on fixtures. Add integrity checking before relocation. |
+| Later increments | Add corrections and relocation, associations, portable family export and private delivery independently. Defer visual similarity review and optional cloud originals. |
+
+Review each increment with its own tests and client-specific behavior diagrams before expanding scope. No ingestion command spelling or endpoint is reserved here.
+
+## Review
+
+Owner direction recorded on 2026-12-22 in the photo planning conversation. The owner requested small steps, original filenames, a local repository, API console ingestion and deferred storage provider integration. This records direction without claiming formal acceptance of the full proposal.
+
+Before schema work, decide how to represent date precision, source identity, case and path normalization, edited variants, existing registrations with no accessible file, and re-import after soft deletion. Before changing backups, decide how to preserve asset references and old paths, whether a new native format is required, and how to handle links during partial restores. Prefer cross-scope links in Entire Encyclopedia and resolved names in the portable family export. CSV, sidecars and offline HTML are candidates. Provider, preview sizes, repository identifier, concurrency policy and recovery journal design remain open.

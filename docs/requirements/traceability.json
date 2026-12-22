@@ -1,5 +1,126 @@
 {
   "requirements": {
+    "FR-047": {
+      "classification": "Functionality",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "FR-048": {
+      "classification": "Functionality",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "FR-049": {
+      "classification": "Functionality",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "FR-050": {
+      "classification": "Functionality",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "FR-051": {
+      "classification": "Functionality",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "FR-052": {
+      "classification": "Functionality",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "FR-053": {
+      "classification": "Functionality",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "FR-054": {
+      "classification": "Functionality",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "RR-002": {
+      "classification": "Reliability",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "RR-003": {
+      "classification": "Reliability",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
+    "CR-003": {
+      "classification": "++ Architecture",
+      "status": "Proposed",
+      "method": "Isolated manual scenario and planned integration tests",
+      "implementation": "Planned",
+      "design": [
+        "photo-management"
+      ],
+      "automated": [],
+      "note": "No implementation evidence or acceptance yet"
+    },
     "FR-001": {
       "classification": "Functionality",
       "status": "Proposed",
@@ -602,6 +723,39 @@
     }
   },
   "useCases": {
+    "UC-044": [
+      "FR-047",
+      "FR-048",
+      "FR-049",
+      "CR-003"
+    ],
+    "UC-045": [
+      "FR-048",
+      "FR-049",
+      "FR-050",
+      "RR-002",
+      "CR-003"
+    ],
+    "UC-046": [
+      "FR-051",
+      "RR-002",
+      "RR-003",
+      "CR-003"
+    ],
+    "UC-047": [
+      "FR-052",
+      "FR-054",
+      "RR-003"
+    ],
+    "UC-048": [
+      "RR-002",
+      "RR-003",
+      "CR-003"
+    ],
+    "UC-049": [
+      "FR-053",
+      "CR-003"
+    ],
     "UC-001": [
       "FR-001"
     ],
@@ -699,6 +853,81 @@
     "UC-042": ["FR-045"]
   },
   "acceptance": {
+    "AT-014": {
+      "useCases": [
+        "UC-044"
+      ],
+      "requirements": [
+        "FR-047",
+        "FR-048",
+        "FR-049",
+        "CR-003"
+      ]
+    },
+    "AT-015": {
+      "useCases": [
+        "UC-045"
+      ],
+      "requirements": [
+        "FR-048",
+        "FR-049",
+        "FR-050",
+        "RR-002",
+        "CR-003"
+      ]
+    },
+    "AT-016": {
+      "useCases": [
+        "UC-045"
+      ],
+      "requirements": [
+        "FR-048",
+        "FR-049",
+        "FR-050",
+        "RR-002",
+        "CR-003"
+      ]
+    },
+    "AT-017": {
+      "useCases": [
+        "UC-046"
+      ],
+      "requirements": [
+        "FR-051",
+        "RR-002",
+        "RR-003",
+        "CR-003"
+      ]
+    },
+    "AT-018": {
+      "useCases": [
+        "UC-047"
+      ],
+      "requirements": [
+        "FR-052",
+        "FR-054",
+        "RR-003"
+      ]
+    },
+    "AT-019": {
+      "useCases": [
+        "UC-048"
+      ],
+      "requirements": [
+        "RR-002",
+        "RR-003",
+        "CR-003"
+      ]
+    },
+    "AT-020": {
+      "useCases": [
+        "UC-049"
+      ],
+      "requirements": [
+        "FR-053",
+        "CR-003"
+      ]
+    },
     "AT-001": {
       "useCases": [
         "UC-001",
@@ -834,6 +1063,11 @@
     }
   },
   "design": {
+    "photo-management": {
+      "title": "Photo management proposal",
+      "path": "decisions/0003-photo-management.md",
+      "anchor": "storage-and-client-responsibilities"
+    },
     "catalog": {
       "title": "Domain catalog and console architecture",
       "path": "structural/index.md",

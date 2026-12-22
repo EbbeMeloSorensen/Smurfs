@@ -333,3 +333,45 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Scenario** — Open Map, select layers, optionally apply a name or Known at filter and zoom to fit. Select a marker, follow a details link and return to the same view.
 - **Exceptions** — Records without complete coordinates are omitted. Retry a failed layer independently.
 - **Requirements** — See the [UC-043 mapping](../_generated/traceability.md#uc-043).
+
+## UC-044 Inventory a photo collection
+
+- **Actor and goal** — Catalog operator. Preview a collection before migration.
+- **Proposed scenario** — Run an offline scan on nested folders or the inbox. Review metadata, duplicate groups and placement suggestions.
+- **Exceptions** — Report inaccessible or unsupported inputs and unresolved dates separately. Leave the source untouched.
+- **Requirements** — See the [UC-044 mapping](../_generated/traceability.md#uc-044).
+
+## UC-045 Import local originals
+
+- **Actor and goal** — Catalog operator. Bring existing files or new contributions into managed storage.
+- **Proposed scenario** — Review a dry run, copy unique originals locally, verify and register through the API. Review the import report.
+- **Exceptions** — Resolve collisions without overwrite. Resume interrupted operations after checking their outcome.
+- **Requirements** — See the [UC-045 mapping](../_generated/traceability.md#uc-045).
+
+## UC-046 Reconcile a managed photograph
+
+- **Actor and goal** — Catalog operator. Correct the catalog while keeping originals accessible.
+- **Proposed scenario** — Correct a year through the WebClient. Preview and apply the pending local move. Check both knowledge snapshots.
+- **Exceptions** — Keep the registered location until a verified move can be committed. Report unavailable files or conflicting destinations.
+- **Requirements** — See the [UC-046 mapping](../_generated/traceability.md#uc-046).
+
+## UC-047 Preserve family context
+
+- **Actor and goal** — Catalog operator. Hand on a usable collection.
+- **Proposed scenario** — Link records to a photo, generate an independent archive and have a family member browse it offline.
+- **Exceptions** — Report unresolved files or links before declaring the export complete.
+- **Requirements** — See the [UC-047 mapping](../_generated/traceability.md#uc-047).
+
+## UC-048 Check and recover photo storage
+
+- **Actor and goal** — Catalog operator. Verify originals and recover from a backup.
+- **Proposed scenario** — Compare local files and catalog entries. Restore a matching backup pair to an isolated location and verify again.
+- **Exceptions** — Report unexpected or mismatched files without deleting or overwriting them.
+- **Requirements** — See the [UC-048 mapping](../_generated/traceability.md#uc-048).
+
+## UC-049 View a private photograph
+
+- **Actor and goal** — Catalog operator. Browse authorized images after hosted delivery is introduced.
+- **Proposed scenario** — Select a registration in the WebClient and retrieve an authorized preview.
+- **Exceptions** — Deny unauthorized access. If delivery is unavailable, keep metadata accessible to authorized users.
+- **Requirements** — See the [UC-049 mapping](../_generated/traceability.md#uc-049).

@@ -8,6 +8,10 @@ Accepted decisions:
 
 The [project context](../project-context.md) records domain intent; the [historical baseline review](../baseline-review.md) retains historical recommendations.
 
+Proposed for review
+
+- [ADR 0003: Local photo ingestion and a portable family archive](0003-photo-management.md) records the owner's direction, open decisions and incremental plan.
+
 Questions requiring human review:
 
 - Should plain domain objects enforce the accepted single-village membership rule before persistence? The mutable CLR collections currently permit conflicting membership; the relationship cardinality and absence of reverse navigation are already decided in ADR 0001.

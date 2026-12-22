@@ -193,6 +193,42 @@ An authenticated operator can soft-delete a photo by its stable ID. The system p
 
 An authenticated operator can independently show places and photos with coordinates, filter by name, apply a shared knowledge instant and open details without losing the map view.
 
+## Managed family photos
+
+Phase 1 records intended behavior only. See [ADR 0003](../decisions/0003-photo-management.md) for owner decisions and open design questions. The existing registration features remain unchanged. The following capabilities are planned in small increments.
+
+### FR-047 Inventory a local photo collection
+
+The operator can recursively inventory a source tree or inbox offline. Report relative paths, sizes and failures without changing input files, managed storage or registrations. Continue past inaccessible entries.
+
+### FR-048 Extract metadata and estimate capture year
+
+Report available original name, format, size, dimensions, camera, orientation, local capture time, offset and coordinates. Preserve raw evidence separately from corrections. Allow missing metadata and partial dates. Distinguish digitization from capture. Never invent precision or treat folder names as confirmed facts.
+
+### FR-049 Detect duplicates and retain provenance
+
+Group identical original bytes by full SHA-256 across paths. Store one verified copy and retain each distinct source occurrence with source identity, original relative path, filename and import time. Repeating the same occurrence adds nothing. Preserve distinct edited files. Future similarity suggestions require manual review.
+
+### FR-050 Import originals with their filenames
+
+Preview destinations and import by verified copy. Use the accepted capture year or UnknownYear. Preserve original names and extensions. On a collision with different bytes, suffix the incoming stem with checksum characters and extend as needed. Never overwrite another image. Report successes, duplicates, uncertain metadata and failures.
+
+### FR-051 Correct metadata and reconcile locations
+
+Keep a stable photo identity through corrections. Preserve earlier knowledge and original bytes. A local operation can reconcile a changed year using the same collision rules. Show pending placement separately from actual location. Historical views must continue to resolve the asset.
+
+### FR-052 Associate photographs with the family catalog
+
+Associate a photograph with multiple people, places and eventually events without copying files. Preserve changes to associations over time. Changes to a single scope must not silently break links to another scope.
+
+### FR-053 Deliver private photographs
+
+When hosted image delivery is introduced, authorize access to originals and derivatives. Allow the WebClient to display previews without changing originals. Keep credentials private. Deny unauthorized requests and avoid permanent public URLs.
+
+### FR-054 Export a portable family archive
+
+Produce a copyable year-based tree of original files with documented relative links, identifiers, descriptive metadata and named associations. Family members can browse it offline without Smurfs, a database or specialist tools. Preserve the context of earlier corrections in the archival metadata.
+
 ## Non-functional requirements
 
 ### Reliability
@@ -200,6 +236,14 @@ An authenticated operator can independently show places and photos with coordina
 #### RR-001 Reject invalid paging inputs
 
 The system reports an input error for nonpositive page numbers or page sizes and lets the operator retry with valid values.
+
+#### RR-002 Recover interrupted photo operations
+
+Leave migration sources intact. Verify copies before success. Support cancellation, restart and reconciliation after local or remote failure without losing bytes, duplicating registrations or silently breaking references. Deletion and clearing never purge files automatically.
+
+#### RR-003 Verify and recover the family archive
+
+Identify missing, unregistered, misplaced or changed originals without modifying them. Recover a matched database and repository from independent backups and verify hashes and references. Retain a separately browsable family copy. Synchronization alone is insufficient.
 
 ### Supportability
 
@@ -228,6 +272,10 @@ A Smurf belongs to at most one Village and may belong to none. Domain navigation
 ### CR-002 Restrict deletion of a referenced Pet
 
 The app-data database rejects deletion while stored Smurf references to the Pet remain. EF can clear optional references on tracked Smurfs before deletion. See the approved mapping and scope in [ADR 0002](../decisions/0002-pet-configuration.md).
+
+### CR-003 Separate local ingestion from hosted registration
+
+Use Smurfs.UI.Console.API for local ingestion and the authenticated API for registration changes. The WebClient manages metadata. Keep original bytes outside the database and hosted application filesystem. Use configurable storage and relative references. Local originals are authoritative initially. Defer external storage.
 
 ## Engineering process
 

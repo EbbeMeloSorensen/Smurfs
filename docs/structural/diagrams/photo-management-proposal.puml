@@ -1,0 +1,21 @@
+@startuml
+title Proposed photo management deployment
+left to right direction
+node "Owner computer" {
+  folder "Images and inbox" as inbox
+  component "Smurfs.UI.Console.API" as cli
+  folder "Managed originals" as files
+  cli --> inbox : read
+  cli --> files : copy and verify
+}
+node "Hosted environment" {
+  component "Smurfs.API" as api
+  database "Catalog" as db
+  api --> db : registrations and history
+}
+component "WebClient in browser" as ui
+cli --> api : authenticated metadata requests
+ui --> api : browse and correct metadata
+cloud "Private storage (later)" as storage
+api ..> storage : future authorized delivery
+@enduml

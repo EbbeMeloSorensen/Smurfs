@@ -53,3 +53,7 @@ Smurfs.API composes Identity, JWT bearer authentication and the shared MediatR c
 Identity persistence is referenced directly by the API. The HTTP user accessor lives in Smurfs.API.Services and implements the application-owned IUserAccessor contract. Shared Infrastructure supplies catalog reads and logging without depending on Identity persistence or HTTP context APIs.
 
 The current seed count is eight rows. Each has a distinct fixed CreatedUtc timestamp starting at 2026-01-01T00:00:00Z. The application constructs new Smurfs with the current UTC creation time. Editing preserves it. Sorting and filtering execute before database paging. Provider snapshots include the Health rename, nullable Birthday/Infected/Gender, and required CreatedUtc; migration files are present for both providers.
+
+## Photo management direction
+
+[ADR 0003](decisions/0003-photo-management.md) describes the planned local API console importer and hosted metadata management. Existing photo registrations do not imply custody of the original files. The first implementation increment is offline enumeration only. Existing API console commands and retry rules remain unchanged.

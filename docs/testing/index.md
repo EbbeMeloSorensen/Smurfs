@@ -44,3 +44,12 @@ Live-process smoke checks should run a disposable API/database, authenticate onc
 ## Linux credential verification
 
 LinuxTokenStoreTests exercises owner-only directory/file creation, saved tokens across instances, endpoint-scoped replacement/deletion, missing-store behavior, rejection of shared permissions/symlinks, preservation on invalid replacement, temporary-file cleanup, and XDG path selection. LinuxFact/WindowsFact mark native tests as skipped on the other platform rather than claiming execution. Run `bash scripts/test-api-console-linux.sh` on Linux with the .NET 10 SDK; no running API or keyring is required for those tests. [AT-013](acceptance.md#at-013-linux-saved-login-and-permissions) covers real process-level acceptance. On Windows, the common regression suite and Linux-target publish can be verified, but native Linux filesystem execution must be reported separately.
+
+## Planned photo management verification
+
+[ADR 0003](../decisions/0003-photo-management.md) defines the sequence. [AT-014 through AT-020](acceptance.md#at-014-inventory-without-writes) are planned scenarios. Use synthetic images and isolated directories only. Record fixture manifests, before and after counts and checksums, build revision, injected faults and actual outcomes in a separate execution record. Do not mark unimplemented portions as passed.
+
+- Start with enumeration tests for nested folders, missing entries, access errors and unchanged input. Run only the enumeration portion of AT-014 in the first increment.
+- Add unit fixtures for missing metadata, local year boundaries, scans, checksum groups and collisions. Test providers against temporary repositories.
+- Exercise authenticated API registration with isolated persistence, retries and failure injection. Compare re-exported history after recovery. Keep existing format 6 and older restore fixtures as regression checks.
+- Verify offline handover on a separate machine and access control against private test storage when those features exist. Human acceptance is pending.

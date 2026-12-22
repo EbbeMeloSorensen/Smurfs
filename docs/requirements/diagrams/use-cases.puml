@@ -2,6 +2,12 @@
 left to right direction
 actor "Catalog operator" as Operator
 rectangle "Smurfs" {
+  usecase "UC-044\nInventory a photo collection" as PhotoGoal44 <<proposed>>
+  usecase "UC-045\nImport local originals" as PhotoGoal45 <<proposed>>
+  usecase "UC-046\nReconcile a managed photograph" as PhotoGoal46 <<proposed>>
+  usecase "UC-047\nPreserve family context" as PhotoGoal47 <<proposed>>
+  usecase "UC-048\nCheck and recover photo storage" as PhotoGoal48 <<proposed>>
+  usecase "UC-049\nView a private photograph" as PhotoGoal49 <<proposed>>
   usecase "UC-001\nInitialize local storage" as Initialize
   usecase "UC-002\nCreate a Smurf" as Create
   usecase "UC-003\nList Smurfs" as List
@@ -89,4 +95,10 @@ Operator -- UpdateTerm
 Operator -- UpdatePlace
 Operator -- DeleteTerm
 Operator -- DeletePlace
+Operator -- PhotoGoal44
+Operator -- PhotoGoal45
+Operator -- PhotoGoal46
+Operator -- PhotoGoal47
+Operator -- PhotoGoal48
+Operator -- PhotoGoal49
 @enduml

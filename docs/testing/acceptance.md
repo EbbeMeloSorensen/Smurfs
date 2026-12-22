@@ -224,3 +224,45 @@ For the hosted WebClient, reload `/smurfs` and confirm it loads the client. Requ
 6. Verify default lookup uses ~/.config when XDG_CONFIG_HOME is unset, and relative XDG values are ignored. Keep this check isolated from any real saved login.
 
 **Evidence** — Record OS, SDK, endpoint, commands, exit codes, file permission modes, and test results without secrets. Cross-publishing on Windows is not evidence that native Linux tests ran.
+
+## AT-014 Inventory without writes
+
+**Planned for UC-044.** Create a temporary nested tree with an event folder, two byte-identical images, a scan without a date and an unreadable entry. Record paths and checksums. Disconnect the API.
+
+**Procedure and expected result** — Run inventory twice. Confirm coverage and the explicit failure. Compare the tree before and after. Once extraction and hashing land, expect one duplicate group, original paths and UnknownYear for the scan. Verify a known year without inventing a day.
+
+## AT-015 Copy and repeat a photo import
+
+**Planned for UC-045.** Use an isolated API, empty repository and two different images named IMG_1234.jpg in different source folders for the same year. Put a renamed copy of the first image in the inbox.
+
+**Procedure and expected result** — Preview without writes. Import both folders and the inbox twice. Expect two verified files, three source occurrences, one unchanged filename and one suffixed name. Compare source hashes and counts after both runs. Check unresolved dates and failures in the report.
+
+## AT-016 Resume a failed photo import
+
+**Planned for UC-045.** Use disposable storage and a test API with controllable failure points. Record the source hash.
+
+**Procedure and expected result** — Interrupt after copying and again after server commit before acknowledgement. Retry each scenario. Expect one registration, one verified original and one occurrence. Repeat after cancellation. Confirm failures are visible and no source is modified.
+
+## AT-017 Correct the capture year
+
+**Planned for UC-046.** Register a synthetic scan labelled 1975 with a known checksum and record the knowledge instant. Use a disposable destination containing an unrelated file of the same name.
+
+**Procedure and expected result** — Correct the year to 1973 remotely. Verify pending placement. Interrupt and resume local relocation. Confirm both files survive, both knowledge views resolve the same asset, and each displays its own year. Clear disposable registrations and confirm bytes remain.
+
+## AT-018 Browse the inherited archive
+
+**Planned for UC-047.** Use a synthetic photo linked to two people, a place and an event. Prepare a second machine with no Smurfs installation.
+
+**Procedure and expected result** — Export and copy the tree. Disconnect the network and ask a family member to find the image and identify the people, place and event. Confirm relative references work, the original checksum matches and links did not multiply files.
+
+## AT-019 Recover the photo repository
+
+**Planned for UC-048.** Back up a disposable catalog and matching originals. In a separate copy remove one file, change another, misplace a third and add an unregistered file.
+
+**Procedure and expected result** — Run a read-only integrity check and verify all discrepancies. Restore the backup pair to a fresh root. Recheck hashes and historical references. Confirm no dependency on the old absolute path.
+
+## AT-020 Restrict hosted image access
+
+**Planned for UC-049.** After private delivery exists, use a test store, synthetic images and authorized and unauthorized sessions.
+
+**Procedure and expected result** — Verify authorized viewing. Try the original and preview without authorization and with expired access. Expect denial and no permanent public link or provider credentials. Confirm the original hash is unchanged.
