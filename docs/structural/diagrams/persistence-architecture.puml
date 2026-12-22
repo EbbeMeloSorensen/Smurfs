@@ -47,6 +47,8 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class PersonVersionConfiguration
   class TermVersionConfiguration
   class PlaceVersionConfiguration
+  class PhotoAssetConfiguration
+  class PhotoImportSourceConfiguration
   class PhotoVersionConfiguration
   class PersonRelationVersionConfiguration
   class TermRelationVersionConfiguration
@@ -65,6 +67,8 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
     +PersonVersions : DbSet<PersonVersion> {get; set;}
     +TermVersions : DbSet<TermVersion> {get; set;}
     +PlaceVersions : DbSet<PlaceVersion> {get; set;}
+    +PhotoAssets : DbSet<PhotoAsset> {get; set;}
+    +PhotoImportSources : DbSet<PhotoImportSource> {get; set;}
     +PhotoVersions : DbSet<PhotoVersion> {get; set;}
     +PersonRelations : DbSet<PersonRelation> {get; set;}
     +TermRelations : DbSet<TermRelation> {get; set;}
@@ -99,6 +103,8 @@ component "Smurfs.Domain" as Domain {
   class PersonVersion
   class TermVersion
   class PlaceVersion
+  class PhotoAsset
+  class PhotoImportSource
   class PhotoVersion
   class PersonRelation
   class TermRelation
@@ -171,6 +177,10 @@ PhotoRepository ..> Photo : checks and soft-deletes
 PersonVersionConfiguration ..> PersonVersion : configures
 TermVersionConfiguration ..> TermVersion : configures
 PlaceVersionConfiguration ..> PlaceVersion : configures
+PhotoAssetConfiguration ..> PhotoAsset : configures
+PhotoImportSourceConfiguration ..> PhotoImportSource : configures
+PhotoImportSourceConfiguration ..> PhotoAsset : configures principal
+PhotoVersionConfiguration ..> PhotoAsset : configures principal
 PhotoVersionConfiguration ..> PhotoVersion : configures
 PersonVersionConfiguration ..> Person : configures principal
 TermVersionConfiguration ..> Term : configures principal
@@ -179,6 +189,8 @@ PhotoVersionConfiguration ..> Photo : configures principal
 DataContext ..> PersonVersionConfiguration : applies
 DataContext ..> TermVersionConfiguration : applies
 DataContext ..> PlaceVersionConfiguration : applies
+DataContext ..> PhotoAssetConfiguration : applies
+DataContext ..> PhotoImportSourceConfiguration : applies
 DataContext ..> PhotoVersionConfiguration : applies
 DataContext ..> PersonRelationVersionConfiguration : applies
 DataContext ..> TermRelationVersionConfiguration : applies
@@ -203,6 +215,8 @@ DataContext .up.> Photo : entity set
 DataContext .up.> PersonVersion : entity set
 DataContext .up.> TermVersion : entity set
 DataContext .up.> PlaceVersion : entity set
+DataContext .up.> PhotoAsset : entity set
+DataContext .up.> PhotoImportSource : entity set
 DataContext .up.> PhotoVersion : entity set
 UnitOfWork --> PersonRepository : constructs
 UnitOfWork --> TermRepository : constructs

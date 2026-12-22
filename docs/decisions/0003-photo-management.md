@@ -32,7 +32,7 @@ The family needs to preserve original photographs and their meaning even after S
 
 ## Identity and placement
 
-**Implemented in increment 4a.** The [asset and source occurrence classes](../structural/index.md#photo-assets-and-import-provenance) represent original files and their provenance in memory. Increment 4b adds an optional link from a photo version to an asset in memory. Persisting the link and managed import remain separate steps.
+**Implemented in increment 4a.** The [asset and source occurrence classes](../structural/index.md#photo-assets-and-import-provenance) represent original files and their provenance in memory. Increment 4b adds an optional link from a photo version to an asset in memory. Increment 4c adds [EF Core storage](../structural/index.md#photo-asset-storage) for assets, occurrences and optional version links. Managed import remains a separate step.
 
 **Proposed model.** Keep `Photo.Id` stable. A photo version records accepted knowledge and refers to a stable asset. The asset identifies immutable bytes by their full SHA-256 and holds a current repository-relative location. A move changes location without replacing bytes or invalidating historical views. Store the original extracted values separately from corrections. Capture time is descriptive metadata, independent of transaction time. No valid-time intervals are proposed.
 

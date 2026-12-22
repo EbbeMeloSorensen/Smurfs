@@ -65,6 +65,16 @@ public abstract class DataContext : DbContext
     public DbSet<Photo> Photos { get; set; }
 
     /// <summary>
+    /// Gets or sets the managed image assets.
+    /// </summary>
+    public DbSet<PhotoAsset> PhotoAssets { get; set; }
+
+    /// <summary>
+    /// Gets or sets the original source occurrences of managed images.
+    /// </summary>
+    public DbSet<PhotoImportSource> PhotoImportSources { get; set; }
+
+    /// <summary>
     /// Gets or sets the recorded versions of Encyclopedia photos.
     /// </summary>
     public DbSet<PhotoVersion> PhotoVersions { get; set; }
@@ -116,10 +126,26 @@ public abstract class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new PersonVersionConfiguration());
         modelBuilder.ApplyConfiguration(new TermVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PlaceVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new PhotoAssetConfiguration());
+        modelBuilder.ApplyConfiguration(new PhotoImportSourceConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PersonRelationVersionConfiguration());
         modelBuilder.ApplyConfiguration(new TermRelationVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PersonImportReferenceConfiguration());
+    }
+
+    /// <inheritdoc />
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        PreparePhotoPaths();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    /// <inheritdoc />
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        PreparePhotoPaths();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     /// <summary>
@@ -133,5 +159,38 @@ public abstract class DataContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
         Configure(modelBuilder);
+    }
+
+    private void PreparePhotoPaths()
+    {
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+            {
+                continue;
+            }
+
+            switch (entry.Entity)
+            {
+                case PhotoAsset asset:
+                    entry.Property("NormalizedRelativePath").CurrentValue = NormalizePath(asset.RelativePath).ToUpperInvariant();
+                    break;
+                case PhotoImportSource source:
+                    entry.Property("NormalizedOriginalRelativePath").CurrentValue = NormalizePath(source.OriginalRelativePath);
+                    break;
+            }
+        }
+    }
+
+    private static string NormalizePath(string path)
+    {
+        var normalized = path.Replace('\\', '/');
+        if (string.IsNullOrWhiteSpace(normalized) || normalized.Contains(':') ||
+            normalized.Split('/').Any(part => part is "" or "." or ".."))
+        {
+            throw new ArgumentException("Expected a relative photo path without traversal segments.", nameof(path));
+        }
+
+        return normalized;
     }
 }

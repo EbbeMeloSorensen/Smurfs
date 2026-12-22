@@ -90,9 +90,36 @@ entity "Photos" as PhotosTable {
   * CreatedAt : DateTimeOffset
   DeletedAt : DateTimeOffset?
 }
+entity "PhotoAssets" as PhotoAssetsTable {
+  * Id : Guid <<PK>>
+  * CreatedAt : DateTimeOffset
+  * RelativePath : string
+  * NormalizedRelativePath : string <<UK>>
+  * FileHash : string <<UK>>
+  * FileSize : long
+  * FileType : string
+  Width, Height, Orientation : int?
+  CameraMake, CameraModel : string?
+  --
+  CHECK (FileSize >= 0)
+}
+entity "PhotoImportSources" as PhotoImportSourcesTable {
+  * Id : Guid <<PK>>
+  * PhotoAssetId : Guid <<FK>>
+  * SourceId : Guid
+  * OriginalFileName : string
+  * OriginalRelativePath : string
+  * NormalizedOriginalRelativePath : string
+  * ImportedAt : DateTimeOffset
+  ExtractedMetadata : string?
+  --
+  UNIQUE (SourceId, NormalizedOriginalRelativePath, PhotoAssetId)
+}
+PhotoImportSourcesTable "0..*" --> "1" PhotoAssetsTable : PhotoAssetId (Restrict)
 entity "PhotoVersions" as PhotoVersionsTable {
   * ArchiveId : Guid <<PK>>
   * PhotoId : Guid <<FK>>
+  PhotoAssetId : Guid? <<FK>>
   * RecordedAt : DateTimeOffset
   * SupersededAt : DateTimeOffset
   * FilePath : string
@@ -107,6 +134,7 @@ entity "PhotoVersions" as PhotoVersionsTable {
   --
   UNIQUE (PhotoId, SupersededAt)
 }
+PhotoVersionsTable "0..*" --> "0..1" PhotoAssetsTable : PhotoAssetId (Restrict)
 PhotoVersionsTable "0..*" --> "1" PhotosTable : PhotoId (Restrict)
 entity "People" as PeopleTable {
   * Id : Guid <<PK>>

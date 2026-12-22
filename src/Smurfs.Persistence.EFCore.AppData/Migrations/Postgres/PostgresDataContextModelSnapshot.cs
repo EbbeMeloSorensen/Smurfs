@@ -185,6 +185,105 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.ToTable("Photos");
                 });
 
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PhotoAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CameraMake")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CameraModel")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NormalizedRelativePath")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Orientation")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RelativePath")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileHash")
+                        .IsUnique();
+
+                    b.HasIndex("NormalizedRelativePath")
+                        .IsUnique();
+
+                    b.ToTable("PhotoAssets", t =>
+                        {
+                            t.HasCheckConstraint("CK_PhotoAssets_FileSize", "\"FileSize\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PhotoImportSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ExtractedMetadata")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NormalizedOriginalRelativePath")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("OriginalRelativePath")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PhotoAssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PhotoAssetId");
+
+                    b.HasIndex("SourceId", "NormalizedOriginalRelativePath", "PhotoAssetId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PhotoImportSources_Source_Path_Asset");
+
+                    b.ToTable("PhotoImportSources");
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PhotoVersion", b =>
                 {
                     b.Property<Guid>("ArchiveId")
@@ -237,6 +336,9 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.Property<int?>("Orientation")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("PhotoAssetId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("PhotoId")
                         .HasColumnType("uuid");
 
@@ -262,6 +364,8 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                         .HasColumnType("integer");
 
                     b.HasKey("ArchiveId");
+
+                    b.HasIndex("PhotoAssetId");
 
                     b.HasIndex("PhotoId", "SupersededAt")
                         .IsUnique();
@@ -559,8 +663,24 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.Navigation("Person");
                 });
 
+            modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PhotoImportSource", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.PhotoAsset", "PhotoAsset")
+                        .WithMany()
+                        .HasForeignKey("PhotoAssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PhotoAsset");
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PhotoVersion", b =>
                 {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.PhotoAsset", "PhotoAsset")
+                        .WithMany()
+                        .HasForeignKey("PhotoAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Smurfs.Domain.Encyclopedia.Photo", "Photo")
                         .WithMany()
                         .HasForeignKey("PhotoId")
@@ -568,6 +688,8 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                         .IsRequired();
 
                     b.Navigation("Photo");
+
+                    b.Navigation("PhotoAsset");
                 });
 
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PlaceVersion", b =>

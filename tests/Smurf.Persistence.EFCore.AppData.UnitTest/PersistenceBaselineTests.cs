@@ -183,7 +183,7 @@ public sealed class PersistenceBaselineTests : IAsyncLifetime
     {
         await using var context = new SqliteDataContext(Options);
         Assert.False(context.Database.HasPendingModelChanges());
-        Assert.Equal(16, context.Model.GetEntityTypes().Count());
+        Assert.Equal(18, context.Model.GetEntityTypes().Count());
         Assert.Equal("Terms", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.Term))!.GetTableName());
         Assert.Equal("TermVersions", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.TermVersion))!.GetTableName());
         Assert.Equal("TermRelations", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.TermRelation))!.GetTableName());
@@ -191,6 +191,8 @@ public sealed class PersistenceBaselineTests : IAsyncLifetime
         Assert.Equal("Places", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.Place))!.GetTableName());
         Assert.Equal("PlaceVersions", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.PlaceVersion))!.GetTableName());
         Assert.Equal("Photos", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.Photo))!.GetTableName());
+        Assert.Equal("PhotoAssets", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.PhotoAsset))!.GetTableName());
+        Assert.Equal("PhotoImportSources", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.PhotoImportSource))!.GetTableName());
         Assert.Equal("PhotoVersions", context.Model.FindEntityType(typeof(Smurfs.Domain.Encyclopedia.PhotoVersion))!.GetTableName());
         Assert.Equal("Pets", context.Model.FindEntityType(typeof(Smurfs.Domain.VillageLife.Pet))!.GetTableName());
         Assert.Equal("Villages", context.Model.FindEntityType(typeof(Smurfs.Domain.VillageLife.Village))!.GetTableName());

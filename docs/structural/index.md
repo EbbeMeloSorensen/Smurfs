@@ -51,11 +51,11 @@ Creation starts the first version's recording interval at the relation's UTC cre
 
 [PhotoAsset](xref:Smurfs.Domain.Encyclopedia.PhotoAsset) identifies one original file by a stable GUID. It records the registration instant, repository-relative path, SHA-256 digest, byte length, detected format and optional technical characteristics. [PhotoImportSource](xref:Smurfs.Domain.Encyclopedia.PhotoImportSource) records one source occurrence. Its constructor binds the asset and its ID together. Two original filenames can therefore refer to the same asset. The source collection ID is independent of the occurrence ID and the asset ID. The original source-relative path includes the filename. Optional extracted metadata is stored as opaque JSON text.
 
-Increment 4a introduces these types only in the domain. Both support generated and restored identities. Neither has a version or deletion lifecycle. The path is fixed at initialization pending a relocation operation. Neither type has an EF mapping, table or native backup collection.
+Increment 4a introduces these types only in the domain. Both support generated and restored identities. Neither has a version or deletion lifecycle. The path is fixed at initialization pending a relocation operation. Neither type is included in native format 6.
 
 Increment 4b lets a [PhotoVersion](xref:Smurfs.Domain.Encyclopedia.PhotoVersion) reference zero or one asset. When creating or restoring a version, supplying an asset sets both `PhotoAsset` and `PhotoAssetId`. Omitting it leaves both null. Several versions can share the same asset while retaining distinct recorded paths. The required `FilePath` remains unchanged.
 
-The link exists only in memory. Until the asset migration, `PhotoVersionConfiguration` explicitly ignores both properties so that the SQLite and PostgreSQL models continue to match their snapshots. Saving and reloading a version does not preserve the link. Validation of imported values, uniqueness and persistent deduplication remain future work.
+Increment 4c persists this link and the source occurrences through EF Core. See [asset storage](#photo-asset-storage). The current application workflows still create path-only registrations.
 
 ## Persistence architecture
 
@@ -144,6 +144,14 @@ The import also records a source-to-person mapping in `PersonImportReferences`. 
 ![Relational persistence model](../_generated/diagrams/structural/diagrams/persistence-model.svg)
 
 Source: [persistence-model.puml](diagrams/persistence-model.puml). [Unresolved questions](../decisions/index.md) require review before implementation changes.
+
+### Photo asset storage
+
+The SQLite and PostgreSQL `AddPhotoAssets` migrations add `PhotoAssets`, `PhotoImportSources` and nullable `PhotoVersions.PhotoAssetId`. Existing photo versions retain their paths and history with a null asset ID. A source occurrence requires an asset. Both indexed foreign keys restrict deletion. Assets store a nonnegative 64-bit byte count. Extracted metadata is optional text. No image bytes are stored.
+
+EF writes full SHA-256 values as lowercase hexadecimal text after checking the 64 digits. A unique index protects the digest. The context records separate comparison keys for tracked inserts and updates while retaining original path spelling. It converts backslashes to forward slashes and rejects blank paths, colons, empty segments and dot or parent segments. The unique managed key uses invariant uppercase. The source key preserves case and is unique together with the source collection ID and asset ID. These rules apply to normal EF saves. Direct SQL must supply equivalent keys.
+
+Downgrading drops asset and provenance data and clears asset links while preserving photo registrations. SQLite explicitly clears links before rebuilding the versions table. Native backups, clear operations, repository registration and metadata edit workflows have not been extended to managed assets yet. Do not rely on format 6 to recover these rows.
 
 ## WPF client
 

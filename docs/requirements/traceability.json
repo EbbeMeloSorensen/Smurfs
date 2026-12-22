@@ -24,10 +24,10 @@
       "classification": "Functionality",
       "status": "Proposed",
       "method": "Offline inventory tests with synthetic files and planned import checks",
-      "implementation": "Offline duplicate grouping and domain types for assets and source occurrences",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086"],
-      "note": "Owner requested the inventory preview. Persistent deduplication and provenance remain planned."
+      "implementation": "Offline duplicate grouping and EF Core storage for assets and source occurrences",
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain", "photo-asset-storage"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092"],
+      "note": "Storage uniqueness is implemented. Import orchestration remains planned."
     },
     "FR-050": {
       "classification": "Functionality",
@@ -43,9 +43,9 @@
       "status": "Proposed",
       "method": "Domain tests and planned relocation checks",
       "implementation": "Optional asset reference on current and restored photo versions",
-      "design": ["photo-management", "photo-asset-domain"],
-      "automated": ["IT-087", "IT-088"],
-      "note": "The link is in memory only. Persistence, relocation and historical file retrieval remain planned."
+      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage"],
+      "automated": ["IT-087", "IT-088", "IT-089", "IT-091"],
+      "note": "The link is persisted. Relocation and historical file retrieval remain planned."
     },
     "FR-052": {
       "classification": "Functionality",
@@ -1057,6 +1057,11 @@
     }
   },
   "design": {
+    "photo-asset-storage": {
+      "title": "Photo asset storage",
+      "path": "structural/index.md",
+      "anchor": "photo-asset-storage"
+    },
     "photo-asset-domain": {
       "title": "Photo assets and import provenance",
       "path": "structural/index.md",
@@ -1398,6 +1403,26 @@
       "title": "Reference one asset from current and restored versions",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetTests.cs",
       "symbol": "PhotoVersionsShareAnOptionalAsset"
+    },
+    "IT-089": {
+      "title": "Upgrade and reload shared assets on SQLite",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetPersistenceTests.cs",
+      "symbol": "UpgradePreservesRegistrationsAndStoresSharedAssets"
+    },
+    "IT-090": {
+      "title": "Check uniqueness and restricted deletion",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetPersistenceTests.cs",
+      "symbol": "UniqueKeysProtectAssetsAndProvenance"
+    },
+    "IT-091": {
+      "title": "Generate PostgreSQL upgrade and downgrade SQL",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetPersistenceTests.cs",
+      "symbol": "PostgresMigrationAddsAndRemovesAssetStorage"
+    },
+    "IT-092": {
+      "title": "Reject unsafe relative paths",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetPersistenceTests.cs",
+      "symbol": "PathsMustRemainRelative"
     },
     "IT-085": {
       "title": "Share an asset across distinct source occurrences",
