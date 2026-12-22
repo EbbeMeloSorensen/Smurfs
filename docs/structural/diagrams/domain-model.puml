@@ -65,6 +65,26 @@ class TermVersion {
   +Source : string?
 }
 TermVersion "0..*" --> "1" Term : Term
+class PhotoAsset {
+  +CreatedAt : DateTimeOffset
+  +RelativePath : string
+  +FileHash : string
+  +FileSize : long
+  +FileType : string
+  +Width : int?
+  +Height : int?
+  +Orientation : int?
+  +CameraMake : string?
+  +CameraModel : string?
+}
+class PhotoImportSource {
+  +SourceId : Guid
+  +OriginalFileName : string
+  +OriginalRelativePath : string
+  +ImportedAt : DateTimeOffset
+  +ExtractedMetadata : string?
+}
+PhotoImportSource "0..*" --> "1" PhotoAsset : PhotoAsset
 class Photo {
   +CreatedAt : DateTimeOffset
   +DeletedAt : DateTimeOffset?

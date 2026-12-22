@@ -24,9 +24,9 @@
       "classification": "Functionality",
       "status": "Proposed",
       "method": "Offline inventory tests with synthetic files and planned import checks",
-      "implementation": "Exact duplicate grouping implemented for increment 3",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081"],
+      "implementation": "Offline duplicate grouping and domain types for assets and source occurrences",
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086"],
       "note": "Owner requested the inventory preview. Persistent deduplication and provenance remain planned."
     },
     "FR-050": {
@@ -1059,6 +1059,11 @@
     }
   },
   "design": {
+    "photo-asset-domain": {
+      "title": "Photo assets and import provenance",
+      "path": "structural/index.md",
+      "anchor": "photo-assets-and-import-provenance"
+    },
     "inventory-architecture": {
       "title": "Offline inventory adapters",
       "path": "structural/index.md",
@@ -1386,6 +1391,16 @@
     }
   },
   "automated": {
+    "IT-085": {
+      "title": "Share an asset across distinct source occurrences",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetTests.cs",
+      "symbol": "SourceOccurrencesShareOneAsset"
+    },
+    "IT-086": {
+      "title": "Restore asset and source identities with extracted evidence",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetTests.cs",
+      "symbol": "RestoredOccurrenceRetainsAssetIdentity"
+    },
     "IT-083": {
       "title": "Hash the complete stream after seeking",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",

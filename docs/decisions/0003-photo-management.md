@@ -32,6 +32,8 @@ The family needs to preserve original photographs and their meaning even after S
 
 ## Identity and placement
 
+**Implemented in increment 4a.** The [asset and source occurrence classes](../structural/index.md#photo-assets-and-import-provenance) represent original files and their provenance in memory. Linking photo versions, persistence and managed import remain separate steps.
+
 **Proposed model.** Keep `Photo.Id` stable. A photo version records accepted knowledge and refers to a stable asset. The asset identifies immutable bytes by their full SHA-256 and holds a current repository-relative location. A move changes location without replacing bytes or invalidating historical views. Store the original extracted values separately from corrections. Capture time is descriptive metadata, independent of transaction time. No valid-time intervals are proposed.
 
 One asset can have many source occurrences. A candidate occurrence key combines source identity, normalized relative path and checksum. Repeating an unchanged source adds nothing. Different bytes at the same path constitute a new occurrence. A moved or renamed source can contribute additional provenance. Detect equal bytes across the repository. Never merge existing photo identities solely on a hash supplied in an old registration. Re-encoded or edited files remain separate assets.
