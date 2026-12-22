@@ -12,18 +12,35 @@ public class PhotoVersion
     /// <summary>
     /// Creates a photo version with a new archive ID for the supplied photo.
     /// </summary>
-    public PhotoVersion(Photo photo)
+    public PhotoVersion(Photo photo) : this(photo, null)
+    {
+    }
+
+    /// <summary>
+    /// Creates a photo version with a new archive ID and an optional managed image asset.
+    /// </summary>
+    public PhotoVersion(Photo photo, PhotoAsset? photoAsset)
     {
         ArgumentNullException.ThrowIfNull(photo);
 
         Photo = photo;
         PhotoId = photo.Id;
+        PhotoAsset = photoAsset;
+        PhotoAssetId = photoAsset?.Id;
     }
 
     /// <summary>
     /// Restores a photo version with its original archive ID and recording end.
     /// </summary>
-    public PhotoVersion(Photo photo, Guid archiveId, DateTimeOffset supersededAt) : this(photo)
+    public PhotoVersion(Photo photo, Guid archiveId, DateTimeOffset supersededAt) : this(photo, archiveId, supersededAt, null)
+    {
+    }
+
+    /// <summary>
+    /// Restores a photo version with its original archive ID, recording end and optional managed asset.
+    /// </summary>
+    public PhotoVersion(Photo photo, Guid archiveId, DateTimeOffset supersededAt, PhotoAsset? photoAsset)
+        : this(photo, photoAsset)
     {
         ArchiveId = archiveId;
         SupersededAt = supersededAt;
@@ -43,6 +60,16 @@ public class PhotoVersion
     /// Gets the photo identity associated with this version.
     /// </summary>
     public Photo Photo { get; private set; } = null!;
+
+    /// <summary>
+    /// Gets the stable identifier of the managed image asset, if one is linked.
+    /// </summary>
+    public Guid? PhotoAssetId { get; private set; }
+
+    /// <summary>
+    /// Gets the managed image asset shared by versions that refer to the same original file.
+    /// </summary>
+    public PhotoAsset? PhotoAsset { get; private set; }
 
     /// <summary>
     /// Gets the inclusive recording instant from which this version was known.

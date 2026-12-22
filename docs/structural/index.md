@@ -51,7 +51,11 @@ Creation starts the first version's recording interval at the relation's UTC cre
 
 [PhotoAsset](xref:Smurfs.Domain.Encyclopedia.PhotoAsset) identifies one original file by a stable GUID. It records the registration instant, repository-relative path, SHA-256 digest, byte length, detected format and optional technical characteristics. [PhotoImportSource](xref:Smurfs.Domain.Encyclopedia.PhotoImportSource) records one source occurrence. Its constructor binds the asset and its ID together. Two original filenames can therefore refer to the same asset. The source collection ID is independent of the occurrence ID and the asset ID. The original source-relative path includes the filename. Optional extracted metadata is stored as opaque JSON text.
 
-Increment 4a introduces these types only in the domain. Both support generated and restored identities. Neither has a version or deletion lifecycle. The path is fixed at initialization pending a relocation operation. The existing `PhotoVersion` has no asset reference yet. Neither type has an EF mapping, table or native backup collection. Validation of imported values, uniqueness and persistent deduplication remain future work.
+Increment 4a introduces these types only in the domain. Both support generated and restored identities. Neither has a version or deletion lifecycle. The path is fixed at initialization pending a relocation operation. Neither type has an EF mapping, table or native backup collection.
+
+Increment 4b lets a [PhotoVersion](xref:Smurfs.Domain.Encyclopedia.PhotoVersion) reference zero or one asset. When creating or restoring a version, supplying an asset sets both `PhotoAsset` and `PhotoAssetId`. Omitting it leaves both null. Several versions can share the same asset while retaining distinct recorded paths. The required `FilePath` remains unchanged.
+
+The link exists only in memory. Until the asset migration, `PhotoVersionConfiguration` explicitly ignores both properties so that the SQLite and PostgreSQL models continue to match their snapshots. Saving and reloading a version does not preserve the link. Validation of imported values, uniqueness and persistent deduplication remain future work.
 
 ## Persistence architecture
 

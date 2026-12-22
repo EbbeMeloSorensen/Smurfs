@@ -8,6 +8,66 @@ namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 public sealed class PhotoAssetTests
 {
     /// <summary>
+    /// Existing registrations and restored versions can still use a file path alone.
+    /// </summary>
+    [Fact]
+    public void PhotoVersionsAllowUnmanagedFiles()
+    {
+        var start = DateTimeOffset.UtcNow;
+        var photo = new Photo { CreatedAt = start.AddDays(-1) };
+        var current = new PhotoVersion(photo) { RecordedAt = start, FilePath = "Current.jpg" };
+        var restored = new PhotoVersion(photo, Guid.NewGuid(), start)
+        {
+            RecordedAt = start.AddDays(-1),
+            FilePath = "Original.jpg"
+        };
+
+        Assert.Null(current.PhotoAsset);
+        Assert.Null(current.PhotoAssetId);
+        Assert.Null(restored.PhotoAsset);
+        Assert.Null(restored.PhotoAssetId);
+    }
+
+    /// <summary>
+    /// A historical version and a new version can reference one asset across a change of recorded path.
+    /// </summary>
+    [Fact]
+    public void PhotoVersionsShareAnOptionalAsset()
+    {
+        var start = DateTimeOffset.UtcNow;
+        var changed = start.AddDays(1);
+        var photo = new Photo { CreatedAt = start };
+        var asset = new PhotoAsset
+        {
+            CreatedAt = start,
+            RelativePath = "Originals/1973/Family.jpg",
+            FileHash = new string('c', 64),
+            FileSize = 4096,
+            FileType = "JPEG"
+        };
+        var archiveId = Guid.NewGuid();
+        var historical = new PhotoVersion(photo, archiveId, changed, asset)
+        {
+            RecordedAt = start,
+            FilePath = "Originals/1975/Family.jpg"
+        };
+        var current = new PhotoVersion(photo, asset) { RecordedAt = changed, FilePath = asset.RelativePath };
+
+        Assert.Equal(archiveId, historical.ArchiveId);
+        Assert.Equal(changed, historical.SupersededAt);
+        Assert.NotEqual(archiveId, current.ArchiveId);
+        Assert.Equal(DateTimeOffset.MaxValue, current.SupersededAt);
+        Assert.NotEqual(historical.FilePath, current.FilePath);
+        foreach (var version in new[] { historical, current })
+        {
+            Assert.Same(photo, version.Photo);
+            Assert.Equal(photo.Id, version.PhotoId);
+            Assert.Same(asset, version.PhotoAsset);
+            Assert.Equal(asset.Id, version.PhotoAssetId);
+        }
+    }
+
+    /// <summary>
     /// Distinct original paths can refer to the same managed bytes without losing either filename.
     /// </summary>
     [Fact]

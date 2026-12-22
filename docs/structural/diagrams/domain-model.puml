@@ -114,6 +114,7 @@ class PhotoVersion {
   +FileHash : string?
 }
 PhotoVersion "0..*" --> "1" Photo : Photo
+PhotoVersion "0..*" --> "0..1" PhotoAsset : PhotoAsset
 class Place {
   +CreatedAt : DateTimeOffset
   +DeletedAt : DateTimeOffset?

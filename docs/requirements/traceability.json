@@ -41,13 +41,11 @@
     "FR-051": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Isolated manual scenario and planned integration tests",
-      "implementation": "Planned",
-      "design": [
-        "photo-management"
-      ],
-      "automated": [],
-      "note": "No implementation evidence or acceptance yet"
+      "method": "Domain tests and planned relocation checks",
+      "implementation": "Optional asset reference on current and restored photo versions",
+      "design": ["photo-management", "photo-asset-domain"],
+      "automated": ["IT-087", "IT-088"],
+      "note": "The link is in memory only. Persistence, relocation and historical file retrieval remain planned."
     },
     "FR-052": {
       "classification": "Functionality",
@@ -1391,6 +1389,16 @@
     }
   },
   "automated": {
+    "IT-087": {
+      "title": "Keep unmanaged photo versions compatible",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetTests.cs",
+      "symbol": "PhotoVersionsAllowUnmanagedFiles"
+    },
+    "IT-088": {
+      "title": "Reference one asset from current and restored versions",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetTests.cs",
+      "symbol": "PhotoVersionsShareAnOptionalAsset"
+    },
     "IT-085": {
       "title": "Share an asset across distinct source occurrences",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetTests.cs",
