@@ -56,4 +56,4 @@ The current seed count is eight rows. Each has a distinct fixed CreatedUtc times
 
 ## Photo management direction
 
-[ADR 0003](decisions/0003-photo-management.md) describes the planned local API console importer and hosted metadata management. Existing photo registrations do not imply custody of the original files. The offline inventory reads available image metadata without registering files. Existing API console commands and retry rules remain unchanged.
+[ADR 0003](decisions/0003-photo-management.md) describes the planned local API console importer and hosted metadata management. Existing photo registrations do not imply custody of the original files. The offline inventory reads metadata, hashes files, identifies exact duplicates and suggests destinations without registering files. Existing API console commands and retry rules remain unchanged.

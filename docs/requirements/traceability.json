@@ -9,7 +9,7 @@
         "photo-management", "api-console-inventory", "inventory-architecture"
       ],
       "automated": ["IT-077", "IT-078", "IT-082"],
-      "note": "Enumeration only. AT-014 duplicate checks remain planned."
+      "note": "Enumeration only. See FR-049 and FR-050 for the preview."
     },
     "FR-048": {
       "classification": "Functionality",
@@ -23,24 +23,20 @@
     "FR-049": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Isolated manual scenario and planned integration tests",
-      "implementation": "Planned",
-      "design": [
-        "photo-management"
-      ],
-      "automated": [],
-      "note": "No implementation evidence or acceptance yet"
+      "method": "Offline inventory tests with synthetic files and planned import checks",
+      "implementation": "Exact duplicate grouping implemented for increment 3",
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081"],
+      "note": "Owner requested the inventory preview. Persistent deduplication and provenance remain planned."
     },
     "FR-050": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Isolated manual scenario and planned integration tests",
-      "implementation": "Planned",
-      "design": [
-        "photo-management"
-      ],
-      "automated": [],
-      "note": "No implementation evidence or acceptance yet"
+      "method": "Offline inventory tests with synthetic files and planned import checks",
+      "implementation": "Read-only destination suggestions implemented for increment 3",
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081"],
+      "note": "Owner requested the inventory preview. Verified copying and registration remain planned."
     },
     "FR-051": {
       "classification": "Functionality",
@@ -722,6 +718,7 @@
   },
   "useCases": {
     "UC-044": [
+      "FR-050",
       "FR-047",
       "FR-048",
       "FR-049",
@@ -859,6 +856,7 @@
         "FR-047",
         "FR-048",
         "FR-049",
+        "FR-050",
         "CR-003"
       ]
     },
@@ -1388,6 +1386,16 @@
     }
   },
   "automated": {
+    "IT-083": {
+      "title": "Hash the complete stream after seeking",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",
+      "symbol": "Inventory_HashesAllBytes"
+    },
+    "IT-084": {
+      "title": "Preview shared and colliding photo destinations",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",
+      "symbol": "Inventory_PreviewsDuplicatesAndNameCollisions"
+    },
     "IT-082": {
       "title": "Exercise inventory with injected source and metadata reader",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",

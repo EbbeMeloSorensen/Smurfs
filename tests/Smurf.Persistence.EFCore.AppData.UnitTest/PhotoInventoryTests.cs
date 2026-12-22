@@ -25,15 +25,22 @@ public sealed class PhotoInventoryTests
     public void Inventory_UsesInjectedSourceAndReader()
     {
         var source = new TestSource();
-        var inventory = new PhotoInventory(source, new TestReader());
+        var inventory = new PhotoInventory(source, new TestReader(), new TestChecksum());
         var entries = new List<InventoryEntry>();
         var failures = new List<string>();
         var summary = inventory.Run("fixture", entries.Add, (path, _) => failures.Add(path));
-        Assert.Equal(new InventorySummary(2, 7, 2), summary);
+        Assert.Equal(new InventorySummary(2, 7, 2, 1, 0, 0, 0), summary);
         Assert.Equal(["link", "locked"], failures);
         Assert.Equal("readError", entries[0].Metadata.Status);
+        Assert.Null(entries[0].Sha256);
+        Assert.Null(entries[0].SuggestedDestination);
         Assert.Equal("fixture-format", entries[1].Metadata.Format);
         Assert.False(source.Content.CanRead);
+    }
+
+    private sealed class TestChecksum : IPhotoChecksumCalculator
+    {
+        public string ComputeSha256(Stream stream) => new string('a', 64);
     }
 
     private sealed class TestReader : IPhotoMetadataReader
@@ -50,6 +57,75 @@ public sealed class PhotoInventoryTests
             report("link", "Skipped link.");
             visit(new("locked", "locked", 4, () => throw new UnauthorizedAccessException()));
             visit(new("available", "available", 3, () => Content));
+        }
+    }
+
+    /// <summary>
+    /// Checks the entire stream even after the metadata reader moved its position.
+    /// </summary>
+    [Fact]
+    public void Inventory_HashesAllBytes()
+    {
+        using var stream = new MemoryStream("abc"u8.ToArray());
+        stream.Position = 2;
+        Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            new Sha256PhotoChecksumCalculator().ComputeSha256(stream));
+        Assert.True(stream.CanRead);
+    }
+
+    /// <summary>
+    /// Shares a single destination across renamed duplicates and extends a colliding checksum suffix.
+    /// </summary>
+    [Fact]
+    public void Inventory_PreviewsDuplicatesAndNameCollisions()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var original = Convert.FromBase64String(CameraFixture);
+            var different = original.ToArray();
+            different[98] = (byte) 'X';
+            var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(different));
+            var later = root.CreateSubdirectory("B");
+            var earlier = root.CreateSubdirectory("A");
+            File.WriteAllBytes(Path.Combine(later.FullName, "photo.TIF"), different);
+            File.WriteAllBytes(Path.Combine(earlier.FullName, "Photo.tif"), original);
+            File.WriteAllBytes(Path.Combine(later.FullName, "renamed.tif"), original);
+            File.WriteAllBytes(Path.Combine(later.FullName, "copy.tif"), original);
+            var reserved = original.ToArray();
+            reserved[98] = (byte) 'Y';
+            File.WriteAllBytes(Path.Combine(earlier.FullName, $"photo_{hash[..8]}.TIF"), reserved);
+
+            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(),
+                new Sha256PhotoChecksumCalculator());
+            for (var pass = 0; pass < 2; pass++)
+            {
+                var entries = new List<InventoryEntry>();
+                var summary = inventory.Run(root.FullName, entries.Add, (_, message) => Assert.Fail(message));
+                Assert.Equal(new InventorySummary(5, 5L * original.Length, 0, 3, 1, 2, 2L * original.Length), summary);
+                var first = entries.Single(row => row.FileName == "Photo.tif");
+                Assert.Null(first.DuplicateOf);
+                Assert.Equal("Originals/2020/Photo.tif", first.SuggestedDestination);
+                foreach (var name in new[] { "copy.tif", "renamed.tif" })
+                {
+                    var duplicate = entries.Single(row => row.FileName == name);
+                    Assert.Equal(first.Path, duplicate.DuplicateOf);
+                    Assert.Equal(first.Sha256, duplicate.Sha256);
+                    Assert.Equal(first.SuggestedDestination, duplicate.SuggestedDestination);
+                }
+
+                var collision = entries.Single(row => row.FileName == "photo.TIF");
+                Assert.Equal(hash, collision.Sha256);
+                Assert.Null(collision.DuplicateOf);
+                Assert.Equal($"Originals/2020/photo_{hash[..12]}.TIF", collision.SuggestedDestination);
+            }
+
+            Assert.False(Directory.Exists(Path.Combine(root.FullName, "Originals")));
+            Assert.Equal(original, File.ReadAllBytes(Path.Combine(earlier.FullName, "Photo.tif")));
+        }
+        finally
+        {
+            root.Delete(true);
         }
     }
 
@@ -113,6 +189,11 @@ public sealed class PhotoInventoryTests
             Assert.Contains("broken.jpg", error.ToString());
             var rows = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
                 .Select(line => JsonSerializer.Deserialize<JsonElement>(line)).ToArray();
+            var preview = rows[..^1].ToDictionary(row => row.GetProperty("fileName").GetString()!);
+            Assert.Equal("Originals/UnknownYear/scan.dat", preview["scan.dat"].GetProperty("suggestedDestination").GetString());
+            Assert.Null(preview["notes.txt"].GetProperty("suggestedDestination").GetString());
+            Assert.Null(preview["broken.jpg"].GetProperty("suggestedDestination").GetString());
+            Assert.All(preview.Values, row => Assert.Equal(64, row.GetProperty("sha256").GetString()!.Length));
             var files = rows[..^1].ToDictionary(row => row.GetProperty("fileName").GetString()!,
                 row => row.GetProperty("metadata"));
             Assert.Equal("unreadable", files["broken.jpg"].GetProperty("status").GetString());
@@ -165,6 +246,12 @@ public sealed class PhotoInventoryTests
                 Assert.Equal(0, sizes[Path.Combine("2024", "Family trip", "notes.xmp")]);
                 Assert.Equal(3, rows[^1].GetProperty("files").GetInt32());
                 Assert.Equal(6, rows[^1].GetProperty("totalBytes").GetInt64());
+                var duplicate = rows[..^1].Single(row => row.GetProperty("duplicateOf").ValueKind == JsonValueKind.String);
+                Assert.Equal("photo.jpg", duplicate.GetProperty("duplicateOf").GetString());
+                Assert.Equal(1, rows[^1].GetProperty("duplicateGroups").GetInt32());
+                Assert.Equal(1, rows[^1].GetProperty("duplicateFiles").GetInt32());
+                Assert.Equal(3, rows[^1].GetProperty("duplicateBytes").GetInt64());
+                Assert.Equal(2, rows[^1].GetProperty("uniqueFiles").GetInt32());
                 Assert.Equal(0, rows[^1].GetProperty("failures").GetInt32());
             }
 

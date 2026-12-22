@@ -10,14 +10,20 @@ The [inventory use case](../structural/index.md#offline-photo-inventory) impleme
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images"
 ```
 
-Use `-s` or `--source` to select an existing folder. The command opens files for reading and detects formats from their contents with MetadataExtractor. It lists sidecars and unknown formats too. It does not calculate hashes, copy, rename or register files. Reading a cloud placeholder may trigger a download by the local sync client. Save redirected output outside the scanned tree. Treat reports as private because they can include GPS coordinates and filenames.
+Use `-s` or `--source` to select an existing folder. The command opens files for reading and detects formats from their contents with MetadataExtractor. It lists sidecars and unknown formats too. It streams the entire contents of each readable file for SHA-256. It never copies, renames or registers files. Reading a cloud placeholder may trigger a download by the local sync client. Save redirected output outside the scanned tree. Treat reports as private because they can include GPS coordinates and filenames.
 
-Standard output contains one JSON object per line, followed by a summary. Paths are relative to the source with native separators. Order is unspecified. Example for a single file on Windows:
+Standard output contains one JSON object per line, followed by a summary. Paths are relative to the source with native separators. Each folder lists its files first, followed by its subfolders depth-first. Both use ordinal name order. Example for a single file on Windows:
 
 ```json
-{"path":"2024\\IMG_1234.jpg","fileName":"IMG_1234.jpg","sizeBytes":3145728,"metadata":{"status":"read","format":"JPEG","width":2048,"height":1536,"cameraMake":"Sample","cameraModel":"Example","orientation":1,"dateTaken":"2024-07-18T14:23:05","originalDateText":"2024:07:18 14:23:05","captureYear":2024,"utcOffset":"+02:00","dateDigitized":null,"latitude":null,"longitude":null,"altitude":null}}
-{"files":1,"totalBytes":3145728,"failures":0}
+{"path":"2024\\IMG_1234.jpg","fileName":"IMG_1234.jpg","sizeBytes":3145728,"metadata":{"status":"read","format":"JPEG","width":2048,"height":1536,"cameraMake":"Sample","cameraModel":"Example","orientation":1,"dateTaken":"2024-07-18T14:23:05","originalDateText":"2024:07:18 14:23:05","captureYear":2024,"utcOffset":"+02:00","dateDigitized":null,"latitude":null,"longitude":null,"altitude":null},"sha256":"a7f3b812c904bf5ad09a76a9bf26ca20c70f03d876de5297eaa2043aef12fbbd","duplicateOf":null,"suggestedDestination":"Originals/2024/IMG_1234.jpg"}
+{"files":1,"totalBytes":3145728,"failures":0,"uniqueFiles":1,"duplicateGroups":0,"duplicateFiles":0,"duplicateBytes":0}
 ```
+
+**Duplicate detection.** The full lowercase `sha256` groups exact content within this run, including sidecars and files with malformed metadata. Later occurrences reference the first source-relative path in `duplicateOf` and share its proposed destination. A failed file read or detected size change leaves the hash and suggestion null. Scan a stable tree because a live scan cannot guarantee a consistent snapshot.
+
+**Summary.** `uniqueFiles` counts distinct successful hashes. `duplicateGroups` counts hashes seen at least twice. `duplicateFiles` and `duplicateBytes` count only occurrences after the first. Three identical 10-byte files contribute one unique file, one group, two extra files and 20 duplicate bytes. No files are removed.
+
+**Path preview.** For `read` and `partial` images, `suggestedDestination` uses forward slashes and starts with `Originals/`, followed by the candidate capture year or `UnknownYear`. The first image retains its filename. For different bytes at the same case-insensitive path, append an underscore and eight checksum characters before the extension. Extend by four characters on further conflicts, then use a numeric suffix if necessary. Unrecognized or unreadable files receive no suggestion. This preview assumes an empty destination. It neither probes a managed repository nor checks existing API registrations. Import must recheck actual destinations and accepted dates.
 
 Dimensions describe stored pixels before applying EXIF orientation. GPS uses signed decimal degrees and altitude in metres. EXIF capture and digitization timestamps remain local with the original capture offset separate. A partial original date can supply a candidate year while `dateTaken` remains null. Neither the digitization date, folder nor file timestamp substitutes for capture evidence. The report does not determine final placement.
 

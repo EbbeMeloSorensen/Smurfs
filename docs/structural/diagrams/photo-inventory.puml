@@ -6,6 +6,8 @@ skinparam classAttributeIconSize 0
 title Offline photo inventory (implemented)
 component "Smurfs.Application" as App {
   interface IPhotoInventorySource
+  interface IPhotoChecksumCalculator
+  class InventoryPreview
   interface IPhotoMetadataReader
   class InventoryFile
   class PhotoMetadata
@@ -15,12 +17,20 @@ component "Smurfs.Application" as App {
 }
 component "Smurfs.Infrastructure.Photos" as Infra {
   class "FileSystemPhotoInventorySource" as FS
+  class "Sha256PhotoChecksumCalculator" as Hash
   class "PhotoMetadataReader" as Reader
 }
 component "Smurfs.UI.Console.API" as CLI {
   class Program
   class "PhotoInventoryCommand" as Command
 }
+Hash .up.|> IPhotoChecksumCalculator
+Command ..> Hash : creates
+PhotoInventory --> IPhotoChecksumCalculator
+PhotoInventory ..> InventoryPreview
+InventoryPreview ..> InventoryEntry
+InventoryPreview ..> InventoryFile
+InventoryPreview ..> PhotoMetadata
 FS .up.|> IPhotoInventorySource
 Reader .up.|> IPhotoMetadataReader
 FS ..> InventoryFile : creates

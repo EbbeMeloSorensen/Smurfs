@@ -64,7 +64,7 @@ The [requirements](../requirements/index.md#managed-family-photos), [use cases](
 | 5. Verified local import | Exercise copying, registration, interruption and retries on fixtures. Add integrity checking before relocation. |
 | Later increments | Add corrections and relocation, associations, portable family export and private delivery independently. Defer visual similarity review and optional cloud originals. |
 
-Review each increment with its own tests and client-specific behavior diagrams before expanding scope. Only the inventory verb is implemented. No import command or endpoint is reserved here.
+Review each increment with its own tests and client-specific behavior diagrams before expanding scope. The inventory verb implements increments 1 through 3, including provisional placement against an empty destination. No import command or endpoint is reserved here.
 
 ## Review
 

@@ -6,6 +6,8 @@ participant PhotoInventory as Inventory
 participant FileSystemPhotoInventorySource as Source
 participant PhotoMetadataReader as Reader
 participant MetadataExtractor as Library
+participant Sha256PhotoChecksumCalculator as Hash
+participant InventoryPreview as Preview
 Operator -> CLI : inventory-photos --source folder
 CLI -> Inventory : Run(folder, emit, report) with local adapters
 Inventory -> Source : Visit(folder, inspect, report)
@@ -17,7 +19,12 @@ loop Directory entries
     Reader -> Library : Detect format and read metadata
     Library --> Reader : Tags or parsing issue
     Reader --> Inventory : PhotoMetadata
+    Inventory -> Hash : ComputeSha256(stream)
+    Hash -> Hash : Rewind and hash all bytes
+    Hash --> Inventory : Full digest
     Inventory -> Inventory : Dispose stream and account for failures
+    Inventory -> Preview : Add file, metadata and digest
+    Preview --> Inventory : First occurrence and suggested path
     Inventory -> CLI : Emit inventory entry
     CLI --> Operator : JSON line
   else Failed enumeration or skipped link

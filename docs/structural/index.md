@@ -87,7 +87,7 @@ Source: [api-client.puml](diagrams/api-client.puml). Components denote assemblie
 
 [Diagram source](diagrams/photo-inventory.puml) and [command workflow](../behavioral/api-console.md#offline-photo-inventory). Components represent assemblies. This view selects the inventory use case, its data contracts and local adapters. Framework and package types are omitted.
 
-The console composes the adapters and serializes each result. Application owns the two interfaces, stream lifetime, metadata failure handling and counts. The source supplies a relative path, original name, length and a way to open one file during its visit. The reader consumes the stream and returns application data. Only Smurfs.Infrastructure.Photos references MetadataExtractor directly. It references Application independently of the EF-backed Smurfs.Infrastructure project. No domain entity, mapping or database table is introduced.
+The console composes the adapters and serializes each result. Application owns the three interfaces, stream lifetime, failure handling and counts. InventoryPreview tracks the first relative path per digest and reserves suggested names for the current run. The infrastructure checksum calculator rewinds the same stream after metadata extraction and computes SHA-256 using the platform library. The source supplies a relative path, original name, length and a way to open one file during its visit. The reader consumes the stream and returns application data. Only Smurfs.Infrastructure.Photos references MetadataExtractor directly. It references Application independently of the EF-backed Smurfs.Infrastructure project. No domain entity, mapping or database table is introduced.
 
 ## Console use cases
 

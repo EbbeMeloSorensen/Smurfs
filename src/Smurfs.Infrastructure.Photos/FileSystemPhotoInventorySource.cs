@@ -25,14 +25,15 @@ public sealed class FileSystemPhotoInventorySource : IPhotoInventorySource
                     continue;
                 }
 
-                foreach (var entry in directory.EnumerateFileSystemInfos())
+                // Visit files first, then pop child folders in ordinal name order.
+                var entries = directory.GetFileSystemInfos().OrderBy(entry => entry.Name, StringComparer.Ordinal).ToArray();
+                foreach (var child in entries.OfType<DirectoryInfo>().Reverse())
                 {
-                    if (entry is DirectoryInfo child)
-                    {
-                        pending.Push(child);
-                        continue;
-                    }
+                    pending.Push(child);
+                }
 
+                foreach (var entry in entries.OfType<FileInfo>())
+                {
                     var path = Path.GetRelativePath(root.FullName, entry.FullName);
                     try
                     {
@@ -42,7 +43,7 @@ public sealed class FileSystemPhotoInventorySource : IPhotoInventorySource
                             continue;
                         }
 
-                        var size = ((FileInfo) entry).Length;
+                        var size = entry.Length;
                         visit(new InventoryFile(path, entry.Name, size, () => File.OpenRead(entry.FullName)));
                     }
                     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
