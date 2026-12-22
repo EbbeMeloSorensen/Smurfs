@@ -34,8 +34,10 @@ export interface DataCheckReport {
     relations: number;
     relationVersions: number;
     terms: number;
-    places: number;
     termVersions: number;
+    termRelations: number;
+    termRelationVersions: number;
+    places: number;
     placeVersions: number;
     photos: number;
     photoVersions: number;

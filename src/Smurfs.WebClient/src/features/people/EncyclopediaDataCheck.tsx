@@ -45,7 +45,9 @@ export default function EncyclopediaDataCheck({ scope }: { scope: DataScope }) {
                     <p style={{ marginTop: "1rem" }}>
                         {includePeople && <>Checked {report.people} people, {report.personVersions} person versions, {report.relations} relations,
                         and {report.relationVersions} relation versions.</>}
-                        {(scope === "Glossary" || scope === "Entire") && <> Checked {report.terms} terms and {report.termVersions} term versions.</>}
+                        {(scope === "Glossary" || scope === "Entire") && <> Checked {report.terms} terms, {report.termVersions} term versions,
+                        {" "}{report.termRelations} term relation{report.termRelations === 1 ? "" : "s"} and{" "}
+                        {report.termRelationVersions} term relation version{report.termRelationVersions === 1 ? "" : "s"}.</>}
                         {(scope === "Places" || scope === "Entire") && <> Checked {report.places} places and {report.placeVersions} place versions.</>}
                         {(scope === "Photos" || scope === "Entire") && <> Checked {report.photos} photos and {report.photoVersions} photo versions.</>}
                     </p>
@@ -64,11 +66,13 @@ export default function EncyclopediaDataCheck({ scope }: { scope: DataScope }) {
                                     <Table.Row key={index}>
                                         <Table.Cell>
                                             {recordLink(finding)}
+                                            {finding.rule.startsWith("termRelation.") && finding.intervals.map(version =>
+                                                <div key={version.archiveId}><small>Version ID {version.archiveId}</small></div>)}
                                             {finding.relationId && <div><small>Relation ID {finding.relationId}</small></div>}
                                         </Table.Cell>
                                         <Table.Cell title={finding.rule}>{finding.message}</Table.Cell>
                                         {includePeople && <Table.Cell>
-                                            {finding.intervals.map(interval => (
+                                            {!finding.rule.startsWith("termRelation.") && finding.intervals.map(interval => (
                                                 <div key={interval.archiveId} title={interval.archiveId}>
                                                     {interval.validFrom ?? "Unknown"} to {
                                                         interval.validTo === "9999-12-31" ? "Open-ended" : interval.validTo ?? "Unknown"}

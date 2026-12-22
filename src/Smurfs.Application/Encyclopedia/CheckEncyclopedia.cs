@@ -18,7 +18,7 @@ public static class CheckEncyclopedia
     /// </summary>
     public sealed record DataCheckReport(int People, int PersonVersions, int Relations, int RelationVersions,
         IReadOnlyList<DataCheckFinding> Findings, int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0,
-        int Photos = 0, int PhotoVersions = 0);
+        int Photos = 0, int PhotoVersions = 0, int TermRelations = 0, int TermRelationVersions = 0);
 
     /// <summary>
     /// Identifies a rule violation, its affected rows, and an available profile to open.
@@ -86,6 +86,18 @@ public static class CheckEncyclopedia
                 }
             }
 
+            var activeTermIds = terms.Select(term => term.Id).ToHashSet();
+            var termRelations = (snapshot.TermRelations ?? []).Where(row => row.DeletedAt == null).ToArray();
+            var termAssertions = (snapshot.TermRelationVersions ?? []).ToLookup(row => row.RelationId);
+            var termRelationVersionCount = 0;
+            foreach (var relation in termRelations)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var versions = termAssertions[relation.Id].ToArray();
+                termRelationVersionCount += versions.Length;
+                CheckTermRelation(relation, versions, activeTermIds, findings);
+            }
+
             var places = (snapshot.Places ?? []).Where(place => place.DeletedAt == null).ToArray();
             var placeVersions = (snapshot.PlaceVersions ?? []).ToLookup(version => version.PlaceId);
             var placeVersionCount = 0;
@@ -136,7 +148,7 @@ public static class CheckEncyclopedia
 
             return new DataCheckReport(people.Count, profiles.Sum(group => group.Count()), relations.Length,
                 relationVersionCount, findings, terms.Length, termVersionCount, places.Length, placeVersionCount,
-                photos.Length, photoVersionCount);
+                photos.Length, photoVersionCount, termRelations.Length, termRelationVersionCount);
         }
 
         private static void CheckLifeline(Guid id, EncyclopediaExport.PersonVersionRow[] versions,
@@ -226,6 +238,50 @@ public static class CheckEncyclopedia
                 LatestPossibleBirthDate = null,
                 EarliestPossibleDeathDate = null
             };
+
+        private static void CheckTermRelation(EncyclopediaExport.IdentityRow relation,
+            EncyclopediaExport.TermRelationVersionRow[] versions, IReadOnlySet<Guid> activeTerms,
+            List<DataCheckFinding> findings)
+        {
+            if (versions.Length == 0)
+            {
+                findings.Add(new("termRelation.missing-version", "Term relation",
+                    "The term relation has no current version.", null, relation.Id, null, []));
+                return;
+            }
+
+            foreach (var row in versions)
+            {
+                var subjectActive = activeTerms.Contains(row.SubjectTermId);
+                var objectActive = activeTerms.Contains(row.ObjectTermId);
+                Guid? termId = subjectActive ? row.SubjectTermId : objectActive ? row.ObjectTermId : null;
+                var name = string.IsNullOrWhiteSpace(row.Description) ? "Term relation" : row.Description;
+                void Report(string rule, string message) =>
+                    findings.Add(new("termRelation." + rule, name, message, null, relation.Id, null,
+                        [new DataCheckInterval(row.ArchiveId, null, null)], TermId: termId));
+
+                if (versions.Length > 1)
+                {
+                    Report("multiple-current-versions", "The term relation has more than one current version.");
+                }
+                if (row.SubjectTermId == row.ObjectTermId)
+                {
+                    Report("same-participant", "The two terms must be distinct.");
+                }
+                if (!subjectActive || !objectActive)
+                {
+                    Report("inactive-participant", "A related term is missing or soft-deleted.");
+                }
+                if (string.IsNullOrWhiteSpace(row.Description))
+                {
+                    Report("missing-description", "A description is required.");
+                }
+                if (row.RecordedAt < relation.CreatedAt || row.RecordedAt >= row.SupersededAt)
+                {
+                    Report("invalid-recording-time", "Check the term relation recording time.");
+                }
+            }
+        }
 
         private static void CheckRelation(Guid id, EncyclopediaExport.PersonRelationVersionRow[] versions,
             IReadOnlyDictionary<Guid, EncyclopediaExport.IdentityRow> people,

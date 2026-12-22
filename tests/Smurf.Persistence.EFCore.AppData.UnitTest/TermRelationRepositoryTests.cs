@@ -74,6 +74,15 @@ public sealed class TermRelationRepositoryTests
         Assert.True(await terms.SoftDeleteRelationAsync(second.Id, start.AddHours(1), ct));
         Assert.Null(await terms.FindCurrentRelationAsync(second.Id, ct));
         Assert.NotNull(await terms.FindCurrentRelationAsync(relation.Id, ct));
+        var check = new CheckEncyclopedia.Handler(reads);
+        foreach (var selection in new[] { DataScope.Glossary, DataScope.Entire })
+        {
+            var report = await check.Handle(new(selection), ct);
+            Assert.Equal(1, report.TermRelations);
+            Assert.Equal(1, report.TermRelationVersions);
+            Assert.Empty(report.Findings);
+        }
+
         Assert.True(await terms.SoftDeleteAsync(other.Id, now, ct));
         Assert.Null(await terms.FindCurrentRelationAsync(relation.Id, ct));
         Assert.True(await terms.SoftDeleteRelationAsync(relation.Id, now.AddHours(1), ct));
@@ -102,5 +111,35 @@ public sealed class TermRelationRepositoryTests
             Assert.Equal(preview.Received, result.Received);
             Assert.Equal(JsonSerializer.Serialize(snapshot), JsonSerializer.Serialize(await reads.ExportAsync(ct, selection)));
         }
+
+        context.ChangeTracker.Clear();
+        var missing = new TermRelation { CreatedAt = start };
+        context.TermRelations.Add(missing);
+        var malformed = new TermRelationVersion(new TermRelation { CreatedAt = now })
+        {
+            RecordedAt = start,
+            SubjectTermId = subject.Id,
+            ObjectTermId = other.Id,
+            Description = " "
+        };
+        context.TermRelationVersions.Add(malformed);
+        await context.SaveChangesAsync(ct);
+        foreach (var selection in new[] { DataScope.Glossary, DataScope.Entire })
+        {
+            var report = await check.Handle(new(selection), ct);
+            Assert.Equal(2, report.TermRelations);
+            Assert.Equal(1, report.TermRelationVersions);
+            Assert.Contains(report.Findings, finding => finding.Rule == "termRelation.missing-version" &&
+                finding.RelationId == missing.Id);
+            Assert.Contains(report.Findings, finding => finding.Rule == "termRelation.inactive-participant" &&
+                finding.TermId == subject.Id && finding.Intervals.Single().ArchiveId == malformed.ArchiveId);
+            Assert.Contains(report.Findings, finding => finding.Rule == "termRelation.missing-description");
+            Assert.Contains(report.Findings, finding => finding.Rule == "termRelation.invalid-recording-time");
+        }
+
+        var people = await check.Handle(new(DataScope.People), ct);
+        Assert.Equal(0, people.TermRelations);
+        Assert.Equal(0, people.TermRelationVersions);
+        Assert.Empty(people.Findings);
     }
 }

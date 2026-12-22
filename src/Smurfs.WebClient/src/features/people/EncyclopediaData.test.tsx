@@ -133,10 +133,32 @@ async function verifyDownload(scope: string, filename: string) {
     }
 }
 
+test.each(["Glossary", "Entire"])("checks current term relations in %s", async scope => {
+    const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
+    check.mockResolvedValueOnce({
+        people: 0, personVersions: 0, relations: 0, relationVersions: 0, terms: 3, termVersions: 3,
+        termRelations: 2, termRelationVersions: 1, places: 0, placeVersions: 0, photos: 0, photoVersions: 0,
+        findings: [{
+            rule: "termRelation.inactive-participant", recordName: "contains", message: "A related term is missing.",
+            personId: null, relationId: "relation", profileOn: null, termId: "atlas",
+            intervals: [{ archiveId: "version", validFrom: null, validTo: null }]
+        }]
+    });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: scope } });
+    fireEvent.click(screen.getByText("Check data"));
+    expect(await screen.findByText(/2 term relations and 1 term relation version\./)).toBeVisible();
+    expect(check).toHaveBeenCalledWith(scope);
+    expect(screen.getByRole("link", { name: "contains" })).toHaveAttribute("href", "/glossary/atlas");
+    expect(screen.getByText("Relation ID relation")).toBeVisible();
+    expect(screen.getByText("Version ID version")).toBeVisible();
+    expect(screen.queryByText("Unknown to Unknown")).toBeNull();
+});
+
 test("reports dataset violations with links to the affected records", async () => {
     const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
     check.mockResolvedValueOnce({
-        people: 1, personVersions: 2, relations: 1, relationVersions: 1, terms: 0, termVersions: 0, places: 0, placeVersions: 0, photos: 0, photoVersions: 0,
+        people: 1, personVersions: 2, relations: 1, relationVersions: 1, terms: 0, termVersions: 0, termRelations: 0, termRelationVersions: 0, places: 0, placeVersions: 0, photos: 0, photoVersions: 0,
         findings: [
             {
                 rule: "person.birth-bound", recordName: "Ada Lovelace", message: "Birth bound is outside the first interval.",
@@ -308,7 +330,7 @@ test("validates and restores Photos separately and requires CLEAR PHOTOS", async
 test("links place findings and warns about older combined backups", async () => {
     const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
     check.mockResolvedValueOnce({
-        people: 0, personVersions: 0, relations: 0, relationVersions: 0, terms: 0, termVersions: 0,
+        people: 0, personVersions: 0, relations: 0, relationVersions: 0, terms: 0, termVersions: 0, termRelations: 0, termRelationVersions: 0,
         places: 2, placeVersions: 2, photos: 0, photoVersions: 0, findings: [{
             rule: "place.content", recordName: "Oslo", message: "Invalid latitude.", placeId: "oslo",
             personId: null, relationId: null, profileOn: null, intervals: []
@@ -330,7 +352,7 @@ test("links place findings and warns about older combined backups", async () => 
 test("links photo findings and warns when combined backups omit photos", async () => {
     const check = agent.Encyclopedia.check as jest.MockedFunction<typeof agent.Encyclopedia.check>;
     check.mockResolvedValueOnce({
-        people: 0, personVersions: 0, relations: 0, relationVersions: 0, terms: 0, termVersions: 0,
+        people: 0, personVersions: 0, relations: 0, relationVersions: 0, terms: 0, termVersions: 0, termRelations: 0, termRelationVersions: 0,
         places: 0, placeVersions: 0, photos: 2, photoVersions: 2, findings: [{
             rule: "photo.content", recordName: "oslo.jpg", message: "Invalid orientation.", photoId: "oslo",
             personId: null, relationId: null, profileOn: null, intervals: []

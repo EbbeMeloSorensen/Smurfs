@@ -184,7 +184,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-022 Check current Encyclopedia data
 
 - **Actor and goal** — An authenticated operator checks the active dataset against current business rules.
-- **Scenario** — In **Data tools**, select **Check data** to review counts and findings from a read-only snapshot. The selected scope determines whether the check covers glossary terms, places, photo registrations, people and relations, or all four collections. It checks non-superseded versions on active records, including deceased people and past valid-time intervals. Findings identify issues such as lifespan bounds, gaps, overlaps, identical neighboring profiles, and inactive relation participants. Follow available links to inspect affected records.
+- **Scenario** — In **Data tools**, select **Check data** to review counts and findings from a read-only snapshot. The selected scope determines whether the check covers terms and term relations, places, photo registrations, people and person relations, or all four collections. It checks non-superseded versions on active records, including deceased people and past valid-time intervals. Findings identify issues such as lifespan bounds, gaps, overlaps, identical neighboring profiles, and inactive relation participants. Follow available links to inspect affected records.
 - **Requirements** — See the [UC-022 mapping](../_generated/traceability.md#uc-022).
 
 ## UC-023 Create a glossary term
