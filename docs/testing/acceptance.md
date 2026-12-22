@@ -229,7 +229,7 @@ For the hosted WebClient, reload `/smurfs` and confirm it loads the client. Requ
 
 **Planned for UC-044.** Create a temporary nested tree with an event folder, two byte-identical images, a scan without a date and an unreadable entry. Record paths and checksums. Disconnect the API.
 
-**Procedure and expected result** — Run inventory twice. Confirm coverage and the explicit failure. Compare the tree before and after. Once extraction and hashing land, expect one duplicate group, original paths and UnknownYear for the scan. Verify a known year without inventing a day.
+**Procedure and expected result** — Run `inventory-photos --source <folder>` twice with an invalid API base URL. Use a directory with denied enumeration or a junction for the error case. Expect exit 1 with diagnostics, relative paths and byte counts for reachable files. Remove the obstacle and expect exit 0 with matching totals. Compare the tree before and after. Once extraction and hashing land, expect one duplicate group, original paths and UnknownYear for the scan. Verify a known year without inventing a day.
 
 ## AT-015 Copy and repeat a photo import
 

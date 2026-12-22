@@ -8,7 +8,7 @@ Date: 2026-12-22
 
 The family needs to preserve original photographs and their meaning even after Smurfs is retired. The existing Images tree and its synchronized copy may contain duplicates, misfiled photographs and useful event names. Neither copy is a migration target.
 
-**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 6 preserves registrations and history. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console currently handles authentication and Smurf commands only.
+**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 6 preserves registrations and history. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console now also supports [offline inventory](../behavioral/api-console.md#offline-photo-inventory). Other photo commands remain proposals.
 
 ## Options
 
@@ -64,7 +64,7 @@ The [requirements](../requirements/index.md#managed-family-photos), [use cases](
 | 5. Verified local import | Exercise copying, registration, interruption and retries on fixtures. Add integrity checking before relocation. |
 | Later increments | Add corrections and relocation, associations, portable family export and private delivery independently. Defer visual similarity review and optional cloud originals. |
 
-Review each increment with its own tests and client-specific behavior diagrams before expanding scope. No ingestion command spelling or endpoint is reserved here.
+Review each increment with its own tests and client-specific behavior diagrams before expanding scope. Only the inventory verb is implemented. No import command or endpoint is reserved here.
 
 ## Review
 

@@ -2,6 +2,29 @@
 
 `Smurfs.UI.Console.API` realizes [UC-007 authentication](../requirements/use-cases.md#uc-007-authenticate-api-access), [UC-002 creation](../requirements/use-cases.md#uc-002-create-a-smurf), and [UC-003 listing](../requirements/use-cases.md#uc-003-list-smurfs). Like the direct-persistence console, it executes one command and exits. Login is retained between separate processes, rather than by a menu. Catalog commands never request credentials or other input. The server owns Identity, validation, and persistence.
 
+## Offline photo inventory
+
+The first increment of [UC-044](../requirements/use-cases.md#uc-044-inventory-a-photo-collection) enumerates a local directory tree. Run it from the repository root without starting the API or signing in.
+
+```powershell
+dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images"
+```
+
+Use `-s` or `--source` to select an existing folder. The command reads filesystem entries and sizes only. It lists every file, including sidecars and unknown formats. It does not open image content, infer dates, calculate hashes, copy files or register photos. Redirect output outside the scanned tree if saving a report.
+
+Standard output contains one JSON object per line, followed by a summary. Paths are relative to the source with native separators. Order is unspecified. The example shows a Windows path.
+
+```json
+{"path":"2024\\Family trip\\IMG_1234.jpg","sizeBytes":3145728}
+{"files":1,"totalBytes":3145728,"failures":0}
+```
+
+A complete scan exits 0, including an empty folder. Unavailable directories, failed size queries and skipped symbolic links or junctions produce diagnostics on standard error and exit 1. The command continues with other reachable entries. Counts include only listed files. Invalid syntax exits 2. File sizes do not establish that the image contents are readable. The online setup below applies only to API operations.
+
+![Offline photo inventory](../_generated/diagrams/behavioral/diagrams/api-console-inventory.svg)
+
+[Diagram source](diagrams/api-console-inventory.puml) and [AT-014](../testing/acceptance.md#at-014-inventory-without-writes).
+
 ## Setup and lifetime
 
 Start `dotnet run --project src/Smurfs.API --launch-profile https` with a trusted development certificate, then `dotnet run --project src/Smurfs.UI.Console.API -- login` in another terminal. Development accounts include `bob@test.com` / `Pa$$w0rd`. Only the server initializes databases.

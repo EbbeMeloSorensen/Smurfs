@@ -1,0 +1,19 @@
+@startuml
+title API console - offline photo inventory
+actor Operator
+participant "API console" as CLI
+participant PhotoInventory as Inventory
+participant "Local filesystem" as Files
+Operator -> CLI : inventory-photos --source folder
+CLI -> Inventory : Run(source, stdout, stderr)
+loop Pending directories
+  Inventory -> Files : Enumerate entries and sizes
+  alt Accessible entry
+    Inventory -> Inventory : Queue directory or emit relative path and size
+  else Failed read or link
+    Inventory --> Operator : Diagnostic on stderr
+  end
+end
+Inventory --> Operator : JSON summary on stdout
+Inventory --> CLI : Complete (0) or incomplete (1)
+@enduml

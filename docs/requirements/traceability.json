@@ -2,14 +2,14 @@
   "requirements": {
     "FR-047": {
       "classification": "Functionality",
-      "status": "Proposed",
-      "method": "Isolated manual scenario and planned integration tests",
-      "implementation": "Planned",
+      "status": "Approved (owner request for increment 1 offline inventory)",
+      "method": "Temporary directory tests and console smoke checks",
+      "implementation": "Implemented in Smurfs.UI.Console.API",
       "design": [
-        "photo-management"
+        "photo-management", "api-console-inventory"
       ],
-      "automated": [],
-      "note": "No implementation evidence or acceptance yet"
+      "automated": ["IT-077", "IT-078"],
+      "note": "Enumeration only. AT-014 metadata and duplicate checks remain planned."
     },
     "FR-048": {
       "classification": "Functionality",
@@ -1063,6 +1063,11 @@
     }
   },
   "design": {
+    "api-console-inventory": {
+      "title": "Offline photo inventory",
+      "path": "behavioral/api-console.md",
+      "anchor": "offline-photo-inventory"
+    },
     "photo-management": {
       "title": "Photo management proposal",
       "path": "decisions/0003-photo-management.md",
@@ -1380,6 +1385,16 @@
     }
   },
   "automated": {
+    "IT-077": {
+      "title": "Enumerate a disposable tree twice without modifying its files",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",
+      "symbol": "Inventory_ListsNestedFilesWithoutChangingSources"
+    },
+    "IT-078": {
+      "title": "Distinguish empty and missing inventory sources",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoInventoryTests.cs",
+      "symbol": "Inventory_ReportsMissingSourcesWithoutCreatingThem"
+    },
     "IT-001": {
       "title": "Fresh migration",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PersistenceBaselineTests.cs",

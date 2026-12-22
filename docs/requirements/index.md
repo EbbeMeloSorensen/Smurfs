@@ -195,7 +195,7 @@ An authenticated operator can independently show places and photos with coordina
 
 ## Managed family photos
 
-Phase 1 records intended behavior only. See [ADR 0003](../decisions/0003-photo-management.md) for owner decisions and open design questions. The existing registration features remain unchanged. The following capabilities are planned in small increments.
+Phase 1 records intended behavior only. See [ADR 0003](../decisions/0003-photo-management.md) for owner decisions and open design questions. The existing registration features remain unchanged. The [offline inventory](../behavioral/api-console.md#offline-photo-inventory) implements FR-047. Further capabilities are planned in small increments.
 
 ### FR-047 Inventory a local photo collection
 
