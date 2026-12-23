@@ -156,7 +156,11 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
         try
         {
             Assert.Throws<IOException>(() => storage.IsOccupied("Originals/2020/Scan.jpg"));
-            Assert.Empty(_source.GetFileSystemInfos());
+            var input = Path.Combine(_source.FullName, "Scan.tif");
+            File.WriteAllBytes(input, Convert.FromBase64String(PhotoInventoryTests.CameraFixture));
+            var copy = await RunVerbAsync("copy-photos", _repository.FullName);
+            Assert.Equal(1, copy.Exit);
+            Assert.Single(_source.GetFileSystemInfos());
         }
         finally
         {
@@ -164,7 +168,124 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
         }
     }
 
-    private async Task<(int Exit, string Output, string Error)> RunConsoleAsync(string root, params string[] arguments)
+    /// <summary>
+    /// Exercises the copy verb, collisions, exact duplicates, sidecars and retry through the console.
+    /// </summary>
+    [Fact]
+    public async Task CopiesOriginalsOnce()
+    {
+        var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        var input = Path.Combine(_source.CreateSubdirectory("A").FullName, "Scan.tif");
+        File.WriteAllBytes(input, bytes);
+        File.WriteAllBytes(Path.Combine(_source.CreateSubdirectory("B").FullName, "Other.tif"), bytes);
+        File.WriteAllText(Path.Combine(_source.FullName, "notes.txt"), "sidecar");
+        var folder = _repository.CreateSubdirectory("Originals/2020");
+        var existing = Path.Combine(folder.FullName, "Scan.tif");
+        File.WriteAllText(existing, "keep");
+        var target = Path.Combine(folder.FullName, $"Scan_{hash[..8]}.tif");
+
+        var first = await RunVerbAsync("copy-photos", _repository.FullName);
+        Assert.True(first.Exit == 0, first.Error);
+        Assert.Contains("\"copied\":1", first.Output);
+        Assert.Contains("\"duplicates\":1", first.Output);
+        Assert.Contains("\"skipped\":1", first.Output);
+        Assert.Equal(bytes, File.ReadAllBytes(target));
+        var again = await RunVerbAsync("copy-photos", _repository.FullName);
+        Assert.True(again.Exit == 0, again.Error);
+        Assert.Contains("\"reused\":1", again.Output);
+        Assert.Contains("\"copied\":0", again.Output);
+        Assert.Equal(bytes, File.ReadAllBytes(input));
+        Assert.Equal("keep", File.ReadAllText(existing));
+        Assert.Equal(2, _repository.GetFiles("*", SearchOption.AllDirectories).Length);
+    }
+
+    /// <summary>
+    /// Checks the write command rejects overlapping trees and a directory occupying a target.
+    /// </summary>
+    [Fact]
+    public async Task CopyRejectsUnsafeLayout()
+    {
+        var input = Path.Combine(_source.FullName, "Scan.tif");
+        var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
+        File.WriteAllBytes(input, bytes);
+        var overlap = await RunVerbAsync("copy-photos", _source.FullName);
+        Assert.Equal(1, overlap.Exit);
+        Assert.Single(_source.GetFileSystemInfos());
+        var blocker = _repository.CreateSubdirectory("Originals/2020/Scan.tif");
+        var blocked = await RunVerbAsync("copy-photos", _repository.FullName);
+        Assert.Equal(1, blocked.Exit);
+        Assert.Contains("\"failures\":1", blocked.Output);
+        Assert.Empty(blocker.GetFileSystemInfos());
+        Assert.Empty(_repository.GetFiles("*", SearchOption.AllDirectories));
+        Assert.Equal(bytes, File.ReadAllBytes(input));
+    }
+
+    /// <summary>
+    /// Rejects changed bytes, a corrupt stage or a competing publisher without leaking a temporary file.
+    /// </summary>
+    [Theory]
+    [InlineData("changed")]
+    [InlineData("corrupt")]
+    [InlineData("race")]
+    [InlineData("interrupted")]
+    public void ProtectsPublication(string scenario)
+    {
+        var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        var input = Path.Combine(_source.FullName, "Scan.tif");
+        var target = Path.Combine(_repository.FullName, "Originals/2020/Scan.tif");
+        var entry = new InventoryEntry("Scan.tif", "Scan.tif", bytes.Length, new("read"), hash, null, null);
+        if (scenario == "changed")
+        {
+            bytes[0] ^= 1;
+        }
+
+        File.WriteAllBytes(input, bytes);
+        var storage = new LocalPhotoRepository(_repository.FullName, new PublicationChecksums(scenario, target));
+        Assert.Throws<IOException>(() => storage.Publish(_source.FullName, entry, "Originals/2020/Scan.tif"));
+        Assert.Equal(bytes, File.ReadAllBytes(input));
+        Assert.Empty(_repository.GetFiles("*.tmp", SearchOption.AllDirectories));
+        if (scenario == "race")
+        {
+            Assert.Equal("winner", File.ReadAllText(target));
+        }
+        else
+        {
+            Assert.False(File.Exists(target));
+        }
+    }
+
+    private sealed class PublicationChecksums(string scenario, string target) : IPhotoChecksumCalculator
+    {
+        /// <inheritdoc />
+        public string ComputeSha256(Stream stream)
+        {
+            if (stream is FileStream file && file.Name.EndsWith(".tmp", StringComparison.Ordinal))
+            {
+                if (scenario == "race")
+                {
+                    File.WriteAllText(target, "winner");
+                }
+                else if (scenario == "corrupt")
+                {
+                    file.Position = 0;
+                    file.WriteByte(0);
+                }
+                else if (scenario == "interrupted")
+                {
+                    throw new IOException("Simulated verification failure.");
+                }
+            }
+
+            return new Sha256PhotoChecksumCalculator().ComputeSha256(stream);
+        }
+    }
+
+    private Task<(int Exit, string Output, string Error)> RunConsoleAsync(string root, params string[] arguments) =>
+        RunVerbAsync("inventory-photos", root, arguments);
+
+    private async Task<(int Exit, string Output, string Error)> RunVerbAsync(string verb, string root, params string[] arguments)
     {
         var info = new ProcessStartInfo("dotnet")
         {
@@ -180,7 +301,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
         info.ArgumentList.Add("--runtimeconfig");
         info.ArgumentList.Add(Path.ChangeExtension(typeof(LocalPhotoRepositoryTests).Assembly.Location, ".runtimeconfig.json"));
         info.ArgumentList.Add(typeof(PhotoInventoryCommand).Assembly.Location);
-        info.ArgumentList.Add("inventory-photos");
+        info.ArgumentList.Add(verb);
         info.ArgumentList.Add("--source");
         info.ArgumentList.Add(_source.FullName);
         foreach (var argument in arguments)

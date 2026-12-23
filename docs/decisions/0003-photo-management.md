@@ -46,7 +46,7 @@ Use the accepted local capture year. A known year with no month still qualifies.
 
 Increment 4g implements the [registration and outcome lookup](../behavioral/http-api.md#register-a-managed-original) in step 3. The server persists an operation receipt with the registration. The caller owns the operation ID and retains the command until it resolves the result. Receipts are operational data outside the portable and native JSON formats. Clearing the photo scope ends the retry window.
 
-The local import workflow remains planned:
+The local import workflow is partially implemented. Copying can run independently.
 
 1. Inventory, check for existing bytes and plan the destination. Verify that an existing registered asset is present before declaring success. Report missing or mismatched content for reconciliation.
 2. Keep recoverable progress locally. Stage a copy, verify its full checksum against the inventoried bytes and publish without overwriting another file. Stop and report if the source changed.
@@ -68,7 +68,7 @@ The [requirements](../requirements/index.md#managed-family-photos), [use cases](
 | 5. Verified local import | Exercise copying, registration, interruption and retries on fixtures. Add integrity checking before relocation. |
 | Later increments | Add corrections and relocation, associations, portable family export and private delivery independently. Defer visual similarity review and optional cloud originals. |
 
-Review each increment with its own tests and client-specific behavior diagrams before expanding scope. The default inventory implements increments 1 through 3 against an empty destination. Increment 4h adds an opt-in [repository preview](../behavioral/api-console.md#repository-inventory) using authenticated lookups. Increment 5a adds [read-only local checks](../behavioral/api-console.md#local-photo-repository) for configured destinations and registered originals. Verified copying and import remain planned.
+Review each increment with its own tests and client-specific behavior diagrams before expanding scope. The default inventory implements increments 1 through 3 against an empty destination. Increment 4h adds an opt-in [repository preview](../behavioral/api-console.md#repository-inventory) using authenticated lookups. Increment 5a adds [read-only local checks](../behavioral/api-console.md#local-photo-repository) for configured destinations and registered originals. Increment 5b adds [verified offline copying](../behavioral/api-console.md#verified-local-copying). Coordinated registration and durable recovery remain planned.
 
 ## Review
 

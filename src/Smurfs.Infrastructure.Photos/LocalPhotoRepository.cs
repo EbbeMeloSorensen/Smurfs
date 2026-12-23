@@ -3,9 +3,9 @@ using Smurfs.Application.Encyclopedia.Inventory;
 namespace Smurfs.Infrastructure.Photos;
 
 /// <summary>
-/// Inspects an existing local repository. These read-only checks must be repeated at publication time.
+/// Validates local destinations and publishes verified copies without replacing existing originals.
 /// </summary>
-public sealed class LocalPhotoRepository : IPhotoRepositoryStorage
+public sealed class LocalPhotoRepository : IPhotoPublisher
 {
     private readonly string _root;
 
@@ -16,7 +16,7 @@ public sealed class LocalPhotoRepository : IPhotoRepositoryStorage
     /// </summary>
     public LocalPhotoRepository(string root, IPhotoChecksumCalculator checksums)
     {
-        if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root) || root.StartsWith(@"\\", StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root) || root.Replace('/', '\\').StartsWith(@"\\", StringComparison.Ordinal))
         {
             throw new ArgumentException("PhotoRepository:Root must be an absolute local directory.");
         }
@@ -50,6 +50,69 @@ public sealed class LocalPhotoRepository : IPhotoRepositoryStorage
         using var stream = File.OpenRead(file);
         return stream.Length == size && string.Equals(_checksums.ComputeSha256(stream), sha256, StringComparison.OrdinalIgnoreCase)
             && stream.Length == size ? OriginalStatus.Verified : OriginalStatus.Mismatch;
+    }
+
+    /// <inheritdoc />
+    public void Publish(string source, InventoryEntry entry, string destination)
+    {
+        ValidateSource(source);
+        var directory = CheckDirectory(source);
+        var path = Path.GetFullPath(entry.Path, directory);
+        if (Path.IsPathRooted(entry.Path) || !Contains(directory, path) ||
+            Path.GetRelativePath(directory, path) != entry.Path || entry.Sha256 == null)
+        {
+            throw new ArgumentException("Expected an inventoried source-relative file with a checksum.");
+        }
+
+        CheckDirectory(Path.GetDirectoryName(path)!);
+        RejectLink(File.GetAttributes(path));
+        using var input = File.OpenRead(path);
+        if (input.Length != entry.SizeBytes || IsOccupied(destination))
+        {
+            throw new IOException("The source size changed or the destination is occupied. Run inventory again.");
+        }
+
+        var target = Path.Combine(_root, destination.Replace('\\', '/'));
+        var folder = Path.GetDirectoryName(target)!;
+        var originals = Path.GetDirectoryName(folder)!;
+        Directory.CreateDirectory(originals);
+        CheckDirectory(originals);
+        Directory.CreateDirectory(folder);
+        CheckDirectory(folder);
+        var stage = Path.Combine(folder, $".smurfs-{Guid.NewGuid():N}.tmp");
+        var pending = false;
+        try
+        {
+            using (var output = new FileStream(stage, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            {
+                pending = true;
+                input.CopyTo(output);
+                output.Flush(flushToDisk: true);
+                if (output.Length != entry.SizeBytes || _checksums.ComputeSha256(output) != entry.Sha256 ||
+                    input.Length != entry.SizeBytes || _checksums.ComputeSha256(input) != entry.Sha256)
+                {
+                    throw new IOException("Source changed or staged copy failed SHA-256 verification.");
+                }
+            }
+
+            CheckDirectory(folder);
+            RejectLink(File.GetAttributes(stage));
+            if (IsOccupied(destination))
+            {
+                throw new IOException("Destination became occupied during copying.");
+            }
+
+            File.Move(stage, target, overwrite: false);
+            pending = false;
+        }
+        finally
+        {
+            if (pending)
+            {
+                CheckDirectory(folder);
+                File.Delete(stage);
+            }
+        }
     }
 
     private string? Resolve(string relativePath)

@@ -1,0 +1,42 @@
+@startuml
+title API console - Copy verified originals locally
+actor Operator
+participant Program
+participant PhotoInventoryCommand as CLI
+participant PhotoCopy as Copy
+participant PhotoInventory as Scan
+participant LocalPhotoRepository as Disk
+participant Sha256PhotoChecksumCalculator as Hash
+Operator -> Program : copy-photos --source inbox --repository-root root
+Program -> CLI : Copy with resolved root
+CLI -> Copy : Run
+Copy -> Disk : ValidateSource
+Copy -> Scan : Scan without planning destinations
+Scan --> Copy : Entries and failures
+alt scan failed
+  Copy --> CLI : Stop before writing
+else successful scan
+  loop Each distinct eligible image digest
+    loop Candidate names until free or verified
+      Copy -> Disk : Verify relative path, size and digest
+      Disk --> Copy : Mismatch, missing or verified
+    end
+    alt matching original
+      Copy -> CLI : Report reused
+    else free candidate
+      Copy -> Disk : Publish
+      Disk -> Disk : Recheck paths, create stage, copy and flush
+      Disk -> Hash : Hash stage and source against inventory
+      alt verification, access or publication failure
+        Disk -> Disk : Clean up own pending stage
+        Disk --> Copy : Failure
+        Copy -> CLI : Report failure and stop
+      else verified and destination still free
+        Disk -> Disk : Move without overwrite
+        Copy -> CLI : Report copied
+      end
+    end
+  end
+end
+CLI --> Operator : JSON lines and totals
+@enduml

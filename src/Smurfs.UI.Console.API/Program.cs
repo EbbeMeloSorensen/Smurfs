@@ -13,14 +13,44 @@ namespace Smurfs.UI.Console.API;
 internal static class Program
 {
     private static Task<int> Main(string[] args) =>
-        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos>(args)
+        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos>(args)
             .MapResult(
                 (Login options) => RunAsync(console => console.LoginAsync(options)),
                 (Logout _) => RunAsync(console => console.LogoutAsync()),
                 (CreateOptions options) => RunAsync(console => console.CreateAsync(options)),
                 (ListOptions options) => RunAsync(console => console.ListAsync(options)),
                 (InventoryPhotos options) => InventoryAsync(options),
+                (CopyPhotos options) => CopyAsync(options),
                 errors => Task.FromResult(errors.All(error => error.StopsProcessing) ? 0 : 2));
+
+    private static Task<int> CopyAsync(CopyPhotos options)
+    {
+        try
+        {
+            var root = ResolveRoot(options.RepositoryRoot);
+            if (string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(options.Source))
+            {
+                System.Console.Error.WriteLine("Specify --source and configure a repository with --repository-root or PhotoRepository:Root.");
+                return Task.FromResult(2);
+            }
+
+            return Task.FromResult(PhotoInventoryCommand.Copy(options.Source, root, System.Console.Out, System.Console.Error));
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            System.Console.Error.WriteLine(exception.Message);
+            return Task.FromResult(1);
+        }
+    }
+
+    private static string? ResolveRoot(string? root)
+    {
+        using var settings = new ConfigurationManager();
+        settings.SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddEnvironmentVariables();
+        return root ?? settings["PhotoRepository:Root"];
+    }
 
     private static Task<int> InventoryAsync(InventoryPhotos options)
     {
@@ -32,11 +62,7 @@ internal static class Program
 
         try
         {
-            using var settings = new ConfigurationManager();
-            settings.SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: true)
-                .AddEnvironmentVariables();
-            options.RepositoryRoot ??= settings["PhotoRepository:Root"];
+            options.RepositoryRoot = ResolveRoot(options.RepositoryRoot);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
         {

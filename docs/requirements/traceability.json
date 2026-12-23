@@ -33,10 +33,10 @@
       "classification": "Functionality",
       "status": "Proposed",
       "method": "Offline inventory and SQLite repository tests with planned import checks",
-      "implementation": "Read-only suggestions against scan groups, catalog registrations and configured local files",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111"],
-      "note": "Registration is available through the API. Verified local copying remains planned."
+      "implementation": "Inventory suggestions and verified offline publication",
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114"],
+      "note": "Offline copying and API registration are separate operations."
     },
     "FR-051": {
       "classification": "Functionality",
@@ -104,10 +104,10 @@
       "classification": "++ Architecture",
       "status": "Proposed",
       "method": "Temporary filesystem and SQLite integration tests",
-      "implementation": "Read-only local repository configuration and destination validation",
-      "design": ["photo-management", "local-photo-repository"],
-      "automated": ["IT-109", "IT-110", "IT-111"],
-      "note": "Verified copying and import remain planned."
+      "implementation": "Local repository validation and verified offline copying",
+      "design": ["photo-management", "local-photo-repository", "verified-copy"],
+      "automated": ["IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114"],
+      "note": "Managed import and recovery remain planned."
     },
     "FR-001": {
       "classification": "Functionality",
@@ -1078,6 +1078,11 @@
       "path": "structural/index.md",
       "anchor": "offline-photo-inventory"
     },
+    "verified-copy": {
+      "title": "Verified local copying",
+      "path": "behavioral/api-console.md",
+      "anchor": "verified-local-copying"
+    },
     "local-photo-repository": {
       "title": "Local photo repository",
       "path": "behavioral/api-console.md",
@@ -1934,6 +1939,21 @@
       "title": "Reject linked destination directories",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/LocalPhotoRepositoryTests.cs",
       "symbol": "RejectsLinkedDirectories"
+    },
+    "IT-112": {
+      "title": "Copy distinct originals and reuse verified candidates",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/LocalPhotoRepositoryTests.cs",
+      "symbol": "CopiesOriginalsOnce"
+    },
+    "IT-113": {
+      "title": "Reject unsafe copy layouts",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/LocalPhotoRepositoryTests.cs",
+      "symbol": "CopyRejectsUnsafeLayout"
+    },
+    "IT-114": {
+      "title": "Protect publication against corruption, interruption and races",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/LocalPhotoRepositoryTests.cs",
+      "symbol": "ProtectsPublication"
     },
     "IT-111": {
       "title": "Verify registered originals on disk",

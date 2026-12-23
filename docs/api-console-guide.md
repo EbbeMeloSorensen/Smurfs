@@ -1,6 +1,6 @@
 # API Console user guide
 
-Use `Smurfs.UI.Console.API` to browse and create Smurfs or preview a photo collection. Each command runs once and exits. You can try the first two exercises without an account, a running API or any personal photos.
+Use `Smurfs.UI.Console.API` to browse and create Smurfs or preview and copy a photo collection. Each command runs once and exits. You can try the first two exercises without an account, a running API or any personal photos.
 
 **What you will see.** Three small images produce two different kinds of match. A renamed copy shares its original's destination. A different image with the same filename needs a suffix. After one test registration, you can also tell which source paths the catalog already knows.
 
@@ -251,6 +251,20 @@ $LASTEXITCODE
 
 The offline command reports `localStatus` of `available` for proposed files. The authenticated preview reports `missing` for both copies of the registered image and exits **1**. This is expected because step 6 recorded the original in SQLite without copying its bytes. The folder stays empty. See [local repository checks](behavioral/api-console.md#local-photo-repository) for the other results.
 
+### Copy the two originals
+
+**This exercise writes to disk.** Use the disposable inbox and repository from the previous exercise. Keep the same Terminal A open. The copy command works offline. The last preview uses the API.
+
+```powershell
+dotnet $app copy-photos --source $source --repository-root $root
+$LASTEXITCODE
+Get-ChildItem -LiteralPath $root -File -Recurse
+dotnet $app copy-photos --source $source --repository-root $root
+dotnet $app @preview --repository-root $root
+```
+
+Expect exit 0, two files under `Originals/UnknownYear` and one duplicate. The second copy run should report `copied = 0` and `reused = 2`. The two occurrences of the registered image should now show `verified`. The other image is still unregistered. Its occupied filename can cause the preview to suggest a further suffix. See [verified local copying](behavioral/api-console.md#verified-local-copying) for retry behavior.
+
 ## 8. Finish the exercise
 
 Stop the test API in Terminal B with Ctrl+C. Use `$db` there and `$lab` in Terminal A to locate the disposable database and the folder containing the GIFs, reports and source ID. After checking those paths, you can remove the test files in File Explorer. Close the two dedicated terminals to discard the session variables. This exercise did not save a login, so no logout is needed.
@@ -397,4 +411,4 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 | No matches after registration | Check the API address and database. A new Terminal B setup creates a fresh database. Legacy registrations with only a path or hash are outside managed asset lookup. |
 | The scan appears slow | Every readable file is hashed. Repository mode buffers rows until the API checks complete. Start with a small local folder. |
 
-The preview checks registered destinations. It does not inspect a managed directory for missing or changed files, reserve names, copy images or upload data sets. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).
+The authenticated preview checks registered destinations. Configure a local root to check for missing or changed originals. Only `copy-photos` writes local originals. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).

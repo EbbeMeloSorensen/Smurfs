@@ -95,7 +95,25 @@ The root alone works offline. Add `--repository` for authenticated catalog check
 | `verified` | A registered original matched the expected size and SHA-256. |
 | `missing` or `mismatch` | The registered file was absent or its contents differed. Investigate before importing. |
 
-Entries without a physical check omit this field. Missing or mismatched originals lose their suggestion and count as failures per occurrence, with exit code 1. Unsafe paths or failed filesystem access can stop the preview before output. The console creates no folders, reserves no filenames and does not test write permissions. A future importer must revalidate before copying.
+Entries without a physical check omit this field. Missing or mismatched originals lose their suggestion and count as failures per occurrence, with exit code 1. Unsafe paths or failed filesystem access can stop the preview before output. The preview creates no folders, reserves no filenames and does not test write permissions. A future importer must revalidate before copying.
+
+## Verified local copying
+
+```powershell
+dotnet run --project src/Smurfs.UI.Console.API -- copy-photos --source "D:\Inbox" --repository-root "D:\Photos"
+```
+
+**This command writes files.** Use an existing, separate [local repository](#local-photo-repository) and keep both trees stable. The same root settings apply. Use a disposable or dedicated repository because this offline command cannot see catalog reservations or locate registered originals elsewhere. It never registers assets, moves sources or deletes originals.
+
+A fresh scan completes before writing. Scan failures stop the run. For each distinct image with `read` or `partial` metadata, the console tests the normal filename and then the checksum suffixes. A matching size and full SHA-256 allow reuse at a candidate that preview would mark occupied. No repository-wide search is performed. Renaming a source or changing the collection may therefore produce another copy.
+
+New originals are streamed into exclusive `.smurfs-*.tmp` files in the destination folder. After flushing, both the stage and source must match the inventoried length and SHA-256. Publication uses a same-directory move without replacement. A failure stops the run and attempts to remove its pending stage. Earlier completed copies remain. Review leftover stages after an abrupt shutdown. Retry with unchanged inputs to reuse verified candidates.
+
+Each JSON line identifies the relative source path, SHA-256, destination and status (`copied`, `reused`, `duplicate`, `skipped` or `failed`). The final counts include failures. Skipped sidecars are left in the source. Exit 0 means success, 1 indicates an operational failure and 2 indicates invalid arguments or missing configuration. Setup errors may occur before any JSON output.
+
+![Verified local copying](../_generated/diagrams/behavioral/diagrams/api-console-copy-photos.svg)
+
+[Diagram source](diagrams/api-console-copy-photos.puml)
 
 ## Setup and lifetime
 
@@ -193,4 +211,4 @@ Source: [api-console-create.puml](diagrams/api-console-create.puml). See [AT-012
 
 ## Milestone boundary
 
-The console can list and create Smurfs, manage a login and preview photos. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no photo registration, file copying, dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).
+The console can list and create Smurfs, manage a login, preview photos and copy originals locally. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no photo registration, dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).
