@@ -345,7 +345,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 
 - **Actor and goal** — Catalog operator. Bring existing files or new contributions into managed storage.
 - **Scenario** — Review a dry run and run [managed photo import](../behavioral/api-console.md#managed-photo-import) with a stable source ID. The console verifies local copies before registering each occurrence. Review the import report. The API registration step now accepts a stable operation ID and lets the caller recover a committed result after an interruption.
-- **Exceptions** — Resolve collisions without overwrite. Resume interrupted operations after checking their outcome.
+- **Exceptions** — Resolve collisions without overwrite. Rerun the same command to [resume interrupted imports](../behavioral/api-console.md#recover-an-interrupted-import). Preserve unresolved checkpoints for reconciliation.
 - **Requirements** — See the [UC-045 mapping](../_generated/traceability.md#uc-045).
 
 ## UC-046 Reconcile a managed photograph

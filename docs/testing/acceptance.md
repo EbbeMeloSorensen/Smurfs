@@ -239,9 +239,9 @@ For the hosted WebClient, reload `/smurfs` and confirm it loads the client. Requ
 
 ## AT-016 Resume a failed photo import
 
-**Planned for UC-045.** Use disposable storage and a test API with controllable failure points. Record the source hash.
+**UC-045.** Use disposable storage and a test API with controllable failure points. Record the source hash.
 
-**Procedure and expected result** — Interrupt after copying and again after server commit before acknowledgement. Retry each scenario. Expect one registration, one verified original and one occurrence. Repeat after cancellation. Confirm failures are visible and no source is modified.
+**Procedure and expected result** — Interrupt after copying and again after server commit before acknowledgement. Check for `.smurfs-import.json` and [resume](../behavioral/api-console.md#recover-an-interrupted-import) in a fresh process. Confirm that success removes the journal. Expect one registration, one verified original and one occurrence. Repeat after cancellation. Confirm failures are visible and no source is modified.
 
 ## AT-017 Correct the capture year
 

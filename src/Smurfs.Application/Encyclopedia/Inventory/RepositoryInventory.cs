@@ -48,7 +48,7 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
         PlanAsync(root, sourceId, emit, report, false, cancellationToken);
 
     internal async Task<InventorySummary> PlanAsync(string root, Guid? sourceId, Action<InventoryEntry> emit,
-        Action<string, string> report, bool reuseVerified, CancellationToken cancellationToken)
+        Action<string, string> report, bool reuseVerified, CancellationToken cancellationToken, RegisterPhoto.Command? pending = null)
     {
         if (sourceId == Guid.Empty)
         {
@@ -77,6 +77,13 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
         var reserved = new HashSet<string>(matches.Values.Select(a => a.RelativePath.Replace('\\', '/')),
             StringComparer.OrdinalIgnoreCase);
         var plans = new Dictionary<string, (string? Destination, bool Collision)>(StringComparer.Ordinal);
+        if (pending != null && pending.FileHash is { } digest && !matches.ContainsKey(digest))
+        {
+            // Reserve the original selection before any newly arrived file can claim it.
+            reserved.Add(pending.FilePath);
+            plans.Add(digest, (pending.FilePath, false));
+        }
+
         var registered = new HashSet<Guid>();
         var registeredFiles = 0;
         var recordedSources = 0;
@@ -197,7 +204,7 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
     }
 
     private async Task<(string Destination, bool Collision)> ReserveAsync(InventoryEntry row, string hash,
-        HashSet<string> reserved, bool reuseVerified, CancellationToken cancellationToken)
+        HashSet<string> reserved, bool reuseVerified, CancellationToken cancellationToken, RegisterPhoto.Command? pending = null)
     {
         var collision = false;
         foreach (var candidate in InventoryPreview.Candidates(row.FileName, row.Metadata.CaptureYear, hash))

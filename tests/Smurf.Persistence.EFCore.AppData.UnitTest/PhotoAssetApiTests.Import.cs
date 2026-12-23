@@ -130,21 +130,7 @@ public sealed partial class PhotoAssetApiTests
         try
         {
             var options = CreateImport(lab);
-            var info = new ProcessStartInfo("dotnet")
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                WorkingDirectory = lab.FullName,
-                ArgumentList =
-                {
-                    "exec", "--runtimeconfig", Path.ChangeExtension(typeof(PhotoAssetApiTests).Assembly.Location, ".runtimeconfig.json"),
-                    typeof(PhotoInventoryCommand).Assembly.Location, "import-photos", "--source", options.Source,
-                    "--repository-root", options.RepositoryRoot!, "--source-id", options.SourceId.ToString()
-                }
-            };
-            info.Environment["Api__BaseUrl"] = _http.BaseAddress!.AbsoluteUri;
+            var info = ImportProcess(lab, options);
             foreach (var valid in new[] { false, true })
             {
                 info.Environment["SMURFS_API_TOKEN"] = valid ? _client.GetAccessToken() : "invalid";
@@ -263,6 +249,26 @@ public sealed partial class PhotoAssetApiTests
         }
     }
 
+    private ProcessStartInfo ImportProcess(DirectoryInfo lab, ImportPhotos options)
+    {
+        var info = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = lab.FullName,
+            ArgumentList =
+            {
+                "exec", "--runtimeconfig", Path.ChangeExtension(typeof(PhotoAssetApiTests).Assembly.Location, ".runtimeconfig.json"),
+                typeof(PhotoInventoryCommand).Assembly.Location, "import-photos", "--source", options.Source,
+                "--repository-root", options.RepositoryRoot!, "--source-id", options.SourceId.ToString()
+            }
+        };
+        info.Environment["Api__BaseUrl"] = _http.BaseAddress!.AbsoluteUri;
+        return info;
+    }
+
     private ImportPhotos CreateImport(DirectoryInfo lab)
     {
         var inbox = lab.CreateSubdirectory("Inbox");
@@ -285,12 +291,17 @@ public sealed partial class PhotoAssetApiTests
         return (exit, output.ToString(), error.ToString());
     }
 
-    private sealed class DropRegistration(bool afterCommit) : DelegatingHandler(new HttpClientHandler { UseProxy = false })
+    private sealed class DropRegistration(bool afterCommit, bool disconnect = false) : DelegatingHandler(new HttpClientHandler { UseProxy = false })
     {
         internal List<Guid> Operations { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
+            if (disconnect && Operations.Count > 0)
+            {
+                throw new HttpRequestException("Simulated outage during receipt lookup.");
+            }
+
             if (request.Method == HttpMethod.Post && request.RequestUri!.AbsolutePath == "/api/photoregistrations")
             {
                 var command = await request.Content!.ReadFromJsonAsync<RegisterPhoto.Command>(cancellationToken: token);

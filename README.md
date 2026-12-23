@@ -199,7 +199,7 @@ dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images" --repository-root "D:\Photos"
 ```
 
-Append `--repository` after signing in to compare with registered assets. Optionally add `--source-id` and a stable collection GUID to check import provenance. Both previews are read-only. To write verified originals offline, use [copy-photos](docs/behavioral/api-console.md#verified-local-copying) with a separate local repository. Use [import-photos](docs/behavioral/api-console.md#managed-photo-import) to coordinate verified copying and authenticated registration with a stable source ID.
+Append `--repository` after signing in to compare with registered assets. Optionally add `--source-id` and a stable collection GUID to check import provenance. Both previews are read-only. To write verified originals offline, use [copy-photos](docs/behavioral/api-console.md#verified-local-copying) with a separate local repository. Use [import-photos](docs/behavioral/api-console.md#managed-photo-import) to coordinate verified copying and authenticated registration with a stable source ID. To [resume an interrupted import](docs/behavioral/api-console.md#recover-an-interrupted-import), rerun the same command against the original database and repository.
 
 Start the API with a trusted development HTTPS certificate:
 

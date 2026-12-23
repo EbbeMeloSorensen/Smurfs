@@ -4,6 +4,7 @@ actor Operator
 participant ApiConsole as CLI
 participant PhotoInventoryCommand as Command
 participant ManagedPhotoImport as Import
+participant LocalPhotoImportJournal as Journal
 participant RepositoryInventory as Plan
 participant LocalPhotoRepository as Disk
 participant SmurfsApiClient as Client
@@ -11,17 +12,27 @@ participant "Smurfs API" as API
 Operator -> CLI : import-photos with source, collection ID and root
 CLI -> Client : UseAccessToken
 CLI -> Command : ImportAsync
+Command -> Disk : OpenJournal
+Disk -> Journal : Lock repository and validate checkpoint scope
 Command -> Import : RunAsync
-Import -> Plan : PlanAsync allowing verified candidate reuse
+Import -> Journal : Read pending command
+Import -> Plan : PlanAsync reserving pending destination
 Plan -> Disk : Check separate trees and physical matches
 Plan -> Client : Check digests, destinations and occurrences
 Client -> API : Authenticated catalog lookups
 alt scan or verification failure
   Import --> Command : Stop before copying
 else valid plan
+  opt pending operation
+    Import -> Import : Check source identity and process pending occurrence first
+  end
   loop Each eligible source occurrence
+    opt new registration
+      Import -> Disk : VerifySource
+      Import -> Journal : Save prepared request
+    end
     Import -> Disk : Verify destination
-    opt new original without a local match
+    opt missing new original before verified checkpoint
       Import -> Disk : Publish staged copy without overwrite
       Import -> Disk : Verify published bytes
     end
@@ -29,9 +40,10 @@ else valid plan
     break verification failure
       Import --> Command : Stop before registering this occurrence
     end
-    alt source already recorded
+    alt source already recorded without pending work
       Import -> Command : Report alreadyRecorded
-    else new occurrence
+    else new or resumed occurrence
+      Import -> Journal : Save verified checkpoint if needed
       Import -> Client : FindPhotoRegistrationAsync
       Client -> API : GET receipt by stable operation ID
       opt no prior receipt
@@ -46,12 +58,14 @@ else valid plan
         Import -> Client : Confirm current asset and occurrence
       end
       alt registration confirmed
-        Import -> Command : Report registered
+        Import -> Journal : Complete and remove checkpoint
+        Import -> Command : Report registered or recovered
       else failed or unresolved
         Import --> Command : Stop and retain verified original
       end
     end
   end
 end
+Command -> Journal : Release lock on exit
 Command --> Operator : JSON results and totals
 @enduml

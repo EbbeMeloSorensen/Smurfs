@@ -25,6 +25,15 @@ public sealed class LocalPhotoRepository : IPhotoPublisher
         _checksums = checksums;
     }
 
+    /// <summary>
+    /// Locks this repository and opens the checkpoint for the same source, collection and API.
+    /// </summary>
+    public IPhotoImportJournal OpenJournal(string source, Guid sourceId, Uri address)
+    {
+        ValidateSource(source);
+        return new LocalPhotoImportJournal(_root, CheckDirectory(source), sourceId, address);
+    }
+
     /// <inheritdoc />
     public void ValidateSource(string source)
     {
@@ -59,7 +68,7 @@ public sealed class LocalPhotoRepository : IPhotoPublisher
         if (input.Length != entry.SizeBytes || _checksums.ComputeSha256(input) != entry.Sha256 ||
             input.Length != entry.SizeBytes)
         {
-            throw new IOException("The source changed after inventory.");
+            throw new IOException("Source verification failed after inventory.");
         }
     }
 
@@ -204,7 +213,7 @@ public sealed class LocalPhotoRepository : IPhotoPublisher
                 stem.StartsWith("LPT", StringComparison.Ordinal)) && "0123456789\u00b9\u00b2\u00b3".Contains(stem[3]));
     }
 
-    private static string CheckDirectory(string path)
+    internal static string CheckDirectory(string path)
     {
         var directory = new DirectoryInfo(Path.GetFullPath(path));
         var ancestors = new Stack<DirectoryInfo>();

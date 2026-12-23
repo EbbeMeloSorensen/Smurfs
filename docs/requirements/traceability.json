@@ -34,8 +34,8 @@
       "status": "Proposed",
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Verified copying, managed registration and retry checks",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119"],
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import", "import-recovery"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123"],
       "note": "Import coordinates local publication and atomic API registration per occurrence."
     },
     "FR-051": {
@@ -84,10 +84,10 @@
       "classification": "Reliability",
       "status": "Proposed",
       "method": "Authenticated loopback HTTP and migrated SQLite integration tests",
-      "implementation": "Atomic registration, retry receipts and outcome lookup",
-      "design": ["photo-management", "api-register-original"],
-      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105"],
-      "note": "Local copy verification and recovery orchestration remain planned."
+      "implementation": "Verified copying, durable checkpoints, restart and API receipt confirmation",
+      "design": ["photo-management", "api-register-original", "import-recovery"],
+      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123"],
+      "note": "Recovery covers managed imports. Relocation remains planned."
     },
     "RR-003": {
       "classification": "Reliability",
@@ -105,9 +105,9 @@
       "status": "Proposed",
       "method": "Temporary filesystem and SQLite integration tests",
       "implementation": "Local repository validation and verified offline copying",
-      "design": ["photo-management", "local-photo-repository", "verified-copy", "managed-import"],
-      "automated": ["IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119"],
-      "note": "Managed import uses receipt lookup. Durable recovery remains planned."
+      "design": ["photo-management", "local-photo-repository", "verified-copy", "managed-import", "import-recovery"],
+      "automated": ["IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123"],
+      "note": "Managed import uses a repository-local journal and authenticated receipt checks."
     },
     "FR-001": {
       "classification": "Functionality",
@@ -1078,6 +1078,11 @@
       "path": "structural/index.md",
       "anchor": "offline-photo-inventory"
     },
+    "import-recovery": {
+      "title": "Recover an interrupted import",
+      "path": "behavioral/api-console.md",
+      "anchor": "recover-an-interrupted-import"
+    },
     "managed-import": {
       "title": "Managed photo import",
       "path": "behavioral/api-console.md",
@@ -1974,6 +1979,26 @@
       "title": "Stop registration when the source changes",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Import.cs",
       "symbol": "ManagedImportRejectsChangedSource"
+    },
+    "IT-120": {
+      "title": "Recover a registration in a fresh console process",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Recovery.cs",
+      "symbol": "ManagedImportRecoversAcrossProcesses"
+    },
+    "IT-121": {
+      "title": "Resume from both checkpoints with a changed scan order",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Recovery.cs",
+      "symbol": "ManagedImportResumesPinnedDestination"
+    },
+    "IT-122": {
+      "title": "Preserve unresolved operations and reject invalid journals",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Recovery.cs",
+      "symbol": "ManagedImportPreservesUnresolvedJournal"
+    },
+    "IT-123": {
+      "title": "Resume after cancellation without a second copy",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Recovery.cs",
+      "symbol": "ManagedImportRecoversCancellation"
     },
     "IT-119": {
       "title": "Import the tutorial collection and reuse offline copies",

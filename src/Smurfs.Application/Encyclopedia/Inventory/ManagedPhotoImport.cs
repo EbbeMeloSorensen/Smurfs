@@ -34,7 +34,8 @@ public sealed record PhotoImportSummary(int Copied, int Registered, int AlreadyR
 /// <summary>
 /// Plans against both stores and records each source only after verifying the published original.
 /// </summary>
-public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher storage, IPhotoImportCatalog catalog)
+public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher storage, IPhotoImportCatalog catalog,
+    IPhotoImportJournal journal)
 {
     /// <summary>
     /// Stops on the first failed publication or registration and keeps verified originals for reconciliation.
@@ -42,12 +43,30 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
     public async Task<PhotoImportSummary> RunAsync(string source, Guid sourceId, Action<PhotoImportResult> emit,
         Action<string, string> report, CancellationToken cancellationToken = default)
     {
+        var pending = journal.Pending;
         var entries = new List<InventoryEntry>();
         var plan = await new RepositoryInventory(inventory, catalog, storage)
-            .PlanAsync(source, sourceId, entries.Add, report, true, cancellationToken);
+            .PlanAsync(source, sourceId, entries.Add, report, true, cancellationToken, pending?.Command);
         if (plan.Failures != 0)
         {
             return new(0, 0, 0, 0, plan.Failures);
+        }
+
+        if (pending != null)
+        {
+            var command = pending.Command;
+            var index = entries.FindIndex(row => row.Path.Replace('\\', '/') == command.OriginalRelativePath);
+            if (index < 0 || entries[index] is not { Sha256: { } digest, SuggestedDestination: { } path } row ||
+                digest != command.FileHash || path != command.FilePath || row.SizeBytes != command.FileSize ||
+                row.Metadata.Status is not ("read" or "partial") || string.IsNullOrWhiteSpace(row.Metadata.Format) ||
+                Registration(sourceId, row, path).OperationId != command.OperationId)
+            {
+                report(command.OriginalRelativePath, $"Pending operation {command.OperationId} no longer matches the source or catalog. Reconcile before resuming.");
+                return new(0, 0, 0, 0, 1);
+            }
+
+            entries.RemoveAt(index);
+            entries.Insert(0, row);
         }
 
         int copied = 0, registered = 0, recorded = 0, skipped = 0;
@@ -63,7 +82,8 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                 continue;
             }
 
-            var command = Registration(sourceId, entry, target);
+            var recovery = journal.Pending;
+            var command = recovery?.Command ?? Registration(sourceId, entry, target);
             try
             {
                 if (command.Validate() is { } error)
@@ -71,8 +91,22 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                     throw new ArgumentException(error);
                 }
 
+                if (recovery != null && entry.Repository?.PhotoAssetId == null &&
+                    await catalog.FindPhotoAssetByPathAsync(target, cancellationToken) != null)
+                {
+                    throw new IOException("The pending destination is now registered to another asset.");
+                }
+
+                if (recovery == null && entry.Repository?.SourceRecorded != true)
+                {
+                    storage.VerifySource(source, entry);
+                    journal.Save(new(command, false));
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
                 var status = storage.Verify(target, entry.SizeBytes, hash);
-                if (status == OriginalStatus.Missing && entry.Repository?.PhotoAssetId == null && !completed.Contains(hash))
+                if (status == OriginalStatus.Missing && recovery?.Published != true &&
+                    entry.Repository?.PhotoAssetId == null && !completed.Contains(hash))
                 {
                     storage.Publish(source, entry, target);
                     copied++;
@@ -85,16 +119,23 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                 }
 
                 storage.VerifySource(source, entry);
-                if (entry.Repository?.SourceRecorded == true)
+                if (entry.Repository?.SourceRecorded == true && recovery == null)
                 {
                     recorded++;
                     emit(new(entry.Path, target, "alreadyRecorded", null, entry.Repository.PhotoAssetId));
                 }
                 else
                 {
+                    if (recovery?.Published != true)
+                    {
+                        journal.Save(new(command, true));
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
                     var receipt = await RegisterAsync(command, cancellationToken);
+                    journal.Complete();
                     registered++;
-                    emit(new(entry.Path, target, "registered", command.OperationId, receipt.PhotoAssetId));
+                    emit(new(entry.Path, target, recovery == null ? "registered" : "recovered", command.OperationId, receipt.PhotoAssetId));
                 }
 
                 completed.Add(hash);

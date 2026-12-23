@@ -136,6 +136,22 @@ Each JSON result reports `path`, `destination`, `status`, `operationId` and `pho
 
 [Diagram source](diagrams/api-console-import-photos.puml)
 
+## Recover an interrupted import
+
+Run the same `import-photos` command again. The console takes an exclusive repository lock for managed imports. It rescans the collection and resumes the pending occurrence first, even if a new arrival sorts before it. Other occurrences are planned from current files. Completed work is recognized from the catalog. Keep the original API database, endpoint, repository, source directory and collection GUID.
+
+| Durable state in `.smurfs-import.json` | Action on restart |
+| --- | --- |
+| Absent | Plan a normal import. A previous run may already have registered some files. |
+| Prepared (`Published = false`) | Reserve the saved destination. Verify an existing copy or publish missing bytes from the unchanged source. |
+| Verified (`Published = true`) | Require the saved file to match. Resolve the operation receipt before sending the saved request. |
+
+The journal holds one versioned registration request, including relative paths and potentially sensitive metadata. The scope fingerprint covers the local paths, collection and API address. No access token is stored. The checksum detects accidental corruption. Protect the repository from untrusted writers. A replacement database behind the same URL cannot be identified by the scope fingerprint.
+
+After confirmation the journal is removed. A resumed result has status `recovered` and contributes to `registered`. A confirmed earlier commit can therefore count as recovered without a second POST. Press Ctrl+C to request cancellation. An active synchronous copy or hash can finish before cancellation takes effect. The next run checks any pending work.
+
+If the command reports another writer, wait for that process to exit. If a scope, digest, path or receipt disagrees, keep the journal, source and destination intact. Restore the original settings or verified files and inspect the operation ID in the [registration API](http-api.md#register-a-managed-original). Preserve a corrupt journal for manual reconciliation. Never clear a database or remove a journal just to force a retry. Abrupt termination can leave temporary staging files. They are excluded from registration and require manual review.
+
 ## Setup and lifetime
 
 Start `dotnet run --project src/Smurfs.API --launch-profile https` with a trusted development certificate, then `dotnet run --project src/Smurfs.UI.Console.API -- login` in another terminal. Development accounts include `bob@test.com` / `Pa$$w0rd`. Only the server initializes databases.

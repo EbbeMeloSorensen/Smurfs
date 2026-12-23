@@ -107,6 +107,8 @@ For [verified copying](../behavioral/api-console.md#verified-local-copying), `Ph
 
 [Managed photo import](../behavioral/api-console.md#managed-photo-import) uses `RepositoryInventory` to plan against both stores. `ManagedPhotoImport` coordinates `IPhotoPublisher` with `IPhotoImportCatalog`, implemented by `SmurfsApiClient`. A stable operation ID links each source occurrence to an atomic registration receipt. The API owns the database transaction. A verified local original can outlive a failed request and be reused on retry.
 
+For [durable recovery](../behavioral/api-console.md#recover-an-interrupted-import), the console opens `LocalPhotoImportJournal` through the local repository and holds its lease through planning and publication. The application owns `IPhotoImportJournal` and `PendingPhotoImport`. The adapter flushes a temporary record before a same-directory rename. A prepared checkpoint precedes publication and a verified checkpoint precedes registration. Recovery reserves the selected path and retains the original typed command through receipt confirmation. No server schema or native backup changes are required.
+
 ## Offline photo inventory
 
 ![Implemented inventory dependencies](../_generated/diagrams/structural/diagrams/photo-inventory.svg)

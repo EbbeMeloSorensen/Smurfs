@@ -292,9 +292,31 @@ dotnet $app @preview --repository-root $root
 
 Both exit codes should be 0. The first run records the renamed occurrence and registers the second distinct GIF. Both files already exist on disk. The final preview should show three verified, recorded occurrences for two assets. Keep the same collection ID on retries. See [managed photo import](behavioral/api-console.md#managed-photo-import) for metadata sent to the server and recovery after a failed request.
 
+### Resume an interrupted import
+
+If you cancel with Ctrl+C, lose the API connection or close the terminal, keep the files and database. Restore Terminal A using [session recovery](#session-recovery) if needed. Reconnect to the **same database**. For this tutorial, reselect the existing repository and check for a pending operation.
+
+```powershell
+$root = Join-Path $lab 'Repository'
+$journal = Join-Path $root '.smurfs-import.json'
+Test-Path -LiteralPath $journal
+$collection
+$base
+```
+
+A result of `False` is normal after a successful import or a stop between files. Check the original collection ID and API address before resuming. Use the same command in either case.
+
+```powershell
+dotnet $app import-photos --source $source --repository-root $root --source-id $collection
+$LASTEXITCODE
+Test-Path -LiteralPath $journal
+```
+
+Expect exit 0 and `False` after success. A pending occurrence appears as `recovered`. Other completed occurrences appear as `alreadyRecorded`. Leave the journal in place if recovery stops. See [recovery checks](behavioral/api-console.md#recover-an-interrupted-import) before changing files or settings.
+
 ## 8. Finish the exercise
 
-Stop the test API in Terminal B with Ctrl+C. Use `$db` there and `$lab` in Terminal A to locate the disposable database and the folder containing the GIFs, reports and source ID. After checking those paths, you can remove the test files in File Explorer. Close the two dedicated terminals to discard the session variables. This exercise did not save a login, so no logout is needed.
+Finish or reconcile any pending import before cleanup. Stop the test API in Terminal B with Ctrl+C. Use `$db` there and `$lab` in Terminal A to locate the disposable database and the folder containing the GIFs, reports and source ID. After checking those paths, you can remove the test files in File Explorer. Close the two dedicated terminals to discard the session variables. This exercise did not save a login, so no logout is needed.
 
 ## Session recovery
 

@@ -92,7 +92,7 @@ internal sealed class ApiConsole(
         }
 
         return RunAuthenticatedAsync(() =>
-            PhotoInventoryCommand.ImportAsync(options.Source, options.SourceId, root, api, output, error));
+            PhotoInventoryCommand.ImportAsync(options.Source, options.SourceId, root, address, api, output, error));
     }
 
     public Task<int> InventoryAsync(InventoryPhotos options) => RunAuthenticatedAsync(() =>

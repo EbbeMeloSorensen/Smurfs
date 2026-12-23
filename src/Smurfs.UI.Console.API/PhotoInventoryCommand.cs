@@ -6,17 +6,39 @@ namespace Smurfs.UI.Console.API;
 
 internal static class PhotoInventoryCommand
 {
-    internal static async Task<int> ImportAsync(string source, Guid sourceId, string root, IPhotoImportCatalog catalog,
+    internal static async Task<int> ImportAsync(string source, Guid sourceId, string root, Uri address, IPhotoImportCatalog catalog,
         TextWriter output, TextWriter error)
     {
         var checksums = new Sha256PhotoChecksumCalculator();
         var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(), checksums);
-        var import = new ManagedPhotoImport(inventory, new LocalPhotoRepository(root, checksums), catalog);
-        var summary = await import.RunAsync(source, sourceId,
-            entry => output.WriteLine(JsonSerializer.Serialize(entry, JsonSerializerOptions.Web)),
-            (path, message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}"));
-        output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
-        return summary.Failures == 0 ? 0 : 1;
+        var storage = new LocalPhotoRepository(root, checksums);
+        using var journal = storage.OpenJournal(source, sourceId, address);
+        var import = new ManagedPhotoImport(inventory, storage, catalog, journal);
+        using var cancellation = new CancellationTokenSource();
+        void Cancel(object? sender, ConsoleCancelEventArgs args)
+        {
+            args.Cancel = true;
+            cancellation.Cancel();
+        }
+
+        System.Console.CancelKeyPress += Cancel;
+        try
+        {
+            var summary = await import.RunAsync(source, sourceId,
+                entry => output.WriteLine(JsonSerializer.Serialize(entry, JsonSerializerOptions.Web)),
+                (path, message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}"), cancellation.Token);
+            output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
+            return summary.Failures == 0 ? 0 : 1;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            error.WriteLine("Import cancelled. Rerun with the same source, collection ID, repository and API to resume.");
+            return 1;
+        }
+        finally
+        {
+            System.Console.CancelKeyPress -= Cancel;
+        }
     }
 
     internal static int Copy(string source, string root, TextWriter output, TextWriter error)

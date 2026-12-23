@@ -5,6 +5,8 @@ skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
 title Photo inventory, verified copying and managed import
 component "Smurfs.Application" as App {
+  interface IPhotoImportJournal
+  class PendingPhotoImport
   interface IPhotoImportCatalog
   class ManagedPhotoImport
   class PhotoImportResult
@@ -33,6 +35,7 @@ component "Smurfs.Application" as App {
   class InventorySummary
 }
 component "Smurfs.Infrastructure.Photos" as Infra {
+  class LocalPhotoImportJournal
   class LocalPhotoRepository
   class "FileSystemPhotoInventorySource" as FS
   class "Sha256PhotoChecksumCalculator" as Hash
@@ -60,6 +63,16 @@ SmurfsApiClient ..> PhotoRegistration
 Command ..> IPhotoImportCatalog
 Command ..> ManagedPhotoImport
 ManagedPhotoImport --> IPhotoImportCatalog
+ManagedPhotoImport --> IPhotoImportJournal
+ManagedPhotoImport ..> PendingPhotoImport
+RepositoryInventory ..> Registration
+IPhotoImportJournal ..> PendingPhotoImport
+PendingPhotoImport --> Registration
+LocalPhotoRepository ..> LocalPhotoImportJournal : opens
+LocalPhotoRepository ..> IPhotoImportJournal
+LocalPhotoImportJournal ..|> IPhotoImportJournal
+LocalPhotoImportJournal ..> PendingPhotoImport
+LocalPhotoImportJournal ..> LocalPhotoRepository : validates directory
 ManagedPhotoImport --> IPhotoPublisher
 ManagedPhotoImport --> PhotoInventory
 ManagedPhotoImport ..> RepositoryInventory
