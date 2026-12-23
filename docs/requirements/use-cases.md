@@ -365,7 +365,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-048 Check and recover photo storage
 
 - **Actor and goal** — Catalog operator. Verify originals and recover from a backup.
-- **Proposed scenario** — Compare local files and catalog entries. Restore a matching backup pair to an isolated location and verify again.
+- **Scenario** — [Check local originals](../behavioral/api-console.md#check-photo-repository-integrity) against the complete catalog manifest. For a recovery exercise, restore a matching backup pair to an isolated location and verify again.
 - **Exceptions** — Report unexpected or mismatched files without deleting or overwriting them.
 - **Requirements** — See the [UC-048 mapping](../_generated/traceability.md#uc-048).
 

@@ -5,7 +5,7 @@ namespace Smurfs.Infrastructure.Photos;
 /// <summary>
 /// Validates local destinations and publishes verified copies without replacing existing originals.
 /// </summary>
-public sealed class LocalPhotoRepository : IPhotoPublisher
+public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySource
 {
     private readonly string _root;
 
@@ -140,7 +140,26 @@ public sealed class LocalPhotoRepository : IPhotoPublisher
         }
     }
 
-    private string? Resolve(string relativePath)
+    /// <inheritdoc />
+    public void VisitOriginals(Action<InventoryFile> visit, Action<string, string> report)
+    {
+        FileSystemPhotoInventorySource.VisitTree(CheckDirectory(_root), file =>
+        {
+            if (file.Path.Equals(".smurfs-import.json", StringComparison.OrdinalIgnoreCase) ||
+                file.Path.Equals(".smurfs-import.lock", StringComparison.OrdinalIgnoreCase) ||
+                (file.FileName.StartsWith(".smurfs-", StringComparison.OrdinalIgnoreCase) &&
+                 file.FileName.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)))
+            {
+                report(file.Path, "Import journal, lock or staging file. Review pending work before checking.");
+                return;
+            }
+
+            visit(file);
+        }, report, rejectAllReparsePoints: true);
+    }
+
+    /// <inheritdoc />
+    public void ValidateLayout(string relativePath)
     {
         var parts = relativePath.Replace('\\', '/').Split('/');
         if (parts.Length != 3 || !parts[0].Equals("Originals", StringComparison.OrdinalIgnoreCase) ||
@@ -150,7 +169,12 @@ public sealed class LocalPhotoRepository : IPhotoPublisher
         {
             throw new ArgumentException("Expected a safe Originals/<year or UnknownYear>/<filename> destination.");
         }
+    }
 
+    private string? Resolve(string relativePath)
+    {
+        ValidateLayout(relativePath);
+        var parts = relativePath.Replace('\\', '/').Split('/');
         var current = CheckDirectory(_root);
         for (var index = 0; index < parts.Length; index++)
         {

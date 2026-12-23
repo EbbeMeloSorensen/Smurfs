@@ -3,8 +3,13 @@ allowmixing
 set namespaceSeparator none
 skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
-title Photo inventory, verified copying and managed import
+title Photo inventory, copying, managed import and integrity checking
 component "Smurfs.Application" as App {
+  interface IPhotoIntegritySource
+  class PhotoIntegrityCheck
+  class PhotoIntegrityAsset
+  class PhotoIntegrityFinding
+  class PhotoIntegritySummary
   interface IPhotoImportJournal
   class PendingPhotoImport
   interface IPhotoImportCatalog
@@ -49,6 +54,18 @@ component "Smurfs.UI.Console.API" as CLI {
   class Program
   class "PhotoInventoryCommand" as Command
 }
+Command ..> PhotoIntegrityCheck
+Command ..> PhotoIntegrityAsset
+SmurfsApiClient ..> PhotoIntegrityAsset
+PhotoIntegrityCheck --> IPhotoIntegritySource
+PhotoIntegrityCheck --> IPhotoChecksumCalculator
+PhotoIntegrityCheck ..> PhotoIntegrityAsset
+PhotoIntegrityCheck ..> PhotoIntegrityFinding
+PhotoIntegrityCheck ..> PhotoIntegritySummary
+IPhotoIntegritySource ..> InventoryFile
+LocalPhotoRepository ..|> IPhotoIntegritySource
+LocalPhotoRepository ..> FS : enumerates repository
+LocalPhotoRepository ..> InventoryFile
 Program ..> ApiConsole : authenticated mode
 ApiConsole --> SmurfsApiClient
 ApiConsole ..> Command : invokes

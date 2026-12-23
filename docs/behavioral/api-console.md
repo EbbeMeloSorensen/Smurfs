@@ -152,6 +152,34 @@ After confirmation the journal is removed. A resumed result has status `recovere
 
 If the command reports another writer, wait for that process to exit. If a scope, digest, path or receipt disagrees, keep the journal, source and destination intact. Restore the original settings or verified files and inspect the operation ID in the [registration API](http-api.md#register-a-managed-original). Preserve a corrupt journal for manual reconciliation. Never clear a database or remove a journal just to force a retry. Abrupt termination can leave temporary staging files. They are excluded from registration and require manual review.
 
+## Check photo repository integrity
+
+Run `check-photos` against a quiet, dedicated repository and its matching API. Sign in first. Select an existing [local root](#local-photo-repository) through configuration or pass it explicitly.
+
+```powershell
+dotnet $app check-photos --repository-root $root
+```
+
+The command fetches the complete [asset manifest](http-api.md#look-up-managed-photo-assets), including originals without an active photo version. It checks paths and sizes and computes SHA-256 locally over each accessible file anywhere under the root. No inbox or source ID is required. No image bytes or local results go to the server. Keep reports outside the tree. The check never copies, repairs, registers or deletes files and never resumes an import.
+
+| Status | Meaning |
+| --- | --- |
+| `verified` | Path, byte count and hash match. |
+| `missing` | No file was found at the registered path and no matching copy was found among the extra files. |
+| `changed` | The registered path contains different bytes or has the wrong length. If the bytes belong to another asset, `expectedPath` identifies where they belong. |
+| `misplaced` | An extra path contains a matching original whose registered path is absent or changed. |
+| `duplicate` | Another matching copy has already been located. |
+| `unregistered` | An extra file matches no registered original. This can include sidecars or unrelated files. |
+| `error` | Part of the check was incomplete. Review permissions, links, ambiguous paths or pending import artifacts. |
+
+The final JSON line contains `registered`, `verified`, `missing`, `changed`, `misplaced`, `duplicates`, `unregistered` and `failures`. Counts describe findings. One damaged location and a matching copy elsewhere can produce two findings. Path comparisons ignore case and accept either separator. Unsafe or ambiguous manifests stop the command before scanning. The console reports links and skips their targets. Checkpoint, lock and staging files require review.
+
+Exit 0 means every registered original was verified and no extras or errors were found. Exit 1 indicates discrepancies, incomplete access or operational failure. Exit 2 indicates invalid arguments or missing configuration. The manifest and local scan are separate reads. Rerun after concurrent changes. This check covers original bytes and locations. Use the existing database checks for reference integrity.
+
+![Local repository integrity check](../_generated/diagrams/behavioral/diagrams/api-console-check-photos.svg)
+
+[Diagram source](diagrams/api-console-check-photos.puml)
+
 ## Setup and lifetime
 
 Start `dotnet run --project src/Smurfs.API --launch-profile https` with a trusted development certificate, then `dotnet run --project src/Smurfs.UI.Console.API -- login` in another terminal. Development accounts include `bob@test.com` / `Pa$$w0rd`. Only the server initializes databases.

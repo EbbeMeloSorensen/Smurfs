@@ -47,9 +47,20 @@ public sealed record PhotoAssetSources(Guid PhotoAssetId) : IRequest<IReadOnlyLi
 public sealed record PhotoSourceExists(Guid SourceId, string OriginalRelativePath, Guid PhotoAssetId) : IRequest<bool>;
 
 /// <summary>
+/// Requests a complete snapshot of registered originals for client-side integrity checks.
+/// </summary>
+public sealed record PhotoAssetManifest : IRequest<IReadOnlyList<PhotoIntegrityAsset>>;
+
+/// <summary>
+/// Describes the identity and expected bytes of one registered original without source or camera metadata.
+/// </summary>
+public sealed record PhotoIntegrityAsset(Guid Id, string RelativePath, long FileSize, string FileHash);
+
+/// <summary>
 /// Projects detached repository reads into API responses without committing a unit of work.
 /// </summary>
 public sealed class PhotoAssetLookup(IUnitOfWorkFactory factory) :
+    IRequestHandler<PhotoAssetManifest, IReadOnlyList<PhotoIntegrityAsset>>,
     IRequestHandler<PhotoAssetById, PhotoAssetDto?>,
     IRequestHandler<PhotoAssetByHash, PhotoAssetDto?>,
     IRequestHandler<PhotoAssetsByHashes, IReadOnlyList<PhotoAssetDto>>,
@@ -57,6 +68,14 @@ public sealed class PhotoAssetLookup(IUnitOfWorkFactory factory) :
     IRequestHandler<PhotoAssetSources, IReadOnlyList<PhotoImportSourceDto>>,
     IRequestHandler<PhotoSourceExists, bool>
 {
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<PhotoIntegrityAsset>> Handle(PhotoAssetManifest request, CancellationToken cancellationToken)
+    {
+        await using var unit = factory.CreateUnitOfWork();
+        var assets = await unit.PhotoAssets.ListOriginalsAsync(cancellationToken);
+        return assets.Select(a => new PhotoIntegrityAsset(a.Id, a.RelativePath, a.FileSize, a.FileHash)).ToArray();
+    }
+
     /// <inheritdoc />
     public async Task<PhotoAssetDto?> Handle(PhotoAssetById request, CancellationToken cancellationToken)
     {

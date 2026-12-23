@@ -109,6 +109,8 @@ For [verified copying](../behavioral/api-console.md#verified-local-copying), `Ph
 
 For [durable recovery](../behavioral/api-console.md#recover-an-interrupted-import), the console opens `LocalPhotoImportJournal` through the local repository and holds its lease through planning and publication. The application owns `IPhotoImportJournal` and `PendingPhotoImport`. The adapter flushes a temporary record before a same-directory rename. A prepared checkpoint precedes publication and a verified checkpoint precedes registration. Recovery reserves the selected path and retains the original typed command through receipt confirmation. No server schema or native backup changes are required.
 
+The [integrity check](../behavioral/api-console.md#check-photo-repository-integrity) compares the authenticated `PhotoAssetManifest` query result with local files. `PhotoAssetLookup` reads detached assets through `IPhotoAssetRepository.ListOriginalsAsync`. Only the ID, path, length and SHA-256 cross the API boundary. `PhotoIntegrityCheck` indexes the manifest and local evidence by path and digest. `LocalPhotoRepository` implements `IPhotoIntegritySource` by enumerating the configured tree. Catalog paths are comparison keys and never direct the filesystem traversal. Memory use grows with the number of registered assets and files.
+
 ## Offline photo inventory
 
 ![Implemented inventory dependencies](../_generated/diagrams/structural/diagrams/photo-inventory.svg)

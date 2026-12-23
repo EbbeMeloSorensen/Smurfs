@@ -92,13 +92,11 @@
     "RR-003": {
       "classification": "Reliability",
       "status": "Proposed",
-      "method": "Isolated manual scenario and planned integration tests",
-      "implementation": "Planned",
-      "design": [
-        "photo-management"
-      ],
-      "automated": [],
-      "note": "No implementation evidence or acceptance yet"
+      "method": "Authenticated SQLite API and local filesystem integration tests",
+      "implementation": "Read-only local repository integrity check against the complete asset manifest",
+      "design": ["photo-management", "api-photo-asset-lookup", "inventory-architecture", "repository-integrity"],
+      "automated": ["IT-110", "IT-124", "IT-125", "IT-126", "IT-127"],
+      "note": "Paired archive recovery and portable family access remain separate work."
     },
     "CR-003": {
       "classification": "++ Architecture",
@@ -1078,6 +1076,11 @@
       "path": "structural/index.md",
       "anchor": "offline-photo-inventory"
     },
+    "repository-integrity": {
+      "title": "Check photo repository integrity",
+      "path": "behavioral/api-console.md",
+      "anchor": "check-photo-repository-integrity"
+    },
     "import-recovery": {
       "title": "Recover an interrupted import",
       "path": "behavioral/api-console.md",
@@ -1994,6 +1997,26 @@
       "title": "Preserve unresolved operations and reject invalid journals",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Recovery.cs",
       "symbol": "ManagedImportPreservesUnresolvedJournal"
+    },
+    "IT-124": {
+      "title": "Protect the complete integrity manifest",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Integrity.cs",
+      "symbol": "PhotoIntegrityManifestRequiresSignIn"
+    },
+    "IT-125": {
+      "title": "Detect repository discrepancies without changing files or registrations",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Integrity.cs",
+      "symbol": "PhotoIntegrityDetectsRepositoryDiscrepancies"
+    },
+    "IT-126": {
+      "title": "Protect pending journals and reject unsafe manifests",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Integrity.cs",
+      "symbol": "PhotoIntegrityProtectsOperationalFiles"
+    },
+    "IT-127": {
+      "title": "Recognize swapped bytes and check empty repositories",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Integrity.cs",
+      "symbol": "PhotoIntegrityRecognizesSwappedBytes"
     },
     "IT-123": {
       "title": "Resume after cancellation without a second copy",

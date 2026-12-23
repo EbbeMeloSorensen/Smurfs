@@ -292,6 +292,31 @@ dotnet $app @preview --repository-root $root
 
 Both exit codes should be 0. The first run records the renamed occurrence and registers the second distinct GIF. Both files already exist on disk. The final preview should show three verified, recorded occurrences for two assets. Keep the same collection ID on retries. See [managed photo import](behavioral/api-console.md#managed-photo-import) for metadata sent to the server and recovery after a failed request.
 
+### Check the local repository
+
+After the import succeeds, leave the same disposable API running. In Terminal A, save the report alongside the inbox and repository. Writing the report inside the repository would add an unexpected file.
+
+```powershell
+$check = Join-Path $lab 'integrity.jsonl'
+dotnet $app check-photos --repository-root $root > $check
+$LASTEXITCODE
+Get-Content -LiteralPath $check
+```
+
+Expect exit 0 and two `verified` files. The final row should have `registered = 2`, `verified = 2` and zero for all other counts. Three source occurrences share two originals.
+
+To practice finding a discrepancy without disturbing the imported files, create a **separate disposable copy** of the repository. Add one duplicate to that copy and check it against the same API.
+
+```powershell
+$trial = Join-Path $lab ("IntegrityTrial-" + [guid]::NewGuid())
+Copy-Item -LiteralPath $root -Destination $trial -Recurse
+Copy-Item -LiteralPath (Join-Path $trial 'Originals/UnknownYear/Photo.gif') -Destination (Join-Path $trial 'Extra.gif')
+dotnet $app check-photos --repository-root $trial
+$LASTEXITCODE
+```
+
+Expect exit 1, two verified originals and one `duplicate` at `Extra.gif`. The console leaves the extra file in place. See [integrity results](behavioral/api-console.md#check-photo-repository-integrity) for the other statuses. Keep using `$root` for the real exercise.
+
 ### Resume an interrupted import
 
 If you cancel with Ctrl+C, lose the API connection or close the terminal, keep the files and database. Restore Terminal A using [session recovery](#session-recovery) if needed. Reconnect to the **same database**. For this tutorial, reselect the existing repository and check for a pending operation.

@@ -244,6 +244,15 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog
     }
 
     /// <summary>
+    /// Gets the complete authenticated manifest before the console reads any local files.
+    /// </summary>
+    public async Task<IReadOnlyList<PhotoIntegrityAsset>> GetPhotoManifestAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await SendLookupAsync("manifest", null, cancellationToken);
+        return await ReadJsonAsync<PhotoIntegrityAsset[]>(response, cancellationToken);
+    }
+
+    /// <summary>
     /// Finds a managed original by identity or returns null when absent.
     /// </summary>
     public Task<PhotoAssetDto?> FindPhotoAssetAsync(Guid id, CancellationToken cancellationToken = default) =>

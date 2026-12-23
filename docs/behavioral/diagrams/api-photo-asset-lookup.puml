@@ -6,8 +6,8 @@ participant "JWT authentication" as Auth
 participant PhotoAssetsController as API
 participant PhotoAssetLookup as Query
 participant PhotoAssetRepository as Repo
-Caller -> Client : Look up asset, batch or provenance
-Client -> Auth : GET by ID or POST lookup criteria with bearer token
+Caller -> Client : Look up manifest, asset, batch or provenance
+Client -> Auth : GET manifest or by ID, or POST lookup criteria with bearer token
 alt missing or invalid token
   Auth --> Client : 401
   Client --> Caller : Authentication required
@@ -20,7 +20,7 @@ else authenticated
     API -> Query : Dispatch typed query
     Query -> Repo : Read registered rows in a new unit of work
     Repo --> Query : Detached matches
-    Query --> API : Project metadata or occurrence status
+    Query --> API : Project manifest, metadata or occurrence status
     API --> Client : 200 result or 404 for absent single asset
     Client --> Caller : Asset or null, batch, source list or boolean
   end

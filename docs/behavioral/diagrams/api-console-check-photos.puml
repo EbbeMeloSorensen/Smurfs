@@ -1,0 +1,41 @@
+@startuml
+title API console - Check local photo repository integrity
+actor Operator
+participant ApiConsole as CLI
+participant SmurfsApiClient as Client
+participant PhotoAssetsController as API
+participant PhotoInventoryCommand as Command
+participant PhotoIntegrityCheck as Check
+participant LocalPhotoRepository as Disk
+participant FileSystemPhotoInventorySource as Files
+participant Sha256PhotoChecksumCalculator as Hash
+Operator -> CLI : check-photos with configured root
+CLI -> Client : UseAccessToken and GetPhotoManifestAsync
+Client -> API : GET /api/photoassets/manifest
+alt authentication or manifest request failed
+  Client --> CLI : Error
+  CLI --> Operator : Stop without a local report
+else manifest received
+  API --> Client : IDs, relative paths, lengths and digests
+  Client --> CLI : Complete manifest
+  CLI -> Command : Check
+  Command -> Check : Run
+  Check -> Disk : Validate managed path layouts
+  break invalid or ambiguous manifest
+    Check --> Operator : Stop before scanning
+  end
+  Check -> Disk : VisitOriginals
+  Disk -> Files : Traverse repository without following links
+  loop Each entry
+    alt link, inaccessible entry or import artifact
+      Disk -> Check : Report incomplete check
+    else accessible file
+      Disk -> Check : Relative path and stream opener
+      Check -> Hash : Compute full SHA-256
+    end
+  end
+  Check -> Check : Compare occupied paths, then unmatched bytes and missing paths
+  Check -> Command : Findings and totals
+  Command --> Operator : JSON lines, exit 1 for discrepancies or incomplete check
+end
+@enduml

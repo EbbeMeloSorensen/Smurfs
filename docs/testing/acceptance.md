@@ -259,7 +259,7 @@ For the hosted WebClient, reload `/smurfs` and confirm it loads the client. Requ
 
 **Planned for UC-048.** Back up a disposable catalog and matching originals. In a separate copy remove one file, change another, misplace a third and add an unregistered file.
 
-**Procedure and expected result** — Run a read-only integrity check and verify all discrepancies. Restore the backup pair to a fresh root. Recheck hashes and historical references. Confirm no dependency on the old absolute path.
+**Procedure and expected result** — Run [check-photos](../behavioral/api-console.md#check-photo-repository-integrity). Expect exit 1 and missing, changed, misplaced and unregistered findings. Compare the files before and after the check. Restore the backup pair to a fresh root. Recheck hashes and historical references. Confirm no dependency on the old absolute path.
 
 ## AT-020 Restrict hosted image access
 

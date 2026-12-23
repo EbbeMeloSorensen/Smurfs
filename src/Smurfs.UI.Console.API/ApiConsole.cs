@@ -82,6 +82,19 @@ internal sealed class ApiConsole(
         return 0;
     }
 
+    public Task<int> CheckAsync(CheckPhotos options)
+    {
+        var root = Program.ResolveRoot(options.RepositoryRoot);
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            error.WriteLine("Specify --repository-root or configure PhotoRepository:Root.");
+            return Task.FromResult(2);
+        }
+
+        return RunAuthenticatedAsync(async () =>
+            PhotoInventoryCommand.Check(root, await api.GetPhotoManifestAsync(), output));
+    }
+
     public Task<int> ImportAsync(ImportPhotos options)
     {
         var root = Program.ResolveRoot(options.RepositoryRoot);

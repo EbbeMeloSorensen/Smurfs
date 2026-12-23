@@ -158,6 +158,10 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
             Assert.Throws<IOException>(() => storage.IsOccupied("Originals/2020/Scan.jpg"));
             var input = Path.Combine(_source.FullName, "Scan.tif");
             File.WriteAllBytes(input, Convert.FromBase64String(PhotoInventoryTests.CameraFixture));
+            var findings = new List<PhotoIntegrityFinding>();
+            var summary = new PhotoIntegrityCheck(storage, new Sha256PhotoChecksumCalculator()).Run([], findings.Add);
+            Assert.Equal(1, summary.Failures);
+            Assert.Equal("error", Assert.Single(findings).Status);
             var copy = await RunVerbAsync("copy-photos", _repository.FullName);
             Assert.Equal(1, copy.Exit);
             Assert.Single(_source.GetFileSystemInfos());

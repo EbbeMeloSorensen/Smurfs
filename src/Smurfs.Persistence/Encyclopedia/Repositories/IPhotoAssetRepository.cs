@@ -12,6 +12,11 @@ namespace Smurfs.Persistence.Encyclopedia.Repositories;
 public interface IPhotoAssetRepository
 {
     /// <summary>
+    /// Reads all registered originals, including assets without a current photo version.
+    /// </summary>
+    Task<IReadOnlyList<PhotoAsset>> ListOriginalsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns the committed outcome of a registration operation, if present.
     /// </summary>
     Task<PhotoRegistrationReceipt?> FindRegistrationAsync(Guid operationId, CancellationToken cancellationToken);

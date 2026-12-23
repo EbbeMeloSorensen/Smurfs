@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Smurfs.Application.Encyclopedia;
 using Smurfs.Application.Encyclopedia.Inventory;
 using Smurfs.Infrastructure.Photos;
 
@@ -6,6 +7,16 @@ namespace Smurfs.UI.Console.API;
 
 internal static class PhotoInventoryCommand
 {
+    internal static int Check(string root, IReadOnlyList<PhotoIntegrityAsset> manifest, TextWriter output)
+    {
+        var checksums = new Sha256PhotoChecksumCalculator();
+        var check = new PhotoIntegrityCheck(new LocalPhotoRepository(root, checksums), checksums);
+        var summary = check.Run(manifest, finding => output.WriteLine(JsonSerializer.Serialize(finding, JsonSerializerOptions.Web)));
+        output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
+        return summary.Verified == summary.Registered && summary.Unregistered == 0 &&
+            summary.Duplicates == 0 && summary.Failures == 0 ? 0 : 1;
+    }
+
     internal static async Task<int> ImportAsync(string source, Guid sourceId, string root, Uri address, IPhotoImportCatalog catalog,
         TextWriter output, TextWriter error)
     {

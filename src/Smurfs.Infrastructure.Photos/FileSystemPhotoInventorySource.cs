@@ -8,7 +8,11 @@ namespace Smurfs.Infrastructure.Photos;
 public sealed class FileSystemPhotoInventorySource : IPhotoInventorySource
 {
     /// <inheritdoc />
-    public void Visit(string source, Action<InventoryFile> visit, Action<string, string> report)
+    public void Visit(string source, Action<InventoryFile> visit, Action<string, string> report) =>
+        VisitTree(source, visit, report, false);
+
+    internal static void VisitTree(string source, Action<InventoryFile> visit, Action<string, string> report,
+        bool rejectAllReparsePoints)
     {
         var root = new DirectoryInfo(source);
         var pending = new Stack<DirectoryInfo>();
@@ -19,7 +23,8 @@ public sealed class FileSystemPhotoInventorySource : IPhotoInventorySource
             var folder = Path.GetRelativePath(root.FullName, directory.FullName);
             try
             {
-                if (directory.LinkTarget != null)
+                if (directory.LinkTarget != null ||
+                    (rejectAllReparsePoints && directory.Attributes.HasFlag(FileAttributes.ReparsePoint)))
                 {
                     report(folder, "Skipped directory link.");
                     continue;
@@ -37,7 +42,8 @@ public sealed class FileSystemPhotoInventorySource : IPhotoInventorySource
                     var path = Path.GetRelativePath(root.FullName, entry.FullName);
                     try
                     {
-                        if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint) && entry.LinkTarget != null)
+                        if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint) &&
+                            (rejectAllReparsePoints || entry.LinkTarget != null))
                         {
                             report(path, "Skipped file link.");
                             continue;

@@ -15,6 +15,14 @@ namespace Smurfs.API.Controllers;
 public sealed class PhotoAssetsController : BaseApiController
 {
     /// <summary>
+    /// Returns every registered original for a read-only local integrity check.
+    /// </summary>
+    [HttpGet("manifest")]
+    [ProducesResponseType<IReadOnlyList<PhotoIntegrityAsset>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<PhotoIntegrityAsset>>> Manifest(CancellationToken cancellationToken) =>
+        Ok(await Mediator.Send(new PhotoAssetManifest(), cancellationToken));
+
+    /// <summary>
     /// Returns the original with the supplied asset ID.
     /// </summary>
     [HttpGet("{id:guid}")]

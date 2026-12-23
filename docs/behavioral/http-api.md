@@ -98,6 +98,7 @@ The authenticated lookup API supports the planning step of [UC-045](../requireme
 
 | Method and suffix | Input | Successful response |
 | --- | --- | --- |
+| `GET /manifest` | None | All registered originals ordered by digest, with only `id`, `relativePath`, `fileSize` and `fileHash` |
 | `GET /{id}` | Asset ID | One managed original |
 | `POST /by-hash` | `fileHash` | One managed original |
 | `POST /by-hashes` | `fileHashes` array of up to 500 SHA-256 digests | Distinct matches sorted by digest, omitting misses |
@@ -107,7 +108,7 @@ The authenticated lookup API supports the planning step of [UC-045](../requireme
 
 Use nonempty GUIDs and full 64-digit hexadecimal digests. Both path lookups accept slash or backslash separators. Managed destinations ignore case while source paths retain case. Absolute paths, empty components and traversal segments are invalid.
 
-Successful reads return 200. A single missing asset returns 404. Invalid criteria return 400 and missing or rejected credentials return 401. Responses carry a no-store directive. Asset results include the stable ID, creation time, managed relative path, hash, byte size, file type and optional camera and image fields.
+Successful reads return 200. A single missing asset returns 404. Invalid criteria return 400 and missing or rejected credentials return 401. Responses carry a no-store directive. The [integrity check](api-console.md#check-photo-repository-integrity) reads the manifest in one response. It includes assets without an active photo version and omits source and camera metadata. Full asset results include the stable ID, creation time, managed relative path, hash, byte size, file type and optional camera and image fields.
 
 ![Lookup sequence](../_generated/diagrams/behavioral/diagrams/api-photo-asset-lookup.svg)
 
