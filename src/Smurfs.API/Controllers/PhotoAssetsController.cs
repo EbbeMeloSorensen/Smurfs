@@ -2,11 +2,12 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Smurfs.Application.Encyclopedia;
+using Smurfs.Application.Encyclopedia.Inventory;
 
 namespace Smurfs.API.Controllers;
 
 /// <summary>
-/// Queries registered originals and provenance without accessing the owner's filesystem.
+/// Queries managed originals and conditionally switches their registered locations.
 /// </summary>
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -14,6 +15,50 @@ namespace Smurfs.API.Controllers;
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 public sealed class PhotoAssetsController : BaseApiController
 {
+    /// <summary>
+    /// Returns the active version, original and capture year used for relocation.
+    /// </summary>
+    [HttpGet("{id:guid}/placement")]
+    [ProducesResponseType<PhotoPlacement>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PhotoPlacement>> Placement(Guid id, CancellationToken cancellationToken)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequest();
+        }
+
+        var placement = await Mediator.Send(new ReadPhotoPlacement(id), cancellationToken);
+        return placement == null ? NotFound() : Ok(placement);
+    }
+
+    /// <summary>
+    /// Switches the registered path only for the expected asset, location and active version.
+    /// </summary>
+    [HttpPost("relocate")]
+    [ProducesResponseType<bool>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<bool>> Relocate([FromBody] SwitchPhotoPath command, CancellationToken cancellationToken)
+    {
+        if (command.AssetId == Guid.Empty || command.ArchiveId == Guid.Empty || command.FileSize < 0 ||
+            !ValidHash(command.FileHash))
+        {
+            return BadRequest();
+        }
+
+        try
+        {
+            ManagedPhotoPath.Validate(command.ExpectedPath);
+            ManagedPhotoPath.Validate(command.Destination);
+        }
+        catch (ArgumentException)
+        {
+            return BadRequest();
+        }
+
+        return await Mediator.Send(command, cancellationToken) ? Ok(true) : Conflict();
+    }
+
     /// <summary>
     /// Returns every registered original for a read-only local integrity check.
     /// </summary>

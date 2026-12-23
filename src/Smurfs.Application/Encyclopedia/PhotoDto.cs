@@ -31,6 +31,16 @@ public sealed class PhotoDto
     public required string FilePath { get; init; }
 
     /// <summary>
+    /// Gets the stable managed original referenced by this version, if any.
+    /// </summary>
+    public Guid? PhotoAssetId { get; init; }
+
+    /// <summary>
+    /// Gets the current repository location independently of the recorded path and knowledge date.
+    /// </summary>
+    public string? ManagedRelativePath { get; init; }
+
+    /// <summary>
     /// Gets the title of the photograph.
     /// </summary>
     public string? Title { get; init; }

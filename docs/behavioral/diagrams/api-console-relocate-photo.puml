@@ -1,0 +1,50 @@
+@startuml
+title API console - Preview and apply verified relocation
+actor Operator
+participant ApiConsole as CLI
+participant PhotoInventoryCommand as Command
+participant PhotoRelocation as Move
+participant LocalPhotoRepository as Disk
+participant SmurfsApiClient as Client
+participant PhotoAssetsController as API
+Operator -> CLI : relocate-photo --asset-id with optional --apply
+CLI -> Command : RelocateAsync with authenticated client
+opt apply
+  Command -> Disk : Acquire writer lease and reject pending import
+end
+Command -> Move : RunAsync
+Move -> Client : GetPlacementAsync
+Client -> API : GET asset placement
+API --> Client : Path, expected bytes, capture year and current archive ID
+Move -> Disk : Verify registered original
+alt already in current year
+  Move --> Command : current
+else placement differs
+  loop Until candidate is free or reusable
+    Move -> Client : FindPhotoAssetByPathAsync
+    Move -> Disk : Verify candidate if unregistered
+  end
+  alt preview
+    Move --> Command : pending with both paths
+  else apply
+    opt destination missing
+      Move -> Disk : CopyOriginal using verified staging and no overwrite
+    end
+    Move -> Disk : Verify destination and previous location
+    break verification failed
+      Move --> Command : Stop before switch
+    end
+    Move -> Client : SwitchPathAsync
+    Client -> API : POST relocate with expected version, path, digest and length
+    alt conflict
+      API --> Client : 409
+      Move --> Command : Preserve both copies and report
+    else success or uncertain response
+      Move -> Client : Read placement again
+      Move -> Disk : Verify confirmed destination
+      Move --> Command : Report relocated and retained path or unconfirmed
+    end
+  end
+end
+Command --> Operator : JSON result or diagnostic
+@enduml

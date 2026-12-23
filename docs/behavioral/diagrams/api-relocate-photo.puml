@@ -1,0 +1,31 @@
+@startuml
+title HTTP API - Conditional managed path update
+actor Caller
+participant "JWT authentication" as Auth
+participant PhotoAssetsController as API
+participant PhotoPlacementHandler as Handler
+participant PhotoAssetRepository as Assets
+participant PhotoRepository as Photos
+Caller -> Auth : GET placement or POST relocate
+alt missing credentials
+  Auth --> Caller : 401
+else authenticated
+  Auth -> API : Bind asset ID or switch request
+  API -> API : Validate identity, digest and path layout
+  API -> Handler : Dispatch placement query or switch
+  Handler -> Assets : FindActivePhotoAsync
+  Handler -> Photos : FindLatestVersionAsync including original
+  alt placement query
+    Handler --> API : Current placement or absent
+    API --> Caller : 200 or 404
+  else conditional update
+    Handler -> Handler : Check archive, old path, bytes and year candidates
+    opt valid current request
+      Handler -> Assets : TryUpdateRelativePathAsync guarded by active archive and old path
+      Assets --> Handler : Updated or stale or occupied
+    end
+    Handler --> API : Switch outcome
+    API --> Caller : 200 or 409
+  end
+end
+@enduml

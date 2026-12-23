@@ -5,7 +5,7 @@ namespace Smurfs.Infrastructure.Photos;
 /// <summary>
 /// Validates local destinations and publishes verified copies without replacing existing originals.
 /// </summary>
-public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySource
+public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySource, IPhotoRelocationStorage
 {
     private readonly string _root;
 
@@ -32,6 +32,28 @@ public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySourc
     {
         ValidateSource(source);
         return new LocalPhotoImportJournal(_root, CheckDirectory(source), sourceId, address);
+    }
+
+    /// <summary>
+    /// Excludes active imports and refuses to change locations during recovery.
+    /// </summary>
+    public IDisposable OpenRelocationLease()
+    {
+        var lease = LocalPhotoImportJournal.AcquireLease(CheckDirectory(_root));
+        try
+        {
+            if (LocalPhotoImportJournal.CheckFile(Path.Combine(_root, ".smurfs-import.json")))
+            {
+                throw new IOException("Resolve the pending import before relocating originals.");
+            }
+
+            return lease;
+        }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
     }
 
     /// <inheritdoc />
@@ -92,7 +114,20 @@ public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySourc
     public void Publish(string source, InventoryEntry entry, string destination)
     {
         using var input = OpenSource(source, entry);
-        if (input.Length != entry.SizeBytes || IsOccupied(destination))
+        PublishVerified(input, entry.SizeBytes, entry.Sha256!, destination);
+    }
+
+    /// <inheritdoc />
+    public void CopyOriginal(PhotoPlacement original, string destination)
+    {
+        var path = Resolve(original.RelativePath) ?? throw new IOException("Registered original is missing.");
+        using var input = File.OpenRead(path);
+        PublishVerified(input, original.FileSize, original.FileHash, destination);
+    }
+
+    private void PublishVerified(FileStream input, long size, string hash, string destination)
+    {
+        if (input.Length != size || IsOccupied(destination))
         {
             throw new IOException("The source size changed or the destination is occupied. Run inventory again.");
         }
@@ -113,8 +148,8 @@ public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySourc
                 pending = true;
                 input.CopyTo(output);
                 output.Flush(flushToDisk: true);
-                if (output.Length != entry.SizeBytes || _checksums.ComputeSha256(output) != entry.Sha256 ||
-                    input.Length != entry.SizeBytes || _checksums.ComputeSha256(input) != entry.Sha256)
+                if (output.Length != size || _checksums.ComputeSha256(output) != hash ||
+                    input.Length != size || _checksums.ComputeSha256(input) != hash)
                 {
                     throw new IOException("Source changed or staged copy failed SHA-256 verification.");
                 }
@@ -159,17 +194,7 @@ public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySourc
     }
 
     /// <inheritdoc />
-    public void ValidateLayout(string relativePath)
-    {
-        var parts = relativePath.Replace('\\', '/').Split('/');
-        if (parts.Length != 3 || !parts[0].Equals("Originals", StringComparison.OrdinalIgnoreCase) ||
-            !(parts[1].Equals("UnknownYear", StringComparison.OrdinalIgnoreCase) ||
-              (parts[1].Length == 4 && parts[1] != "0000" && parts[1].All(char.IsAsciiDigit))) ||
-            !ValidName(parts[2]))
-        {
-            throw new ArgumentException("Expected a safe Originals/<year or UnknownYear>/<filename> destination.");
-        }
-    }
+    public void ValidateLayout(string relativePath) => ManagedPhotoPath.Validate(relativePath);
 
     private string? Resolve(string relativePath)
     {
@@ -221,20 +246,6 @@ public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySourc
         }
 
         return current;
-    }
-
-    private static bool ValidName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name) || name.EndsWith('.') || name.EndsWith(' ') ||
-            name.Any(c => char.IsControl(c) || "<>:\"|?*".Contains(c)))
-        {
-            return false;
-        }
-
-        var stem = name.Split('.')[0].TrimEnd().ToUpperInvariant();
-        return stem is not ("CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$") &&
-            !(stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) ||
-                stem.StartsWith("LPT", StringComparison.Ordinal)) && "0123456789\u00b9\u00b2\u00b3".Contains(stem[3]));
     }
 
     internal static string CheckDirectory(string path)

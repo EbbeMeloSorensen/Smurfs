@@ -180,6 +180,28 @@ Exit 0 means every registered original was verified and no extras or errors were
 
 [Diagram source](diagrams/api-console-check-photos.puml)
 
+## Relocate a photo original
+
+After correcting a managed photo's capture date, sign in and preview the placement with the asset GUID from import or `check-photos`. Use the same repository and catalog. The current photo version determines the year, with `UnknownYear` for an absent date. The command needs exactly one active photograph for the asset.
+
+```powershell
+dotnet $app relocate-photo --asset-id $assetId --repository-root $root
+```
+
+The preview verifies the registered original and reports `current` or `pending`. Compare `currentPath` and `destination`. Occupied names use the import checksum suffix rules. To apply, run the following command while the repository is quiet.
+
+```powershell
+dotnet $app relocate-photo --asset-id $assetId --repository-root $root --apply
+```
+
+Apply recalculates the plan under the local writer lock and refuses pending imports. It stages a new copy or reuses matching bytes, checks both files, requests a [conditional API switch](http-api.md#switch-a-managed-photo-location), reads the result back and verifies the destination. A successful `relocated` result includes `retainedPath`. **The old copy stays on disk.** Expect a duplicate in the integrity report. Review it separately. Repeating the command after success reports `current`.
+
+After failure keep both files. Preview again before retrying. A lost response triggers a placement lookup. A lost request leaves a reusable copy. If another edit or path reservation intervened, review the new placement and any leftover files with `check-photos`. Exit 0 includes a valid pending preview. Exit 1 indicates failure and exit 2 invalid options.
+
+![Verified relocation](../_generated/diagrams/behavioral/diagrams/api-console-relocate-photo.svg)
+
+[Diagram source](diagrams/api-console-relocate-photo.puml)
+
 ## Setup and lifetime
 
 Start `dotnet run --project src/Smurfs.API --launch-profile https` with a trusted development certificate, then `dotnet run --project src/Smurfs.UI.Console.API -- login` in another terminal. Development accounts include `bob@test.com` / `Pa$$w0rd`. Only the server initializes databases.
@@ -276,4 +298,4 @@ Source: [api-console-create.puml](diagrams/api-console-create.puml). See [AT-012
 
 ## Milestone boundary
 
-The console can list and create Smurfs, manage a login, preview photos, copy originals locally and import them into the catalog. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).
+The console can list and create Smurfs, manage a login, preview photos, copy, import, check and relocate originals. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).

@@ -351,7 +351,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-046 Reconcile a managed photograph
 
 - **Actor and goal** — Catalog operator. Correct the catalog while keeping originals accessible.
-- **Proposed scenario** — Correct a year through the WebClient. Preview and apply the pending local move. Check both knowledge snapshots.
+- **Scenario** — Correct the capture year. [Preview and apply relocation](../behavioral/api-console.md#relocate-a-photo-original). Check the retained copy and both knowledge snapshots.
 - **Exceptions** — Keep the registered location until a verified move can be committed. Report unavailable files or conflicting destinations.
 - **Requirements** — See the [UC-046 mapping](../_generated/traceability.md#uc-046).
 

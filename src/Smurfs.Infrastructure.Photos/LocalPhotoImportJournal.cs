@@ -19,21 +19,7 @@ internal sealed class LocalPhotoImportJournal : IPhotoImportJournal
     {
         _scope = Digest(new { root, source, sourceId, endpoint = address.AbsoluteUri });
         _path = Path.Combine(root, ".smurfs-import.json");
-        var gate = Path.Combine(root, ".smurfs-import.lock");
-        if (CheckFile(gate) && new FileInfo(gate).Length != 0)
-        {
-            throw new IOException("An unexpected file occupies the import lock path.");
-        }
-
-        try
-        {
-            _lease = new FileStream(gate, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1,
-                FileOptions.DeleteOnClose);
-        }
-        catch (IOException exception)
-        {
-            throw new IOException("Cannot lock the repository. Check for another running import.", exception);
-        }
+        _lease = AcquireLease(root);
 
         try
         {
@@ -115,7 +101,26 @@ internal sealed class LocalPhotoImportJournal : IPhotoImportJournal
     /// <inheritdoc />
     public void Dispose() => _lease.Dispose();
 
-    private static bool CheckFile(string path)
+    internal static FileStream AcquireLease(string root)
+    {
+        var gate = Path.Combine(root, ".smurfs-import.lock");
+        if (CheckFile(gate) && new FileInfo(gate).Length != 0)
+        {
+            throw new IOException("An unexpected file occupies the import lock path.");
+        }
+
+        try
+        {
+            return new FileStream(gate, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1,
+                FileOptions.DeleteOnClose);
+        }
+        catch (IOException exception)
+        {
+            throw new IOException("Cannot lock the repository. Check for another running import or relocation.", exception);
+        }
+    }
+
+    internal static bool CheckFile(string path)
     {
         LocalPhotoRepository.CheckDirectory(Path.GetDirectoryName(path)!);
         try

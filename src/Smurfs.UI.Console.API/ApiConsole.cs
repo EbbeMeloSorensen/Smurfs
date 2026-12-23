@@ -82,6 +82,19 @@ internal sealed class ApiConsole(
         return 0;
     }
 
+    public Task<int> RelocateAsync(RelocatePhoto options)
+    {
+        var root = Program.ResolveRoot(options.RepositoryRoot);
+        if (string.IsNullOrWhiteSpace(root) || options.AssetId == Guid.Empty)
+        {
+            error.WriteLine("Specify a nonempty --asset-id and a local repository root.");
+            return Task.FromResult(2);
+        }
+
+        return RunAuthenticatedAsync(() =>
+            PhotoInventoryCommand.RelocateAsync(root, options.AssetId, options.Apply, api, output));
+    }
+
     public Task<int> CheckAsync(CheckPhotos options)
     {
         var root = Program.ResolveRoot(options.RepositoryRoot);

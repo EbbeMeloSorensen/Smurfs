@@ -145,6 +145,18 @@ Receipts belong to the live database. Soft deletion preserves them. Clearing Pho
 
 [PlantUML source](diagrams/api-register-original.puml)
 
+## Switch a managed photo location
+
+Authenticated `GET /api/photoassets/{id}/placement` returns the asset ID, photo ID, active archive ID, current relative path, digest, size and capture year. An asset without a unique active photograph returns 404.
+
+The [local relocation command](api-console.md#relocate-a-photo-original) verifies the files before authenticated `POST /api/photoassets/relocate`. The client supplies `assetId`, `archiveId`, `expectedPath`, `destination`, `fileHash` and `fileSize`. The server validates the managed layout, year and filename candidates and conditionally updates the path and its uniqueness key. Success returns 200 with true. Invalid requests return 400, unauthenticated requests 401 and stale, inconsistent or occupied placements 409. The server cannot verify client disk contents.
+
+Photo reads expose `photoAssetId` and `managedRelativePath` for managed versions. Earlier knowledge dates preserve their own `filePath` and capture metadata while resolving the current original. Metadata edits preserve the asset link. Keep the recorded path and original byte identity unchanged when submitting a correction.
+
+![Conditional relocation](../_generated/diagrams/behavioral/diagrams/api-relocate-photo.svg)
+
+[Diagram source](diagrams/api-relocate-photo.puml)
+
 ## Update a photo
 
 For [UC-041](../requirements/use-cases.md#uc-041-update-a-photo), [read the current photo](#read-a-photo) and send an authenticated `POST /api/photos/{id}/versions` using the stable photo ID. Supply the returned `archiveId` as `expectedArchiveId` and the complete replacement content.

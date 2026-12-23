@@ -20,7 +20,7 @@ namespace Smurfs.Persistence.API;
 /// The caller owns HttpClient and should disable redirects and cookies; no certificate validation is bypassed.
 /// No repository, write unit of work, or storage initializer is provided. Token persistence is owned by the caller.
 /// </remarks>
-public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog
+public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IPhotoRelocationCatalog
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -241,6 +241,32 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog
         return response.StatusCode == HttpStatusCode.NotFound
             ? null
             : await ReadRegistrationAsync(response, operationId, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<PhotoPlacement> GetPlacementAsync(Guid assetId, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendLookupAsync($"{assetId:D}/placement", null, cancellationToken);
+        var result = await ReadJsonAsync<PhotoPlacement>(response, cancellationToken);
+        if (result.AssetId != assetId || result.PhotoId == Guid.Empty || result.ArchiveId == Guid.Empty ||
+            result.FileHash is not { Length: 64 } || !result.FileHash.All(Uri.IsHexDigit) || result.FileSize < 0 ||
+            result.CaptureYear is < 1 or > 9999)
+        {
+            throw new InvalidDataException("Invalid photo placement response.");
+        }
+
+        ManagedPhotoPath.Validate(result.RelativePath);
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task SwitchPathAsync(SwitchPhotoPath command, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendPhotoRequestAsync("api/photoassets/relocate", command, cancellationToken);
+        if (!await ReadJsonAsync<bool>(response, cancellationToken))
+        {
+            throw new InvalidDataException("The catalog did not confirm the relocation.");
+        }
     }
 
     /// <summary>

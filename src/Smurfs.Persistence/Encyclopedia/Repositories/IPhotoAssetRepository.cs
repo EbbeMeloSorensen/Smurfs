@@ -75,8 +75,9 @@ public interface IPhotoAssetRepository
 
     /// <summary>
     /// Immediately updates the registered location if the asset still has the exact expected path.
+    /// An optional archive ID also requires the same active photo version.
     /// Returns false for a missing asset, stale path or occupied destination. Does not move files or commit staged changes.
     /// </summary>
     Task<bool> TryUpdateRelativePathAsync(Guid id, string expectedRelativePath, string relativePath,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, Guid? expectedArchiveId = null);
 }

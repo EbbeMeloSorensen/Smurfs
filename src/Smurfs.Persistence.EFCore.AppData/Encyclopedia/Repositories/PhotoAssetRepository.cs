@@ -94,14 +94,20 @@ internal sealed class PhotoAssetRepository(DataContext context) : IPhotoAssetRep
     }
 
     public async Task<bool> TryUpdateRelativePathAsync(Guid id, string expectedRelativePath, string relativePath,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid? expectedArchiveId = null)
     {
         var key = DataContext.ManagedPathKey(relativePath);
         try
         {
             // ExecuteUpdate bypasses SaveChanges, so update the comparison key in the same statement.
-            return await context.PhotoAssets.Where(asset => asset.Id == id && asset.RelativePath == expectedRelativePath)
-                .ExecuteUpdateAsync(setters => setters
+            var assets = context.PhotoAssets.Where(asset => asset.Id == id && asset.RelativePath == expectedRelativePath);
+            if (expectedArchiveId is { } archiveId)
+            {
+                assets = assets.Where(asset => context.PhotoVersions.Any(version => version.PhotoAssetId == asset.Id &&
+                    version.ArchiveId == archiveId && version.SupersededAt == DateTimeOffset.MaxValue && version.Photo.DeletedAt == null));
+            }
+
+            return await assets.ExecuteUpdateAsync(setters => setters
                     .SetProperty(asset => asset.RelativePath, relativePath)
                     .SetProperty(asset => EF.Property<string>(asset, "NormalizedRelativePath"), key), cancellationToken) == 1;
         }

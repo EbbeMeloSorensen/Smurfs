@@ -80,6 +80,8 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
             ArchiveId = version.ArchiveId,
             RecordedAt = version.RecordedAt,
             FilePath = version.FilePath,
+            PhotoAssetId = version.PhotoAssetId,
+            ManagedRelativePath = version.PhotoAsset == null ? null : version.PhotoAsset.RelativePath,
             Title = version.Title,
             Description = version.Description,
             Category = version.Category,

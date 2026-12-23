@@ -317,6 +317,30 @@ $LASTEXITCODE
 
 Expect exit 1, two verified originals and one `duplicate` at `Extra.gif`. The console leaves the extra file in place. See [integrity results](behavioral/api-console.md#check-photo-repository-integrity) for the other statuses. Keep using `$root` for the real exercise.
 
+### Relocate the tutorial original
+
+Use the disposable database and `$root` after completing the previous checks. The following exercise records a fictional capture date for the first GIF from step 6. Keep the same Terminal A open. If necessary, recover `$receipt` from the saved registration operation before continuing.
+
+```powershell
+$assetId = $receipt.photoAssetId
+$photoUrl = "${base}api/photos/$($receipt.photoId)"
+$photo = Invoke-RestMethod -Uri $photoUrl -Headers $headers -ErrorAction Stop
+$edit = @{ expectedArchiveId = $photo.archiveId; filePath = $photo.filePath; title = $photo.title; fileHash = $photo.fileHash; fileSize = $photo.fileSize; fileType = $photo.fileType; dateTaken = '1973-06-01T12:00:00' } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "$photoUrl/versions" -Headers $headers -ContentType 'application/json' -Body $edit -ErrorAction Stop
+dotnet $app relocate-photo --asset-id $assetId --repository-root $root
+```
+
+Expect `pending`, with the current path under `UnknownYear` and the proposed path `Originals/1973/Photo.gif`. Check the paths before applying.
+
+```powershell
+dotnet $app relocate-photo --asset-id $assetId --repository-root $root --apply
+$LASTEXITCODE
+dotnet $app relocate-photo --asset-id $assetId --repository-root $root
+dotnet $app check-photos --repository-root $root
+```
+
+Expect `relocated`, exit 0 and then `current`. The integrity check now exits 1 because the previous copy remains under `UnknownYear`. This is intentional. See [verified relocation](behavioral/api-console.md#relocate-a-photo-original) for recovery and review.
+
 ### Resume an interrupted import
 
 If you cancel with Ctrl+C, lose the API connection or close the terminal, keep the files and database. Restore Terminal A using [session recovery](#session-recovery) if needed. Reconnect to the **same database**. For this tutorial, reselect the existing repository and check for a pending operation.

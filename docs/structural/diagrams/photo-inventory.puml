@@ -5,6 +5,13 @@ skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
 title Photo inventory, copying, managed import and integrity checking
 component "Smurfs.Application" as App {
+  class PhotoPlacement
+  class SwitchPhotoPath
+  class PhotoRelocation
+  class PhotoRelocationResult
+  class ManagedPhotoPath
+  interface IPhotoRelocationCatalog
+  interface IPhotoRelocationStorage
   interface IPhotoIntegritySource
   class PhotoIntegrityCheck
   class PhotoIntegrityAsset
@@ -54,6 +61,27 @@ component "Smurfs.UI.Console.API" as CLI {
   class Program
   class "PhotoInventoryCommand" as Command
 }
+Command ..> PhotoRelocation
+Command ..> IPhotoRelocationCatalog
+PhotoRelocation --> IPhotoRelocationCatalog
+PhotoRelocation --> IPhotoRelocationStorage
+PhotoRelocation ..> InventoryPreview
+PhotoRelocation ..> SwitchPhotoPath
+PhotoRelocation ..> PhotoPlacement
+PhotoRelocation ..> PhotoRelocationResult
+PhotoRelocation ..> OriginalStatus
+IPhotoRelocationCatalog ..> PhotoPlacement
+IPhotoRelocationCatalog ..> PhotoAssetDto
+IPhotoRelocationCatalog ..> SwitchPhotoPath
+IPhotoRelocationStorage --|> IPhotoRepositoryStorage
+IPhotoRelocationStorage ..> PhotoPlacement
+SmurfsApiClient ..|> IPhotoRelocationCatalog
+SmurfsApiClient ..> ManagedPhotoPath
+SmurfsApiClient ..> PhotoPlacement
+SmurfsApiClient ..> SwitchPhotoPath
+LocalPhotoRepository ..|> IPhotoRelocationStorage
+LocalPhotoRepository ..> ManagedPhotoPath
+LocalPhotoRepository ..> PhotoPlacement
 Command ..> PhotoIntegrityCheck
 Command ..> PhotoIntegrityAsset
 SmurfsApiClient ..> PhotoIntegrityAsset

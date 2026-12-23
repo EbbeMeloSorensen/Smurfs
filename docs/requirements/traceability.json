@@ -41,11 +41,11 @@
     "FR-051": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Domain and SQLite repository tests and planned relocation checks",
-      "implementation": "Optional asset reference on current and restored photo versions",
-      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup"],
-      "automated": ["IT-087", "IT-088", "IT-089", "IT-091", "IT-096"],
-      "note": "The repository can update the registered path. Physical relocation and historical file delivery remain planned."
+      "method": "Domain, SQLite and authenticated console relocation tests",
+      "implementation": "Verified relocation with conditional path switching and retained asset identity",
+      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "photo-relocation", "switch-photo-location"],
+      "automated": ["IT-087", "IT-088", "IT-089", "IT-091", "IT-096", "IT-128", "IT-129", "IT-130", "IT-131", "IT-132"],
+      "note": "Earlier views retain recorded paths and resolve the current asset location. File delivery remains separate."
     },
     "FR-052": {
       "classification": "Functionality",
@@ -85,9 +85,9 @@
       "status": "Proposed",
       "method": "Authenticated loopback HTTP and migrated SQLite integration tests",
       "implementation": "Verified copying, durable checkpoints, restart and API receipt confirmation",
-      "design": ["photo-management", "api-register-original", "import-recovery"],
-      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123"],
-      "note": "Recovery covers managed imports. Relocation remains planned."
+      "design": ["photo-management", "api-register-original", "import-recovery", "photo-relocation"],
+      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132"],
+      "note": "Managed imports use durable checkpoints. Relocation resolves uncertain switches by reading the current placement."
     },
     "RR-003": {
       "classification": "Reliability",
@@ -1076,6 +1076,16 @@
       "path": "structural/index.md",
       "anchor": "offline-photo-inventory"
     },
+    "photo-relocation": {
+      "title": "Relocate a photo original",
+      "path": "behavioral/api-console.md",
+      "anchor": "relocate-a-photo-original"
+    },
+    "switch-photo-location": {
+      "title": "Switch a managed photo location",
+      "path": "behavioral/http-api.md",
+      "anchor": "switch-a-managed-photo-location"
+    },
     "repository-integrity": {
       "title": "Check photo repository integrity",
       "path": "behavioral/api-console.md",
@@ -2012,6 +2022,31 @@
       "title": "Protect pending journals and reject unsafe manifests",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Integrity.cs",
       "symbol": "PhotoIntegrityProtectsOperationalFiles"
+    },
+    "IT-128": {
+      "title": "Preserve historical knowledge during relocation",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Relocation.cs",
+      "symbol": "PhotoRelocationPreservesHistory"
+    },
+    "IT-129": {
+      "title": "Validate conditional placement requests",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Relocation.cs",
+      "symbol": "PhotoRelocationGuardsSwitch"
+    },
+    "IT-130": {
+      "title": "Resolve interrupted path switches",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Relocation.cs",
+      "symbol": "PhotoRelocationSurvivesDisconnect"
+    },
+    "IT-131": {
+      "title": "Protect damaged originals and unresolved imports",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Relocation.cs",
+      "symbol": "PhotoRelocationRejectsDamagedSource"
+    },
+    "IT-132": {
+      "title": "Reject metadata changes during relocation",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Relocation.cs",
+      "symbol": "PhotoRelocationRejectsConcurrentCorrection"
     },
     "IT-127": {
       "title": "Recognize swapped bytes and check empty repositories",

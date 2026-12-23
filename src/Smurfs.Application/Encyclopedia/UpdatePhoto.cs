@@ -74,7 +74,15 @@ public static class UpdatePhoto
                 return new Outcome(Error: "Change the file path or metadata before recording a new version.");
             }
 
-            var replacement = content.CreateVersion(current.Photo, DateTimeOffset.UtcNow);
+            if (current.PhotoAsset is { } asset &&
+                (content.FilePath.Trim() != current.FilePath ||
+                 (content.FileSize.HasValue && content.FileSize != asset.FileSize) ||
+                 (content.FileHash != null && !string.Equals(content.FileHash, asset.FileHash, StringComparison.OrdinalIgnoreCase))))
+            {
+                return new Outcome(Error: "Keep the managed original unchanged. Use verified relocation to change its location.");
+            }
+
+            var replacement = content.CreateVersion(current.Photo, DateTimeOffset.UtcNow, asset: current.PhotoAsset);
             if (!await unit.Photos.ReplaceVersionAsync(current.ArchiveId, replacement, cancellationToken))
             {
                 return new Outcome(Error: conflict, Conflict: true);

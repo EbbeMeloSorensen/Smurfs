@@ -19,11 +19,11 @@ else authenticated
   else stale version
     Handler --> API : Conflict
     API --> Caller : 409
-  else unchanged content
+  else unchanged content or inconsistent managed original
     Handler --> API : Validation failure
     API --> Caller : 400
   else changed content
-    Handler -> Photos : Recheck archive ID and replace atomically
+    Handler -> Photos : Preserve asset link, recheck archive ID and replace atomically
     Photos --> Handler : Committed or conflict
     Handler --> API : Version identifiers or conflict
     API --> Caller : 201 with ID and archive ID or 409

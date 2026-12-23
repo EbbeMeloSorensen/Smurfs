@@ -46,7 +46,7 @@ internal sealed class InventoryPreview(bool planDestinations)
         return new InventoryEntry(file.Path, file.FileName, file.SizeBytes, metadata, sha256, duplicateOf, destination);
     }
 
-    internal static IEnumerable<string> Candidates(string name, int? year, string hash)
+    internal static IEnumerable<string> Candidates(string name, int? year, string hash, bool numericFallback = true)
     {
         var folder = "Originals/" + (year?.ToString("D4", CultureInfo.InvariantCulture) ?? "UnknownYear") + "/";
         yield return folder + name;
@@ -56,6 +56,11 @@ internal sealed class InventoryPreview(bool planDestinations)
         for (var length = 8; length <= hash.Length; length += 4)
         {
             yield return $"{folder}{stem}_{hash[..length]}{extension}";
+        }
+
+        if (!numericFallback)
+        {
+            yield break;
         }
 
         // Even a full digest suffix can already be an original filename.

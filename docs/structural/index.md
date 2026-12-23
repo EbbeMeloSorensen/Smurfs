@@ -55,7 +55,7 @@ Increment 4a introduces these types only in the domain. Both support generated a
 
 Increment 4b lets a [PhotoVersion](xref:Smurfs.Domain.Encyclopedia.PhotoVersion) reference zero or one asset. When creating or restoring a version, supplying an asset sets both `PhotoAsset` and `PhotoAssetId`. Omitting it leaves both null. Several versions can share the same asset while retaining distinct recorded paths. The required `FilePath` remains unchanged.
 
-Increment 4c persists this link and the source occurrences through EF Core. See [asset storage](#photo-asset-storage). The current application workflows still create path-only registrations.
+Increment 4c persists this link and the source occurrences through EF Core. See [asset storage](#photo-asset-storage). Managed registration links the asset and subsequent metadata corrections preserve that reference.
 
 ## Persistence architecture
 
@@ -183,7 +183,7 @@ Stage a new asset with \`PhotoAssets.AddAsync\`, its occurrences with \`AddSourc
 
 Lookups read committed rows by ID, SHA-256 or managed path. Batch lookup deduplicates digests and queries up to 500 at once. Source lookups use the collection ID, normalized source path and asset ID. The repository can also list every occurrence for an asset. The current photo version lookup includes its linked asset when present.
 
-\`TryUpdateRelativePathAsync\` immediately updates the path and its comparison key in a single conditional statement. It checks the exact old path and reports false on a stale or missing record or an occupied destination. It leaves staged changes untouched. Read again for the updated value. This operation never moves files or changes the historical paths recorded by photo versions.
+\`TryUpdateRelativePathAsync\` immediately updates the path and its comparison key in a single conditional statement. The [relocation workflow](../behavioral/api-console.md#relocate-a-photo-original) also supplies the expected active archive ID. The statement checks the exact old path and reports false on a stale or missing record or an occupied destination. It leaves staged changes untouched. Read again for the updated value. This operation never moves files or changes the historical paths recorded by photo versions.
 
 ## WPF client
 

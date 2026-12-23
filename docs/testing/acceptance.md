@@ -247,7 +247,7 @@ For the hosted WebClient, reload `/smurfs` and confirm it loads the client. Requ
 
 **Planned for UC-046.** Register a synthetic scan labelled 1975 with a known checksum and record the knowledge instant. Use a disposable destination containing an unrelated file of the same name.
 
-**Procedure and expected result** — Correct the year to 1973 remotely. Verify pending placement. Interrupt and resume local relocation. Confirm both files survive, both knowledge views resolve the same asset, and each displays its own year. Clear disposable registrations and confirm bytes remain.
+**Procedure and expected result** — Correct the year to 1973 remotely. Verify pending placement. Interrupt and resume [local relocation](../behavioral/api-console.md#relocate-a-photo-original). Confirm both files survive, both knowledge views resolve the same asset, and each displays its own year. Clear disposable registrations and confirm bytes remain.
 
 ## AT-018 Browse the inherited archive
 
