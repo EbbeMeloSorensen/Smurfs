@@ -127,14 +127,15 @@ If the request fails or returns False, do not send the login request yet. Check 
 
 ## 4. Sign in and try the catalog
 
-Return to **the same Terminal A you used in step 2**. If you opened a new terminal, follow [Session recovery](#session-recovery) first. The following block signs in as the disposable Development user through the API. It sets a temporary token for the console and keeps a header for the registration exercise. This avoids replacing a saved Windows login. This replaces any existing token override in this terminal. Do not print the token or headers.
+Return to **the same Terminal A you used in step 2**. If you opened a new terminal, follow [Session recovery](#session-recovery) first. The following block signs in as the disposable Development user through the API. It sets a temporary token for the console and keeps a header for the registration exercise. It replaces any token override in this terminal and leaves your saved Windows login unchanged. Do not print the token or headers.
+
+Paste the block below together. Keep the entire `Invoke-RestMethod` command on one line, including `-ContentType` and `-Body`. Visual wrapping is fine.
 
 ```powershell
 $env:Api__BaseUrl = 'http://127.0.0.1:52741/'
 $base = $env:Api__BaseUrl
 $demo = @{ email = 'bob@test.com'; password = 'Pa$$w0rd' } | ConvertTo-Json
-$session = Invoke-RestMethod -Method Post -Uri "${base}api/account/login" `
-    -ContentType 'application/json' -Body $demo
+$session = Invoke-RestMethod -Method Post -Uri "${base}api/account/login" -ContentType 'application/json' -Body $demo -ErrorAction Stop
 $env:SMURFS_API_TOKEN = $session.token
 $headers = @{ Authorization = "Bearer $env:SMURFS_API_TOKEN" }
 dotnet $app listsmurfs --page 1 --page-size 5
@@ -203,8 +204,7 @@ $body = @{
     title = 'Tutorial original'
 } | ConvertTo-Json
 $registrations = "${base}api/photoregistrations"
-$receipt = Invoke-RestMethod -Method Post -Uri $registrations -Headers $headers `
-    -ContentType 'application/json' -Body $body
+$receipt = Invoke-RestMethod -Method Post -Uri $registrations -Headers $headers -ContentType 'application/json' -Body $body -ErrorAction Stop
 $receipt
 ```
 
@@ -376,6 +376,7 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 
 | Symptom | What to check |
 | --- | --- |
+| HTTP 415 followed by `-ContentType` being unrecognized | PowerShell sent the request before reading the JSON parameters. For login, paste the complete block from [step 4](#4-sign-in-and-try-the-catalog) again. For registration, check the operation ID before retrying with the existing `$body`. |
 | Exit code 2 | Run the verb with `--help`. Check quoting, the required source path and the GUID. A source ID requires `--repository`. |
 | Exit code 1 with a report | Read the diagnostics and the summary's `failures` and `sizeMismatches`. Some source files may have been inaccessible. |
 | Exit code 1 with no report | Check the API address, availability, login and token. A failed catalog request suppresses the incomplete plan. |
