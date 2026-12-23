@@ -6,6 +6,7 @@ Use `Smurfs.UI.Console.API` to browse and create Smurfs or preview a photo colle
 
 | I want to… | Start here |
 | --- | --- |
+| Reopen a terminal or recover missing variables | [Session recovery](#session-recovery) |
 | Try a read-only scan | [Build the console](#1-build-the-console) |
 | Sign in to my existing API | [Use your own environment](#use-your-own-environment) |
 | Practice with a private test database | [Start a disposable API](#3-start-a-disposable-api) |
@@ -13,7 +14,7 @@ Use `Smurfs.UI.Console.API` to browse and create Smurfs or preview a photo colle
 
 ## 1. Build the console
 
-Use the .NET 10 SDK and PowerShell 7.3 or later for this Windows walkthrough. Open **Terminal A** at the repository root, the directory containing `Smurfs.sln`. In Visual Studio, open **View → Terminal**, select PowerShell and check the directory. Use `dotnet --version` and `$PSVersionTable.PSVersion` to check your tools.
+Use the .NET 10 SDK with Windows PowerShell 5.1 (including Visual Studio Developer PowerShell) or PowerShell 7. Open **Terminal A** at the repository root, the directory containing `Smurfs.sln`. In Visual Studio, open **View → Terminal**, select PowerShell and check the directory. Use `dotnet --version` and `$PSVersionTable.PSVersion` to check your tools.
 
 ```powershell
 dotnet build src/Smurfs.UI.Console.API
@@ -22,7 +23,7 @@ dotnet $app --help
 dotnet $app inventory-photos --help
 ```
 
-Keep Terminal A open. The variable `$app` points to the built console. Running the DLL directly keeps build messages out of redirected inventory reports. If you rebuild in Release, replace `Debug` with `Release` in the path.
+Keep Terminal A open. If you close it, follow [Session recovery](#session-recovery). The variable `$app` points to the built console. Running the DLL directly keeps build messages out of redirected inventory reports. If you rebuild in Release, replace `Debug` with `Release` in the path.
 
 | Command | What it does | Needs the API? |
 | --- | --- | --- |
@@ -41,7 +42,8 @@ To debug a command in Visual Studio, select **Smurfs.UI.Console.API** as the sta
 In Terminal A, create a fresh temporary folder with two subfolders. The following block writes three one-pixel GIFs. The first two share the same bytes. The last differs by one color byte.
 
 ```powershell
-$lab = [IO.Directory]::CreateTempSubdirectory('smurfs-preview-').FullName
+$lab = Join-Path ([IO.Path]::GetTempPath()) ("smurfs-preview-" + [guid]::NewGuid())
+[IO.Directory]::CreateDirectory($lab) | Out-Null
 $source = Join-Path $lab 'Inbox'
 $a = [IO.Directory]::CreateDirectory((Join-Path $source 'A')).FullName
 $b = [IO.Directory]::CreateDirectory((Join-Path $source 'B')).FullName
@@ -53,13 +55,13 @@ $gif[16] = 0
 $lab
 ```
 
-Save the report **outside the scanned directory**. The console writes one JSON object per line, followed by a summary. Read the exit code immediately after the command. Zero means success.
+Keep a note of the printed `$lab` path in case you reopen the terminal. Save the report **outside the scanned directory**. The console writes one JSON object per line, followed by a summary. Read the exit code immediately after the command. Zero means success.
 
 ```powershell
 $report = Join-Path $lab 'offline.jsonl'
 dotnet $app inventory-photos --source $source > $report
 $LASTEXITCODE
-$rows = @(Get-Content -LiteralPath $report | ConvertFrom-Json)
+$rows = @(Get-Content -LiteralPath $report | ForEach-Object { $_ | ConvertFrom-Json })
 $rows[0..2] | Format-Table path, duplicateOf, suggestedDestination
 $rows[0].metadata | Format-List
 $rows[-1] | Format-List
@@ -99,11 +101,11 @@ dotnet run --no-build --no-launch-profile --project src/Smurfs.API -- `
     --ConnectionStrings:Sqlite "Data Source=$db"
 ```
 
-Leave Terminal B running. Check that the server reports `Now listening on: http://127.0.0.1:52741` before proceeding. If the port is occupied, choose a free port in **both** terminals and restart the test API. Do not continue against the process already using that port.
+Record the printed `$db` path so you can reopen the same database. Leave Terminal B running. Check that the server reports `Now listening on: http://127.0.0.1:52741` before proceeding. If the port is occupied, choose a free port in **both** terminals and restart the test API. Do not continue against the process already using that port.
 
 ## 4. Sign in and try the catalog
 
-Return to **Terminal A**. The following block signs in as the disposable Development user through the API. It sets a temporary token for the console and keeps a header for the registration exercise. This avoids replacing a saved Windows login. Use a fresh terminal without an existing token override. Do not print the token or headers.
+Return to **the same Terminal A you used in step 2**. If you opened a new terminal, follow [Session recovery](#session-recovery) first. The following block signs in as the disposable Development user through the API. It sets a temporary token for the console and keeps a header for the registration exercise. This avoids replacing a saved Windows login. This replaces any existing token override in this terminal. Do not print the token or headers.
 
 ```powershell
 $env:Api__BaseUrl = 'http://127.0.0.1:52741/'
@@ -127,17 +129,34 @@ dotnet $app listsmurfs
 
 ## 5. Preview the empty photo catalog
 
-In Terminal A, generate one source ID for the Inbox. A source ID names the collection across scans. It is independent of the file hashes and the database IDs. Keep this ID if you move or rename the collection. Use another ID for a different collection.
+In Terminal A, load the saved source ID or create one on the first run. A source ID names the collection across scans. It is independent of the file hashes and the database IDs. Keep this ID if you move or rename the collection. Use another ID for a different collection.
 
 ```powershell
-$collection = [guid]::NewGuid()
-$collection.ToString() | Set-Content -LiteralPath (Join-Path $lab 'source-id.txt')
+$idFile = Join-Path $lab 'source-id.txt'
+if (-not (Test-Path -LiteralPath $source -PathType Container)) {
+    throw 'Inbox not found. Follow Session recovery before continuing.'
+}
+if (Test-Path -LiteralPath $idFile -PathType Leaf) {
+    $collection = [guid]((Get-Content -LiteralPath $idFile -Raw).Trim())
+} else {
+    $previous = Join-Path $lab 'repository.jsonl'
+    if (Test-Path -LiteralPath $previous -PathType Leaf) {
+        $summary = Get-Content -LiteralPath $previous -Tail 1 | ConvertFrom-Json
+        $collection = [guid]$summary.repository.sourceId
+        if (-not $collection -or $collection -eq [guid]::Empty) {
+            throw 'No source ID in the previous report. Check the original collection ID.'
+        }
+    } else {
+        $collection = [guid]::NewGuid()
+    }
+    $collection.ToString() | Set-Content -LiteralPath $idFile -ErrorAction Stop
+}
 $preview = @('inventory-photos', '--source', $source, '--repository', '--source-id', $collection.ToString())
-$before = @(dotnet $app @preview | ConvertFrom-Json)
+$before = @(dotnet $app @preview | ForEach-Object { $_ | ConvertFrom-Json })
 $before[-1].repository | Format-List
 ```
 
-The preview should report `registeredAssets = 0`, `proposedAssets = 2` and `destinationCollisions = 1`. The local duplicate still exists even though the catalog is empty.
+With an empty catalog, the preview should report `registeredAssets = 0`, `proposedAssets = 2` and `destinationCollisions = 1`. The local duplicate still exists even though the catalog is empty.
 
 The `@preview` syntax passes the stored arguments to the console. For your own collection you may omit `--source-id` to skip provenance checks. With `--repository`, the console sends hashes and candidate relative destinations to the configured API. With `--source-id` it also sends matching source-relative paths and IDs. It never uploads image bytes.
 
@@ -145,11 +164,12 @@ The `@preview` syntax passes the stored arguments to the console. For your own c
 
 There is no photo import verb in the console. This exercise uses PowerShell to call the [registration API](behavioral/http-api.md#register-a-managed-original) directly. **Only do this in the disposable database.** It creates a catalog reference to a hypothetical managed file. No copy is made, and this exercise does not establish that a managed original exists on disk.
 
-Use the first offline row and the same source ID as in step 5. Generate a fresh operation ID once for this registration.
+Use the first offline row and the same source ID as in step 5. Generate a fresh operation ID once for this registration. Note the printed ID so you can check the result after reopening a terminal.
 
 ```powershell
 $first = $rows[0]
 $operation = [guid]::NewGuid()
+$operation
 $body = @{
     operationId = $operation
     sourceId = $collection
@@ -182,7 +202,7 @@ In Terminal A, run the exact preview from step 5 and inspect the new report.
 $result = Join-Path $lab 'repository.jsonl'
 dotnet $app @preview > $result
 $LASTEXITCODE
-$after = @(Get-Content -LiteralPath $result | ConvertFrom-Json)
+$after = @(Get-Content -LiteralPath $result | ForEach-Object { $_ | ConvertFrom-Json })
 $after[0..2] | Select-Object path, duplicateOf, suggestedDestination,
     @{n='status';e={$_.repository.status}},
     @{n='recorded';e={$_.repository.sourceRecorded}} | Format-Table -AutoSize
@@ -200,6 +220,99 @@ Expect **1 registered asset, 2 matching files, 1 proposed asset, 1 recorded sour
 ## 8. Finish the exercise
 
 Stop the test API in Terminal B with Ctrl+C. Use `$db` there and `$lab` in Terminal A to locate the disposable database and the folder containing the GIFs, reports and source ID. After checking those paths, you can remove the test files in File Explorer. Close the two dedicated terminals to discard the session variables. This exercise did not save a login, so no logout is needed.
+
+## Session recovery
+
+PowerShell variables belong to one terminal. Closing it clears those variables. Your files and SQLite database can still be on disk. **Do not rerun the lines that generate a new lab folder or database when resuming.**
+
+| What happened? | Where to resume |
+| --- | --- |
+| `dotnet` looks for `dotnet-listsmurfs` | Restore `$app` in Terminal A. If the rest of the session is intact, retry the list command. |
+| `Set-Content` cannot find the path to `source-id.txt` | Find the original folder below, then rerun step 5. Creating an empty folder at the wrong path will leave you without the sample files. |
+| Terminal A closed but the API is still running | Leave Terminal B alone. Restore Terminal A and sign in again. |
+| Terminal B closed or the computer restarted | Restart the original database in Terminal B, then sign in again in Terminal A. |
+
+### Restore Terminal A
+
+Open Developer PowerShell in the folder containing `Smurfs.sln`. Restore the console path and check it without contacting the API. If the DLL is missing, build it as in [step 1](#1-build-the-console).
+
+```powershell
+$app = (Resolve-Path 'src/Smurfs.UI.Console.API/bin/Debug/net10.0/Smurfs.UI.Console.API.dll' -ErrorAction Stop).Path
+dotnet $app --help
+```
+
+Find the original exercise folder. A completed step 2 has an `Inbox` directory and an `offline.jsonl` report. The ID file only appears after step 5 saves it.
+
+```powershell
+Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Directory -Filter 'smurfs-preview-*' |
+    Select-Object FullName, LastWriteTime,
+        @{n='Inbox';e={Test-Path -LiteralPath (Join-Path $_.FullName 'Inbox') -PathType Container}},
+        @{n='Report';e={Test-Path -LiteralPath (Join-Path $_.FullName 'offline.jsonl') -PathType Leaf}},
+        @{n='SavedID';e={Test-Path -LiteralPath (Join-Path $_.FullName 'source-id.txt') -PathType Leaf}} |
+    Format-List
+```
+
+If several folders match, use the path you recorded in step 2 or check the timestamps and contents. Paste the chosen **FullName** at the prompt without quotes.
+
+```powershell
+$lab = Read-Host 'Full path to your existing smurfs-preview folder'
+$source = Join-Path $lab 'Inbox'
+$report = Join-Path $lab 'offline.jsonl'
+Test-Path -LiteralPath $source -PathType Container
+Test-Path -LiteralPath $report -PathType Leaf
+```
+
+Expect **True twice**. If only the report is missing, repeat the scan block in [step 2](#2-try-an-offline-inventory) using the existing Inbox. If the Inbox is missing, check your choice of folder. If the temporary files were removed, start a fresh exercise.
+
+```powershell
+$rows = @(Get-Content -LiteralPath $report -ErrorAction Stop | ForEach-Object { $_ | ConvertFrom-Json })
+$rows.Count
+$rows[0].path
+$rows[-1].files
+```
+
+For the Windows exercise, expect **4**, `A\Photo.gif` and **3**. The fourth row is the summary. If you only lost the lab path and are still signed in, go straight to [step 5](#5-preview-the-empty-photo-catalog).
+
+### Restart Terminal B only if needed
+
+If the original API is still listening, skip this part. Otherwise open a second terminal at the repository root. Find the **existing** disposable database from step 3.
+
+```powershell
+Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -File -Filter 'smurfs-*.db' |
+    Format-List FullName, LastWriteTime
+```
+
+Match the path to the one printed in step 3. Only open a database you recognize as your tutorial database. Startup applies migrations. If you cannot identify it, start a separate exercise instead of guessing.
+
+```powershell
+$db = Read-Host 'Full path to your existing tutorial .db file'
+if (Test-Path -LiteralPath $db -PathType Leaf) {
+    $env:ASPNETCORE_ENVIRONMENT = 'Development'
+    dotnet run --no-build --no-launch-profile --project src/Smurfs.API -- `
+        --urls http://127.0.0.1:52741 --Database:Provider Sqlite `
+        --ConnectionStrings:Sqlite "Data Source=$db;Mode=ReadWrite"
+} else {
+    Write-Error 'Database not found. Check the original path.'
+}
+```
+
+`Mode=ReadWrite` prevents SQLite from creating a blank database if the file disappears. If you chose a different port, use it here and in step 4. Wait for the listening message.
+
+### Reconnect and resume
+
+1. In Terminal A, repeat only the sign-in and list block in [step 4](#4-sign-in-and-try-the-catalog). This restores the token and request headers. Skip the optional create command.
+2. Run [step 5](#5-preview-the-empty-photo-catalog) to reload the saved collection ID and rebuild `$preview`. If saving the ID failed on your first attempt, the block creates one. If the ID file is missing, the block checks the previous `repository.jsonl` report for the ID. If you already registered the sample and both files are missing, locate your original GUID before running step 5. A new ID represents a different collection.
+3. If you never submitted a registration, continue with [step 6](#6-register-one-example-through-the-api). If it succeeded, go straight to [step 7](#7-compare-the-same-files-again). The catalog will already contain one managed original.
+
+If you lost the response to a registration, check the operation ID you saved in step 6 before submitting anything else.
+
+```powershell
+$operation = [guid](Read-Host 'Original registration operation ID')
+$registrations = "${base}api/photoregistrations"
+Invoke-RestMethod -Uri "$registrations/$operation" -Headers $headers
+```
+
+A receipt confirms the commit. If the ID is unavailable, inspect the preview and reconcile the existing records before attempting another registration. A new operation ID cannot recover an earlier receipt.
 
 ## Use your own environment
 
