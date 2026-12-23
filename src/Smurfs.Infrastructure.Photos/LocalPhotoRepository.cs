@@ -53,7 +53,17 @@ public sealed class LocalPhotoRepository : IPhotoPublisher
     }
 
     /// <inheritdoc />
-    public void Publish(string source, InventoryEntry entry, string destination)
+    public void VerifySource(string source, InventoryEntry entry)
+    {
+        using var input = OpenSource(source, entry);
+        if (input.Length != entry.SizeBytes || _checksums.ComputeSha256(input) != entry.Sha256 ||
+            input.Length != entry.SizeBytes)
+        {
+            throw new IOException("The source changed after inventory.");
+        }
+    }
+
+    private FileStream OpenSource(string source, InventoryEntry entry)
     {
         ValidateSource(source);
         var directory = CheckDirectory(source);
@@ -66,7 +76,13 @@ public sealed class LocalPhotoRepository : IPhotoPublisher
 
         CheckDirectory(Path.GetDirectoryName(path)!);
         RejectLink(File.GetAttributes(path));
-        using var input = File.OpenRead(path);
+        return File.OpenRead(path);
+    }
+
+    /// <inheritdoc />
+    public void Publish(string source, InventoryEntry entry, string destination)
+    {
+        using var input = OpenSource(source, entry);
         if (input.Length != entry.SizeBytes || IsOccupied(destination))
         {
             throw new IOException("The source size changed or the destination is occupied. Run inventory again.");

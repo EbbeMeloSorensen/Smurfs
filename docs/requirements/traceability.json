@@ -23,7 +23,7 @@
     "FR-049": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Offline inventory and SQLite repository tests with planned import checks",
+      "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Offline duplicate groups, managed assets and authenticated source occurrence preview",
       "design": ["photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
       "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108"],
@@ -32,11 +32,11 @@
     "FR-050": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Offline inventory and SQLite repository tests with planned import checks",
-      "implementation": "Inventory suggestions and verified offline publication",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114"],
-      "note": "Offline copying and API registration are separate operations."
+      "method": "Console, local filesystem and authenticated SQLite import tests",
+      "implementation": "Verified copying, managed registration and retry checks",
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119"],
+      "note": "Import coordinates local publication and atomic API registration per occurrence."
     },
     "FR-051": {
       "classification": "Functionality",
@@ -105,9 +105,9 @@
       "status": "Proposed",
       "method": "Temporary filesystem and SQLite integration tests",
       "implementation": "Local repository validation and verified offline copying",
-      "design": ["photo-management", "local-photo-repository", "verified-copy"],
-      "automated": ["IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114"],
-      "note": "Managed import and recovery remain planned."
+      "design": ["photo-management", "local-photo-repository", "verified-copy", "managed-import"],
+      "automated": ["IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119"],
+      "note": "Managed import uses receipt lookup. Durable recovery remains planned."
     },
     "FR-001": {
       "classification": "Functionality",
@@ -1078,6 +1078,11 @@
       "path": "structural/index.md",
       "anchor": "offline-photo-inventory"
     },
+    "managed-import": {
+      "title": "Managed photo import",
+      "path": "behavioral/api-console.md",
+      "anchor": "managed-photo-import"
+    },
     "verified-copy": {
       "title": "Verified local copying",
       "path": "behavioral/api-console.md",
@@ -1949,6 +1954,31 @@
       "title": "Reject unsafe copy layouts",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/LocalPhotoRepositoryTests.cs",
       "symbol": "CopyRejectsUnsafeLayout"
+    },
+    "IT-115": {
+      "title": "Import verified originals and track distinct occurrences",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Import.cs",
+      "symbol": "ImportsVerifiedOriginals"
+    },
+    "IT-116": {
+      "title": "Resolve interrupted registrations before retry",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Import.cs",
+      "symbol": "RecoversManagedImport"
+    },
+    "IT-117": {
+      "title": "Authenticate before managed copying",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Import.cs",
+      "symbol": "ManagedImportCommandRequiresAuthentication"
+    },
+    "IT-118": {
+      "title": "Stop registration when the source changes",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Import.cs",
+      "symbol": "ManagedImportRejectsChangedSource"
+    },
+    "IT-119": {
+      "title": "Import the tutorial collection and reuse offline copies",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Import.cs",
+      "symbol": "ManagedImportCompletesTutorial"
     },
     "IT-114": {
       "title": "Protect publication against corruption, interruption and races",

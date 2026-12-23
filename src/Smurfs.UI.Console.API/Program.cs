@@ -13,7 +13,7 @@ namespace Smurfs.UI.Console.API;
 internal static class Program
 {
     private static Task<int> Main(string[] args) =>
-        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos>(args)
+        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos, ImportPhotos>(args)
             .MapResult(
                 (Login options) => RunAsync(console => console.LoginAsync(options)),
                 (Logout _) => RunAsync(console => console.LogoutAsync()),
@@ -21,6 +21,7 @@ internal static class Program
                 (ListOptions options) => RunAsync(console => console.ListAsync(options)),
                 (InventoryPhotos options) => InventoryAsync(options),
                 (CopyPhotos options) => CopyAsync(options),
+                (ImportPhotos options) => RunAsync(console => console.ImportAsync(options)),
                 errors => Task.FromResult(errors.All(error => error.StopsProcessing) ? 0 : 2));
 
     private static Task<int> CopyAsync(CopyPhotos options)
@@ -43,7 +44,7 @@ internal static class Program
         }
     }
 
-    private static string? ResolveRoot(string? root)
+    internal static string? ResolveRoot(string? root)
     {
         using var settings = new ConfigurationManager();
         settings.SetBasePath(AppContext.BaseDirectory)
@@ -104,7 +105,7 @@ internal static class Program
             System.Console.Error.WriteLine($"Could not access Windows Credential Manager (error {exception.NativeErrorCode}).");
             return 1;
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException or ArgumentException or
+        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or
             InvalidOperationException or OperationCanceledException or PlatformNotSupportedException)
         {
             System.Console.Error.WriteLine(exception is HttpRequestException and not ApiException

@@ -185,7 +185,7 @@ The `@preview` syntax passes the stored arguments to the console. For your own c
 
 ## 6. Register one example through the API
 
-There is no photo import verb in the console. This exercise uses PowerShell to call the [registration API](behavioral/http-api.md#register-a-managed-original) directly. **Only do this in the disposable database.** It creates a catalog reference to a hypothetical managed file. No copy is made, and this exercise does not establish that a managed original exists on disk.
+Before trying managed import, this exercise uses PowerShell to call the [registration API](behavioral/http-api.md#register-a-managed-original) directly. **Only do this in the disposable database.** It creates a catalog reference to a hypothetical managed file. No copy is made, and this exercise does not establish that a managed original exists on disk.
 
 Use the first offline row and the same source ID as in step 5. Generate a fresh operation ID once for this registration. Note the printed ID so you can check the result after reopening a terminal.
 
@@ -264,6 +264,33 @@ dotnet $app @preview --repository-root $root
 ```
 
 Expect exit 0, two files under `Originals/UnknownYear` and one duplicate. The second copy run should report `copied = 0` and `reused = 2`. The two occurrences of the registered image should now show `verified`. The other image is still unregistered. Its occupied filename can cause the preview to suggest a further suffix. See [verified local copying](behavioral/api-console.md#verified-local-copying) for retry behavior.
+
+### Import the collection into the disposable catalog
+
+**This step writes to the API.** Complete the preceding copy exercise first. Check that Terminal A still targets the disposable API from step 3. Use the same `$collection` from step 5. For a fresh collection you can run managed import directly after preview. This exercise needs the offline copies because step 6 deliberately registered a missing original.
+
+```powershell
+$base
+$root
+$collection
+```
+
+After checking the values, run the import twice and preview again.
+
+```powershell
+dotnet $app import-photos --source $source --repository-root $root --source-id $collection
+$LASTEXITCODE
+dotnet $app import-photos --source $source --repository-root $root --source-id $collection
+$LASTEXITCODE
+dotnet $app @preview --repository-root $root
+```
+
+| Run | Copied | Registered | Already recorded | Failures |
+| --- | ---: | ---: | ---: | ---: |
+| First | 0 | 2 | 1 | 0 |
+| Repeat | 0 | 0 | 3 | 0 |
+
+Both exit codes should be 0. The first run records the renamed occurrence and registers the second distinct GIF. Both files already exist on disk. The final preview should show three verified, recorded occurrences for two assets. Keep the same collection ID on retries. See [managed photo import](behavioral/api-console.md#managed-photo-import) for metadata sent to the server and recovery after a failed request.
 
 ## 8. Finish the exercise
 
@@ -411,4 +438,4 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 | No matches after registration | Check the API address and database. A new Terminal B setup creates a fresh database. Legacy registrations with only a path or hash are outside managed asset lookup. |
 | The scan appears slow | Every readable file is hashed. Repository mode buffers rows until the API checks complete. Start with a small local folder. |
 
-The authenticated preview checks registered destinations. Configure a local root to check for missing or changed originals. Only `copy-photos` writes local originals. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).
+The authenticated preview checks registered destinations. Configure a local root to check for missing or changed originals. Both `copy-photos` and `import-photos` can write local originals. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).

@@ -82,6 +82,19 @@ internal sealed class ApiConsole(
         return 0;
     }
 
+    public Task<int> ImportAsync(ImportPhotos options)
+    {
+        var root = Program.ResolveRoot(options.RepositoryRoot);
+        if (options.SourceId == Guid.Empty || string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(options.Source))
+        {
+            error.WriteLine("Specify --source, a nonempty --source-id and a local repository root.");
+            return Task.FromResult(2);
+        }
+
+        return RunAuthenticatedAsync(() =>
+            PhotoInventoryCommand.ImportAsync(options.Source, options.SourceId, root, api, output, error));
+    }
+
     public Task<int> InventoryAsync(InventoryPhotos options) => RunAuthenticatedAsync(() =>
         PhotoInventoryCommand.RunRepositoryAsync(options.Source, options.SourceId, api, output, error, options.RepositoryRoot));
 

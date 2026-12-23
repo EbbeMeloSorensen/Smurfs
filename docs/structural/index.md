@@ -103,7 +103,9 @@ The [authenticated preview](../behavioral/api-console.md#repository-inventory) r
 
 The application defines `IPhotoRepositoryStorage`. When a root is configured, the console supplies `LocalPhotoRepository` from Smurfs.Infrastructure.Photos. `RepositoryInventory` checks source separation, consults storage for candidate names and verifies each matching registered original once per preview. The catalog dependency is optional for local checks. The absolute root stays on the client.
 
-For [verified copying](../behavioral/api-console.md#verified-local-copying), `PhotoCopy` consumes the inventory and selects a candidate per digest. Its `IPhotoPublisher` port extends the read-only storage contract. `LocalPhotoRepository` owns staging, verification, cleanup and publication. Only the explicit copy verb invokes the writer.
+For [verified copying](../behavioral/api-console.md#verified-local-copying), `PhotoCopy` consumes the inventory and selects a candidate per digest. Its `IPhotoPublisher` port extends the read-only storage contract. `LocalPhotoRepository` owns staging, verification, cleanup and publication. The copy and import verbs invoke the writer.
+
+[Managed photo import](../behavioral/api-console.md#managed-photo-import) uses `RepositoryInventory` to plan against both stores. `ManagedPhotoImport` coordinates `IPhotoPublisher` with `IPhotoImportCatalog`, implemented by `SmurfsApiClient`. A stable operation ID links each source occurrence to an atomic registration receipt. The API owns the database transaction. A verified local original can outlive a failed request and be reused on retry.
 
 ## Offline photo inventory
 

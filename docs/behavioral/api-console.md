@@ -115,6 +115,27 @@ Each JSON line identifies the relative source path, SHA-256, destination and sta
 
 [Diagram source](diagrams/api-console-copy-photos.puml)
 
+## Managed photo import
+
+**This command writes to disk and the signed-in catalog.** Select the API that owns the repository. Use a separate, existing [local root](#local-photo-repository) and a persistent GUID per inbox or source collection. Preview first. Keep both trees stable while importing.
+
+```powershell
+dotnet $app inventory-photos --source $source --repository-root $root --repository --source-id $collection
+dotnet $app import-photos --source $source --repository-root $root --source-id $collection
+```
+
+The importer scans again and checks the authenticated catalog for matching digests, occupied paths and recorded occurrences. Any scan failure or missing or mismatched registered original stops the plan before copying. The importer can reuse verified files at eligible candidate paths, including files left by [offline copying](#verified-local-copying). A preview treats those unregistered paths as occupied, so its suggestions can differ.
+
+New originals use verified staging and publication without overwrite. Before registering each eligible occurrence the importer checks the destination and source against the scan. Duplicate bytes share one original. Each distinct source path can contribute provenance to the same asset. Unsupported sidecars are skipped. The [atomic registration endpoint](http-api.md#register-a-managed-original) receives relative paths, the source ID, hash, size, format and extracted metadata, which can include GPS coordinates, camera details and timestamps. Image bytes and the absolute repository root stay local.
+
+Each JSON result reports `path`, `destination`, `status`, `operationId` and `photoAssetId` when available. Totals distinguish physical files copied, occurrences registered, occurrences already recorded, skipped files and failures. Exit 0 indicates success, 1 indicates an operational failure and 2 indicates invalid arguments or missing repository configuration. Setup and lookup failures can precede JSON output.
+
+**Retry after interruption.** Keep the same collection ID, source paths, bytes, repository and API. The operation ID is derived from the collection ID, normalized relative source path, digest and selected destination. The importer looks up the receipt before posting and again after an uncertain response. A recovered receipt must match the current asset and occurrence. If the result remains unresolved, the command stops and reports the operation ID. Keep the verified file and rerun after correcting the problem. Earlier registrations remain committed. Local publication and the API transaction are separate. A changed layout or a different catalog requires manual review.
+
+![Managed photo import](../_generated/diagrams/behavioral/diagrams/api-console-import-photos.svg)
+
+[Diagram source](diagrams/api-console-import-photos.puml)
+
 ## Setup and lifetime
 
 Start `dotnet run --project src/Smurfs.API --launch-profile https` with a trusted development certificate, then `dotnet run --project src/Smurfs.UI.Console.API -- login` in another terminal. Development accounts include `bob@test.com` / `Pa$$w0rd`. Only the server initializes databases.
@@ -211,4 +232,4 @@ Source: [api-console-create.puml](diagrams/api-console-create.puml). See [AT-012
 
 ## Milestone boundary
 
-The console can list and create Smurfs, manage a login, preview photos and copy originals locally. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no photo registration, dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).
+The console can list and create Smurfs, manage a login, preview photos, copy originals locally and import them into the catalog. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).

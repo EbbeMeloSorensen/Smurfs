@@ -43,8 +43,12 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
     /// <summary>
     /// Preserves source traversal and duplicate ordering, using the registered destination for matching bytes.
     /// </summary>
-    public async Task<InventorySummary> RunAsync(string root, Guid? sourceId, Action<InventoryEntry> emit,
-        Action<string, string> report, CancellationToken cancellationToken = default)
+    public Task<InventorySummary> RunAsync(string root, Guid? sourceId, Action<InventoryEntry> emit,
+        Action<string, string> report, CancellationToken cancellationToken = default) =>
+        PlanAsync(root, sourceId, emit, report, false, cancellationToken);
+
+    internal async Task<InventorySummary> PlanAsync(string root, Guid? sourceId, Action<InventoryEntry> emit,
+        Action<string, string> report, bool reuseVerified, CancellationToken cancellationToken)
     {
         if (sourceId == Guid.Empty)
         {
@@ -152,7 +156,7 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
                 {
                     if (row.Metadata.Status is "read" or "partial")
                     {
-                        plan = await ReserveAsync(row, hash, reserved, cancellationToken);
+                        plan = await ReserveAsync(row, hash, reserved, reuseVerified, cancellationToken);
                         proposed++;
                         if (plan.Collision)
                         {
@@ -166,7 +170,7 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
                 destination = plan.Destination;
                 if (storage != null && destination != null)
                 {
-                    localStatus = "available";
+                    localStatus = reuseVerified ? null : "available";
                 }
                 match = new(destination == null ? "unrecognized" : "new", null, null, plan.Collision);
             }
@@ -193,13 +197,15 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
     }
 
     private async Task<(string Destination, bool Collision)> ReserveAsync(InventoryEntry row, string hash,
-        HashSet<string> reserved, CancellationToken cancellationToken)
+        HashSet<string> reserved, bool reuseVerified, CancellationToken cancellationToken)
     {
         var collision = false;
         foreach (var candidate in InventoryPreview.Candidates(row.FileName, row.Metadata.CaptureYear, hash))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (reserved.Add(candidate) && storage?.IsOccupied(candidate) != true &&
+            if (reserved.Add(candidate) &&
+                (storage?.IsOccupied(candidate) != true ||
+                    (reuseVerified && storage.Verify(candidate, row.SizeBytes, hash) == OriginalStatus.Verified)) &&
                 (catalog == null || await catalog.FindPhotoAssetByPathAsync(candidate, cancellationToken) == null))
             {
                 return (candidate, collision);

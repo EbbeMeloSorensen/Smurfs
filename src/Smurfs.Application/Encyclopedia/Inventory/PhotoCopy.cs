@@ -9,6 +9,11 @@ public interface IPhotoPublisher : IPhotoRepositoryStorage
     /// Copies to a new relative destination or throws without replacing an existing original.
     /// </summary>
     void Publish(string source, InventoryEntry entry, string destination);
+
+    /// <summary>
+    /// Rejects a changed or inaccessible source occurrence before recording its provenance.
+    /// </summary>
+    void VerifySource(string source, InventoryEntry entry);
 }
 
 /// <summary>

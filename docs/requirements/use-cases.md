@@ -344,7 +344,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-045 Import local originals
 
 - **Actor and goal** — Catalog operator. Bring existing files or new contributions into managed storage.
-- **Proposed scenario** — Review a dry run and [copy verified originals locally](../behavioral/api-console.md#verified-local-copying). Register through the API separately. Review the import report. The API registration step now accepts a stable operation ID and lets the caller recover a committed result after an interruption.
+- **Scenario** — Review a dry run and run [managed photo import](../behavioral/api-console.md#managed-photo-import) with a stable source ID. The console verifies local copies before registering each occurrence. Review the import report. The API registration step now accepts a stable operation ID and lets the caller recover a committed result after an interruption.
 - **Exceptions** — Resolve collisions without overwrite. Resume interrupted operations after checking their outcome.
 - **Requirements** — See the [UC-045 mapping](../_generated/traceability.md#uc-045).
 

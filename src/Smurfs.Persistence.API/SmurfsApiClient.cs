@@ -20,7 +20,7 @@ namespace Smurfs.Persistence.API;
 /// The caller owns HttpClient and should disable redirects and cookies; no certificate validation is bypassed.
 /// No repository, write unit of work, or storage initializer is provided. Token persistence is owned by the caller.
 /// </remarks>
-public sealed class SmurfsApiClient : ISmurfReadService, IPhotoInventoryCatalog
+public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {

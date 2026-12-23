@@ -3,8 +3,14 @@ allowmixing
 set namespaceSeparator none
 skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
-title Offline and repository-aware photo inventory (implemented)
+title Photo inventory, verified copying and managed import
 component "Smurfs.Application" as App {
+  interface IPhotoImportCatalog
+  class ManagedPhotoImport
+  class PhotoImportResult
+  class PhotoImportSummary
+  class "RegisterPhoto.Command" as Registration
+  class PhotoRegistration
   interface IPhotoPublisher
   class PhotoCopy
   class PhotoCopyResult
@@ -45,7 +51,24 @@ ApiConsole --> SmurfsApiClient
 ApiConsole ..> Command : invokes
 Command ..> RepositoryInventory : runs
 Command ..> IPhotoInventoryCatalog
-SmurfsApiClient .up.|> IPhotoInventoryCatalog
+SmurfsApiClient .up.|> IPhotoImportCatalog
+IPhotoImportCatalog --|> IPhotoInventoryCatalog
+IPhotoImportCatalog ..> Registration
+IPhotoImportCatalog ..> PhotoRegistration
+SmurfsApiClient ..> Registration
+SmurfsApiClient ..> PhotoRegistration
+Command ..> IPhotoImportCatalog
+Command ..> ManagedPhotoImport
+ManagedPhotoImport --> IPhotoImportCatalog
+ManagedPhotoImport --> IPhotoPublisher
+ManagedPhotoImport --> PhotoInventory
+ManagedPhotoImport ..> RepositoryInventory
+ManagedPhotoImport ..> InventoryEntry
+ManagedPhotoImport ..> Registration
+ManagedPhotoImport ..> PhotoRegistration
+ManagedPhotoImport ..> PhotoImportResult
+ManagedPhotoImport ..> PhotoImportSummary
+ManagedPhotoImport ..> OriginalStatus
 SmurfsApiClient ..> PhotoAssetDto : decodes
 IPhotoInventoryCatalog ..> PhotoAssetDto : returns
 RepositoryInventory --> IPhotoInventoryCatalog

@@ -8,7 +8,7 @@ Date: 2026-12-22
 
 The family needs to preserve original photographs and their meaning even after Smurfs is retired. The existing Images tree and its synchronized copy may contain duplicates, misfiled photographs and useful event names. Neither copy is a migration target.
 
-**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 7 preserves registrations, history, managed asset links and import provenance. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console now also supports [offline inventory](../behavioral/api-console.md#offline-photo-inventory). Other photo commands remain proposals.
+**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 7 preserves registrations, history, managed asset links and import provenance. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console now also supports [offline inventory](../behavioral/api-console.md#offline-photo-inventory). Verified copying and managed import are available through separate commands.
 
 ## Options
 
@@ -46,7 +46,7 @@ Use the accepted local capture year. A known year with no month still qualifies.
 
 Increment 4g implements the [registration and outcome lookup](../behavioral/http-api.md#register-a-managed-original) in step 3. The server persists an operation receipt with the registration. The caller owns the operation ID and retains the command until it resolves the result. Receipts are operational data outside the portable and native JSON formats. Clearing the photo scope ends the retry window.
 
-The local import workflow is partially implemented. Copying can run independently.
+Managed import coordinates local publication and API registration. Copying can also run independently.
 
 1. Inventory, check for existing bytes and plan the destination. Verify that an existing registered asset is present before declaring success. Report missing or mismatched content for reconciliation.
 2. Keep recoverable progress locally. Stage a copy, verify its full checksum against the inventoried bytes and publish without overwriting another file. Stop and report if the source changed.
@@ -68,7 +68,7 @@ The [requirements](../requirements/index.md#managed-family-photos), [use cases](
 | 5. Verified local import | Exercise copying, registration, interruption and retries on fixtures. Add integrity checking before relocation. |
 | Later increments | Add corrections and relocation, associations, portable family export and private delivery independently. Defer visual similarity review and optional cloud originals. |
 
-Review each increment with its own tests and client-specific behavior diagrams before expanding scope. The default inventory implements increments 1 through 3 against an empty destination. Increment 4h adds an opt-in [repository preview](../behavioral/api-console.md#repository-inventory) using authenticated lookups. Increment 5a adds [read-only local checks](../behavioral/api-console.md#local-photo-repository) for configured destinations and registered originals. Increment 5b adds [verified offline copying](../behavioral/api-console.md#verified-local-copying). Coordinated registration and durable recovery remain planned.
+Review each increment with its own tests and client-specific behavior diagrams before expanding scope. The default inventory implements increments 1 through 3 against an empty destination. Increment 4h adds an opt-in [repository preview](../behavioral/api-console.md#repository-inventory) using authenticated lookups. Increment 5a adds [read-only local checks](../behavioral/api-console.md#local-photo-repository) for configured destinations and registered originals. Increment 5b adds [verified offline copying](../behavioral/api-console.md#verified-local-copying). Increment 5c adds [managed photo import](../behavioral/api-console.md#managed-photo-import) with receipt checks and verified retries. Durable recovery remains planned.
 
 ## Review
 

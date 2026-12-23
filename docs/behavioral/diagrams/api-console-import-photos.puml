@@ -1,0 +1,57 @@
+@startuml
+title API console - Managed photo import
+actor Operator
+participant ApiConsole as CLI
+participant PhotoInventoryCommand as Command
+participant ManagedPhotoImport as Import
+participant RepositoryInventory as Plan
+participant LocalPhotoRepository as Disk
+participant SmurfsApiClient as Client
+participant "Smurfs API" as API
+Operator -> CLI : import-photos with source, collection ID and root
+CLI -> Client : UseAccessToken
+CLI -> Command : ImportAsync
+Command -> Import : RunAsync
+Import -> Plan : PlanAsync allowing verified candidate reuse
+Plan -> Disk : Check separate trees and physical matches
+Plan -> Client : Check digests, destinations and occurrences
+Client -> API : Authenticated catalog lookups
+alt scan or verification failure
+  Import --> Command : Stop before copying
+else valid plan
+  loop Each eligible source occurrence
+    Import -> Disk : Verify destination
+    opt new original without a local match
+      Import -> Disk : Publish staged copy without overwrite
+      Import -> Disk : Verify published bytes
+    end
+    Import -> Disk : VerifySource
+    break verification failure
+      Import --> Command : Stop before registering this occurrence
+    end
+    alt source already recorded
+      Import -> Command : Report alreadyRecorded
+    else new occurrence
+      Import -> Client : FindPhotoRegistrationAsync
+      Client -> API : GET receipt by stable operation ID
+      opt no prior receipt
+        Import -> Client : RegisterPhotoAsync
+        Client -> API : POST atomic photo registration
+        opt uncertain response
+          Import -> Client : Resolve receipt before retry
+          Client -> API : GET receipt
+        end
+      end
+      opt recovered receipt
+        Import -> Client : Confirm current asset and occurrence
+      end
+      alt registration confirmed
+        Import -> Command : Report registered
+      else failed or unresolved
+        Import --> Command : Stop and retain verified original
+      end
+    end
+  end
+end
+Command --> Operator : JSON results and totals
+@enduml
