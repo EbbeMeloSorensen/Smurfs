@@ -2,6 +2,7 @@
 
 Smurfs is a .NET 10 reference solution for AI-assisted model-based software engineering. It explores how Codex can maintain engineering artifacts across an iterative lifecycle while the human engineer retains authority over intended behavior and acceptance.
 
+- [API Console user guide](api-console-guide.md) walks through a photo inventory, a disposable API and a duplicate preview with sample files.
 - [Requirements](requirements/index.md) capture intent using FURPS++ and [UML use cases](requirements/use-cases.md).
 - [Verification and validation](testing/index.md) describe automated evidence and [manual acceptance](testing/acceptance.md).
 - [Engineering process](engineering/index.md) explains the V-model and how the [traceability matrix](_generated/traceability.md) connects intent, design and evidence.

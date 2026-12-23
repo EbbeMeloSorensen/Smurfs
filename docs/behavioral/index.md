@@ -1,7 +1,7 @@
 # Behavioral perspective
 
 - [Console workflows](console.md) shows one sequence per verb.
-- [API console workflows](api-console.md) covers interactive login and HTTP paging.
+- [API console workflows](api-console.md) cover login, catalog commands and photo previews. Try the [API Console tutorial](../api-console-guide.md) with a disposable collection.
 - [WPF workflows](wpf.md) separates application lifetime from operator actions.
 
 - [WinForms browsing](winforms.md) and Avalonia use the shared desktop paging view model.

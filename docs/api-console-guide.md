@@ -1,0 +1,254 @@
+# API Console user guide
+
+Use `Smurfs.UI.Console.API` to browse and create Smurfs or preview a photo collection. Each command runs once and exits. You can try the first two exercises without an account, a running API or any personal photos.
+
+**What you will see.** Three small images produce two different kinds of match. A renamed copy shares its original's destination. A different image with the same filename needs a suffix. After one test registration, you can also tell which source paths the catalog already knows.
+
+| I want to… | Start here |
+| --- | --- |
+| Try a read-only scan | [Build the console](#1-build-the-console) |
+| Sign in to my existing API | [Use your own environment](#use-your-own-environment) |
+| Practice with a private test database | [Start a disposable API](#3-start-a-disposable-api) |
+| Understand a report or fix an error | [Read the results](#read-the-results) or [Troubleshooting](#troubleshooting) |
+
+## 1. Build the console
+
+Use the .NET 10 SDK and PowerShell 7.3 or later for this Windows walkthrough. Open **Terminal A** at the repository root, the directory containing `Smurfs.sln`. In Visual Studio, open **View → Terminal**, select PowerShell and check the directory. Use `dotnet --version` and `$PSVersionTable.PSVersion` to check your tools.
+
+```powershell
+dotnet build src/Smurfs.UI.Console.API
+$app = (Resolve-Path 'src/Smurfs.UI.Console.API/bin/Debug/net10.0/Smurfs.UI.Console.API.dll').Path
+dotnet $app --help
+dotnet $app inventory-photos --help
+```
+
+Keep Terminal A open. The variable `$app` points to the built console. Running the DLL directly keeps build messages out of redirected inventory reports. If you rebuild in Release, replace `Debug` with `Release` in the path.
+
+| Command | What it does | Needs the API? |
+| --- | --- | --- |
+| `dotnet $app --help` | Lists commands. Add `--help` after any verb for its options. | No |
+| `dotnet $app inventory-photos --source $source` | Inspects a directory recursively and suggests destinations. | No |
+| `dotnet $app inventory-photos --source $source --repository` | Compares the scan with managed originals. | Yes |
+| `dotnet $app login` | Saves a login for the selected API address. | Yes |
+| `dotnet $app listsmurfs` | Lists the first 25 Smurfs. Use `--page` and `--page-size` for other pages. The maximum size is 50. | Yes |
+| `dotnet $app createsmurf --name "Tutorial Smurf"` | Creates a persistent catalog entry. | Yes |
+| `dotnet $app logout` | Removes the locally saved login for this address. | No |
+
+To debug a command in Visual Studio, select **Smurfs.UI.Console.API** as the startup project. Open its debug launch profile and put only the verb and options in **Command line arguments**, for example `inventory-photos --source "D:\Images"`. Use an absolute folder path. PowerShell variables such as `$source` belong to the terminal. Use Ctrl+F5 to run without the debugger. For the exercises below, use the terminals so you can reuse variables and capture output.
+
+## 2. Try an offline inventory
+
+In Terminal A, create a fresh temporary folder with two subfolders. The following block writes three one-pixel GIFs. The first two share the same bytes. The last differs by one color byte.
+
+```powershell
+$lab = [IO.Directory]::CreateTempSubdirectory('smurfs-preview-').FullName
+$source = Join-Path $lab 'Inbox'
+$a = [IO.Directory]::CreateDirectory((Join-Path $source 'A')).FullName
+$b = [IO.Directory]::CreateDirectory((Join-Path $source 'B')).FullName
+$gif = [Convert]::FromBase64String('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==')
+[IO.File]::WriteAllBytes((Join-Path $a 'Photo.gif'), $gif)
+[IO.File]::WriteAllBytes((Join-Path $a 'Renamed.gif'), $gif)
+$gif[16] = 0
+[IO.File]::WriteAllBytes((Join-Path $b 'Photo.gif'), $gif)
+$lab
+```
+
+Save the report **outside the scanned directory**. The console writes one JSON object per line, followed by a summary. Read the exit code immediately after the command. Zero means success.
+
+```powershell
+$report = Join-Path $lab 'offline.jsonl'
+dotnet $app inventory-photos --source $source > $report
+$LASTEXITCODE
+$rows = @(Get-Content -LiteralPath $report | ConvertFrom-Json)
+$rows[0..2] | Format-Table path, duplicateOf, suggestedDestination
+$rows[0].metadata | Format-List
+$rows[-1] | Format-List
+```
+
+Expect the following on Windows. The source paths use Windows separators and the proposed repository paths use forward slashes.
+
+| Source | Duplicate of | Suggested destination |
+| --- | --- | --- |
+| `A\Photo.gif` | — | `Originals/UnknownYear/Photo.gif` |
+| `A\Renamed.gif` | `A\Photo.gif` | `Originals/UnknownYear/Photo.gif` |
+| `B\Photo.gif` | — | `Originals/UnknownYear/Photo_3206cfbc.gif` |
+
+**Check your result.** You should see 3 files, 102 bytes, 2 unique hashes, 1 duplicate group, 1 extra file, 34 duplicate bytes and 0 failures. The GIFs have no capture date, so the preview uses `UnknownYear`. The suffix comes from the first eight characters of the third file's SHA-256 digest. No `Originals` folder has been created.
+
+To inspect just the extra copies in a larger report, filter out the summary and select rows with a duplicate reference.
+
+```powershell
+$rows | Where-Object { $_.duplicateOf } | Select-Object path, duplicateOf, sizeBytes, sha256
+```
+
+You can stop here or run the same read-only command on a small folder of your own. Keep the synthetic `$source` and `$rows` for the remaining exercises. A scan reads every accessible file and may download cloud placeholders. Reports can include filenames, location and camera information. Store them privately.
+
+## 3. Start a disposable API
+
+**Use a separate test database for this exercise.** Starting the API applies migrations automatically. Steps 4 and 6 write sample records. Do not point these commands at a real catalog.
+
+Open **Terminal B** at the same repository root. This command uses a new SQLite filename, enables the Development sample accounts and listens only on this computer. The HTTP address is for this local exercise. Use trusted HTTPS for a remote API.
+
+```powershell
+dotnet build src/Smurfs.API
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$db = Join-Path ([IO.Path]::GetTempPath()) ("smurfs-{0}.db" -f [guid]::NewGuid())
+$db
+dotnet run --no-build --no-launch-profile --project src/Smurfs.API -- `
+    --urls http://127.0.0.1:52741 --Database:Provider Sqlite `
+    --ConnectionStrings:Sqlite "Data Source=$db"
+```
+
+Leave Terminal B running. Check that the server reports `Now listening on: http://127.0.0.1:52741` before proceeding. If the port is occupied, choose a free port in **both** terminals and restart the test API. Do not continue against the process already using that port.
+
+## 4. Sign in and try the catalog
+
+Return to **Terminal A**. The following block signs in as the disposable Development user through the API. It sets a temporary token for the console and keeps a header for the registration exercise. This avoids replacing a saved Windows login. Use a fresh terminal without an existing token override. Do not print the token or headers.
+
+```powershell
+$env:Api__BaseUrl = 'http://127.0.0.1:52741/'
+$base = $env:Api__BaseUrl
+$demo = @{ email = 'bob@test.com'; password = 'Pa$$w0rd' } | ConvertTo-Json
+$session = Invoke-RestMethod -Method Post -Uri "${base}api/account/login" `
+    -ContentType 'application/json' -Body $demo
+$env:SMURFS_API_TOKEN = $session.token
+$headers = @{ Authorization = "Bearer $env:SMURFS_API_TOKEN" }
+dotnet $app listsmurfs --page 1 --page-size 5
+```
+
+Expect 8 seeded Smurfs on 2 pages, with 5 names on the first page. Try `dotnet $app listsmurfs --page 2 --page-size 5` for the other three.
+
+**Optional write.** Run this once against the disposable server to create a Smurf. The list should now contain 9 entries. If the request times out, check the list before trying again.
+
+```powershell
+dotnet $app createsmurf --name "Tutorial Smurf"
+dotnet $app listsmurfs
+```
+
+## 5. Preview the empty photo catalog
+
+In Terminal A, generate one source ID for the Inbox. A source ID names the collection across scans. It is independent of the file hashes and the database IDs. Keep this ID if you move or rename the collection. Use another ID for a different collection.
+
+```powershell
+$collection = [guid]::NewGuid()
+$collection.ToString() | Set-Content -LiteralPath (Join-Path $lab 'source-id.txt')
+$preview = @('inventory-photos', '--source', $source, '--repository', '--source-id', $collection.ToString())
+$before = @(dotnet $app @preview | ConvertFrom-Json)
+$before[-1].repository | Format-List
+```
+
+The preview should report `registeredAssets = 0`, `proposedAssets = 2` and `destinationCollisions = 1`. The local duplicate still exists even though the catalog is empty.
+
+The `@preview` syntax passes the stored arguments to the console. For your own collection you may omit `--source-id` to skip provenance checks. With `--repository`, the console sends hashes and candidate relative destinations to the configured API. With `--source-id` it also sends matching source-relative paths and IDs. It never uploads image bytes.
+
+## 6. Register one example through the API
+
+There is no photo import verb in the console. This exercise uses PowerShell to call the [registration API](behavioral/http-api.md#register-a-managed-original) directly. **Only do this in the disposable database.** It creates a catalog reference to a hypothetical managed file. No copy is made, and this exercise does not establish that a managed original exists on disk.
+
+Use the first offline row and the same source ID as in step 5. Generate a fresh operation ID once for this registration.
+
+```powershell
+$first = $rows[0]
+$operation = [guid]::NewGuid()
+$body = @{
+    operationId = $operation
+    sourceId = $collection
+    originalRelativePath = $first.path
+    filePath = 'Originals/UnknownYear/Photo.gif'
+    fileHash = $first.sha256
+    fileSize = $first.sizeBytes
+    fileType = 'GIF'
+    title = 'Tutorial original'
+} | ConvertTo-Json
+$registrations = "${base}api/photoregistrations"
+$receipt = Invoke-RestMethod -Method Post -Uri $registrations -Headers $headers `
+    -ContentType 'application/json' -Body $body
+$receipt
+```
+
+The response contains the operation, photo, asset and source occurrence IDs. Retrieve the committed result without writing again.
+
+```powershell
+Invoke-RestMethod -Uri "$registrations/$operation" -Headers $headers
+```
+
+The four IDs should match. If the POST response is lost, check this URL before retrying. A 404 can mean the first request is still in progress. For an identical retry reuse the existing `$body` and operation ID. Rerunning the whole block generates a new operation ID. A changed payload under the old ID causes a conflict.
+
+## 7. Compare the same files again
+
+In Terminal A, run the exact preview from step 5 and inspect the new report.
+
+```powershell
+$result = Join-Path $lab 'repository.jsonl'
+dotnet $app @preview > $result
+$LASTEXITCODE
+$after = @(Get-Content -LiteralPath $result | ConvertFrom-Json)
+$after[0..2] | Select-Object path, duplicateOf, suggestedDestination,
+    @{n='status';e={$_.repository.status}},
+    @{n='recorded';e={$_.repository.sourceRecorded}} | Format-Table -AutoSize
+$after[-1].repository
+```
+
+| File | Status | Source recorded? | Interpretation |
+| --- | --- | --- | --- |
+| `A\Photo.gif` | `registered` | True | The catalog knows the bytes and this source path. |
+| `A\Renamed.gif` | `registered` | False | The same bytes already exist under another name. This source occurrence is new. |
+| `B\Photo.gif` | `new` | Blank | These bytes are new. The occupied filename still requires a suffix. |
+
+Expect **1 registered asset, 2 matching files, 1 proposed asset, 1 recorded source, 1 new source and 1 collision**. The preview has added no records. Repeat it to see the same counts. For a useful comparison, run `dotnet $app inventory-photos --source $source --repository` without the source ID. Matching assets remain visible but the source checks are blank.
+
+## 8. Finish the exercise
+
+Stop the test API in Terminal B with Ctrl+C. Use `$db` there and `$lab` in Terminal A to locate the disposable database and the folder containing the GIFs, reports and source ID. After checking those paths, you can remove the test files in File Explorer. Close the two dedicated terminals to discard the session variables. This exercise did not save a login, so no logout is needed.
+
+## Use your own environment
+
+For everyday use, start the API with the intended database configuration. The normal local launch command is `dotnet run --project src/Smurfs.API --launch-profile https`. Check the configured database first. Startup migrates it. The default client URL is `https://localhost:7231/`.
+
+In a new terminal, set `$app` as in step 1. For a different endpoint set `$env:Api__BaseUrl` to the server root, including the trailing slash and excluding `api/`. Use an existing account and enter the password at the hidden prompt.
+
+```powershell
+dotnet $app login
+dotnet $app listsmurfs --page 1 --page-size 5
+dotnet $app inventory-photos --source "D:\Images" --repository
+dotnet $app logout
+```
+
+Login persists across processes. Windows uses Credential Manager. On Linux the saved token is in a user-only file. Logout removes the local entry for the current endpoint. It does not revoke the server token. A nonblank `SMURFS_API_TOKEN` overrides saved credentials even after logout. See [saved login and script authentication](behavioral/api-console.md#saved-login-and-script-authentication) and [Linux usage](behavioral/api-console.md#linux-usage).
+
+For a later session, recover a saved collection ID from the file you kept outside the scanned tree. Substitute your actual paths.
+
+```powershell
+$collection = [guid]((Get-Content -LiteralPath 'D:\PhotoReports\source-id.txt' -Raw).Trim())
+dotnet $app inventory-photos --source "D:\Images" --repository --source-id $collection
+```
+
+## Read the results
+
+The final JSON line contains totals. All preceding lines represent files. `duplicateOf` compares files within this scan. `repository.status` compares them with managed assets. `sourceRecorded` answers whether this collection and path have already supplied that asset. Blank means the check was skipped.
+
+| Field or status | How to interpret it |
+| --- | --- |
+| `metadata.status` | `read` or `partial` can produce a suggested path. Inspect incomplete metadata before accepting the year. |
+| `registered` | Digest and size match. Verify the actual managed file before relying on it. |
+| `new` | A destination is proposed. No file or registration is created. |
+| `unrecognized` | There is no matching asset and insufficient metadata for a proposed destination. |
+| `notChecked` | The scanner could not obtain a digest. Check the error stream. |
+| `sizeMismatch` | The digest matches but sizes disagree. Investigate before importing. No destination is suggested. |
+| `destinationCollision` | Another original occupies the candidate name in the catalog or this scan. A longer suffix may be needed. |
+
+`uniqueFiles` counts distinct local digests. `duplicateGroups` counts repeated digests. `duplicateFiles` and `duplicateBytes` count occurrences beyond the first. `registeredAssets` and `proposedAssets` count distinct originals. `registeredFiles` counts matching local files. `recordedSources` and `newSources` count checked occurrences of known assets only. See [offline output](behavioral/api-console.md#offline-photo-inventory) and [repository output](behavioral/api-console.md#repository-inventory) for the full field descriptions.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Exit code 2 | Run the verb with `--help`. Check quoting, the required source path and the GUID. A source ID requires `--repository`. |
+| Exit code 1 with a report | Read the diagnostics and the summary's `failures` and `sizeMismatches`. Some source files may have been inaccessible. |
+| Exit code 1 with no report | Check the API address, availability, login and token. A failed catalog request suppresses the incomplete plan. |
+| Connection refused or certificate failure | Compare the listening URL in Terminal B with `Api__BaseUrl`. For HTTPS, use a trusted development certificate. |
+| 401 after restarting the Development API | Sign in again. A new temporary signing key can invalidate earlier tokens. Check whether an environment token overrides your saved login. |
+| No matches after registration | Check the API address and database. A new Terminal B setup creates a fresh database. Legacy registrations with only a path or hash are outside managed asset lookup. |
+| The scan appears slow | Every readable file is hashed. Repository mode buffers rows until the API checks complete. Start with a small local folder. |
+
+The preview checks registered destinations. It does not inspect a managed directory for missing or changed files, reserve names, copy images or upload data sets. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).

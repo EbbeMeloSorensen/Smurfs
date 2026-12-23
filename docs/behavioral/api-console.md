@@ -1,5 +1,7 @@
 # API console workflows
 
+Start with the [API Console user guide](../api-console-guide.md) for a hands-on session with sample files and an isolated API.
+
 `Smurfs.UI.Console.API` realizes [UC-007 authentication](../requirements/use-cases.md#uc-007-authenticate-api-access), [UC-002 creation](../requirements/use-cases.md#uc-002-create-a-smurf), and [UC-003 listing](../requirements/use-cases.md#uc-003-list-smurfs). Like the direct-persistence console, it executes one command and exits. Login is retained between separate processes, rather than by a menu. Catalog commands never request credentials or other input. The server owns Identity, validation, and persistence.
 
 ## Offline photo inventory
@@ -81,7 +83,7 @@ The command buffers scan records in memory until all catalog reads succeed. A fa
 
 Start `dotnet run --project src/Smurfs.API --launch-profile https` with a trusted development certificate, then `dotnet run --project src/Smurfs.UI.Console.API -- login` in another terminal. Development accounts include `bob@test.com` / `Pa$$w0rd`. Only the server initializes databases.
 
-The client reads appsettings.json beside its executable. Api:BaseUrl defaults to `https://localhost:7231/`; Api__BaseUrl overrides it. An absolute HTTP(S) base URL must end in `/`, without embedded credentials, query, or fragment. Routes append api/account/login and api/smurfs; normally configure the server root. Use HTTPS remotely. Normal certificate checks remain enabled; redirects and cookies are disabled. Requests time out after 30 seconds.
+The client reads appsettings.json beside its executable. Api:BaseUrl defaults to `https://localhost:7231/`; Api__BaseUrl overrides it. An absolute HTTP(S) base URL must end in `/`, without embedded credentials, query, or fragment. Routes include `api/account/login`, `api/smurfs` and `api/photoassets`. Configure the server root. Use HTTPS remotely. Normal certificate checks remain enabled; redirects and cookies are disabled. Requests time out after 30 seconds.
 
 Parsing precedes configuration/credential access. Help/version exit 0, invalid syntax exits 2, successes exit 0, and operation/authentication/credential-store failures exit 1. Login with --password-stdin but no --email is an option error (2). Results go to stdout; diagnostics and login prompts go to stderr. A process owns one HttpClient. There is no banner, menu, implicit login, automatic list reload, or retry loop. No rolling file logger is registered.
 
@@ -93,7 +95,7 @@ Linux uses `LinuxTokenStore` under an absolute `$XDG_CONFIG_HOME/smurfs-api`, or
 
 Reads, writes, and deletion reject symbolic links at the credential directory or entry, and reject group/other-accessible modes rather than silently repairing them. If modes were changed, restore `700` on the directory and `600` on the affected file before retrying. New files are created privately from the outset, flushed, and atomically renamed over the old entry; failed writes do not truncate the saved token. Missing reads/logout do not create a directory. Concurrent login/logout is last-writer-wins, not a server transaction. Windows credential names and existing saved logins are preserved.
 
-SMURFS_API_TOKEN takes precedence over saved credentials for list/create. A blank override is ignored; an override is never persisted. This is the portable/unattended path: saved login/logout support Windows and Linux. Ordinary override-authenticated commands bypass credential storage. Obtain secrets from an existing protected source, avoid logging them, and unset the override when finished. A rejected override never falls back to another saved account.
+SMURFS_API_TOKEN takes precedence over saved credentials for listing, creation and repository inventory. A blank override is ignored; an override is never persisted. This is the portable/unattended path: saved login/logout support Windows and Linux. Ordinary override-authenticated commands bypass credential storage. Obtain secrets from an existing protected source, avoid logging them, and unset the override when finished. A rejected override never falls back to another saved account.
 
 Rejected/expired tokens exit 1 without prompting, refreshing, or replaying. The adapter clears its in-memory rejected token. The CLI leaves the saved entry untouched, avoiding interference with a concurrent login; login replaces it and logout explicitly deletes it. Development API restarts can invalidate tokens without a stable TokenKey. Local logout does not revoke the server JWT.
 
@@ -173,4 +175,4 @@ Source: [api-console-create.puml](diagrams/api-console-create.puml). See [AT-012
 
 ## Milestone boundary
 
-No client migrations, edit/delete, registration, refresh tokens, or dataset upload is implemented. UnitOfWorkFactory, UnitOfWork, and SmurfRepository remain unimplemented/unregistered skeletons. Creation is a direct application operation with a server-owned commit; multiple HTTP requests cannot share an assumed transaction. Dataset restore/import needs a separate server contract for IDs, duplicates, replacement, and transaction semantics. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).
+The console can list and create Smurfs, manage a login and preview photos. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no photo registration, file copying, dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).

@@ -1,5 +1,7 @@
 # Getting started
 
+For the HTTP client, follow the [API Console user guide](../api-console-guide.md). It starts offline and uses a separate SQLite database for the optional API exercises.
+
 From the repository root:
 
 ```powershell

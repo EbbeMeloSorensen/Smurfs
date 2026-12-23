@@ -1,5 +1,7 @@
 - name: Home
   href: _generated/site-pages/index.md
+- name: API Console user guide
+  href: api-console-guide.md
 - name: Requirements
   href: requirements/index.md
 - name: Use cases

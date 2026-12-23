@@ -190,7 +190,15 @@ For API and WebClient deployment, see the API README at `src/Smurfs.API/README.m
 
 ## API console: login once, run separate commands
 
-`Smurfs.UI.Console.API` uses the same one-operation-per-process model as `Smurfs.UI.Console`. Creation and listing share command names, options, defaults, output, and exit conventions. The API client adds login/logout; Identity and catalog storage remain on the server.
+`Smurfs.UI.Console.API` uses the same one-operation-per-process model as `Smurfs.UI.Console`. Creation and listing share command names, options, defaults, output, and exit conventions. The API client adds login/logout and read-only photo inventory. Identity and catalog storage remain on the server.
+
+Start with the [API Console user guide](docs/api-console-guide.md) to create a disposable collection and compare results before and after registration. For a quick offline scan, substitute a folder of your own.
+
+```powershell
+dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images"
+```
+
+Append `--repository` after signing in to compare with registered assets. Optionally add `--source-id` and a stable collection GUID to check import provenance. Neither mode copies or registers files.
 
 Start the API with a trusted development HTTPS certificate:
 
@@ -213,7 +221,7 @@ On Linux, saved login works without a desktop/keyring service. Tokens are stored
 
 For scripts, `login --email bob@test.com --password-stdin` reads one password line from a pipe without prompting; obtain the password from your secret source instead of passing it as an argument. Alternatively provide a bearer token through `SMURFS_API_TOKEN`, which overrides saved credentials and works on non-Windows systems too. Ordinary commands never prompt: operation/authentication failures exit 1, invalid syntax exits 2, and success/help exits 0. Results go to stdout and diagnostics to stderr. Creation is never automatically retried after an uncertain outcome. For many calls, run the built/published executable or DLL instead of rebuilding with `dotnet run` every time.
 
-The client loads `Api:BaseUrl` beside its executable (default `https://localhost:7231/`); override it with `Api__BaseUrl`. Use an absolute server-root HTTP(S) URL ending in `/`, and HTTPS remotely. Scheme, host, port, and base path isolate saved logins. Normal certificate validation remains enabled. See [API console workflows](docs/behavioral/api-console.md). JSON dataset import is a planned server-side operation and is not implemented yet.
+The client loads `Api:BaseUrl` beside its executable (default `https://localhost:7231/`); override it with `Api__BaseUrl`. Use an absolute server-root HTTP(S) URL ending in `/`, and HTTPS remotely. Scheme, host, port, and base path isolate saved logins. Normal certificate validation remains enabled. See [API console workflows](docs/behavioral/api-console.md). Native JSON restore and photo registration are [HTTP API operations](docs/behavioral/http-api.md). The console has no import verb.
 
 ## AppData and Identity providers and migrations
 
