@@ -218,16 +218,14 @@ The four IDs should match. If the POST response is lost, check this URL before r
 
 ## 7. Compare the same files again
 
-In Terminal A, run the exact preview from step 5 and inspect the new report.
+In Terminal A, run the exact preview from step 5 and inspect the new report. Keep the entire `Format-Table` command on one line. If you already loaded `$after` and only the table failed, rerun just the last two lines.
 
 ```powershell
 $result = Join-Path $lab 'repository.jsonl'
 dotnet $app @preview > $result
 $LASTEXITCODE
 $after = @(Get-Content -LiteralPath $result | ForEach-Object { $_ | ConvertFrom-Json })
-$after[0..2] | Select-Object path, duplicateOf, suggestedDestination,
-    @{n='status';e={$_.repository.status}},
-    @{n='recorded';e={$_.repository.sourceRecorded}} | Format-Table -AutoSize
+$after[0..2] | Format-Table path, duplicateOf, suggestedDestination, @{n='status';e={$_.repository.status}}, @{n='recorded';e={$_.repository.sourceRecorded}} -AutoSize
 $after[-1].repository
 ```
 
