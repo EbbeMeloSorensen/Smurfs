@@ -6,7 +6,7 @@ import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
 
 const scopes = {
     Entire: { label: "Entire Encyclopedia", phrase: "CLEAR ENCYCLOPEDIA", file: "encyclopedia.json",
-        includes: "people, person relations, glossary terms, term relations, places, photo registrations and all their history" },
+        includes: "people, person relations, glossary terms, term relations, places, photo registrations, assets, import sources and all their history" },
     People: { label: "People", phrase: "CLEAR PEOPLE", file: "people.json",
         includes: "people, relations and their history" },
     Glossary: { label: "Glossary", phrase: "CLEAR GLOSSARY", file: "glossary.json",
@@ -14,7 +14,7 @@ const scopes = {
     Places: { label: "Places", phrase: "CLEAR PLACES", file: "places.json",
         includes: "places and their history" },
     Photos: { label: "Photos", phrase: "CLEAR PHOTOS", file: "photos.json",
-        includes: "photo registrations and their history" }
+        includes: "photo registrations, their history, assets and import sources" }
 } as const;
 
 const collections = {
@@ -29,7 +29,9 @@ const collections = {
     places: "Places",
     placeVersions: "Place versions",
     photos: "Photos",
-    photoVersions: "Photo versions"
+    photoVersions: "Photo versions",
+    photoAssets: "Photo assets",
+    photoImportSources: "Photo import sources"
 } as const;
 
 export default function EncyclopediaData() {
@@ -39,7 +41,7 @@ export default function EncyclopediaData() {
         if (scope === "Entire") return true;
         if (key.startsWith("term")) return scope === "Glossary";
         if (key === "places" || key === "placeVersions") return scope === "Places";
-        if (key === "photos" || key === "photoVersions") return scope === "Photos";
+        if (key.startsWith("photo")) return scope === "Photos";
         return scope === "People";
     });
     const [file, setFile] = useState<File>();
@@ -178,6 +180,8 @@ export default function EncyclopediaData() {
                             content="This older backup contains no Places. Export any existing places before clearing the Encyclopedia." />}
                         {report.missingPhotos && <Message warning role="alert"
                             content="This older backup contains no Photos. Export existing photo registrations before clearing the Encyclopedia." />}
+                        {report.missingPhotoAssets && <Message warning role="alert"
+                            content="This older backup contains no managed photo assets or import sources. Export current data before clearing Photos." />}
                         <Table compact definition>
                             <caption>Rows in the selected file</caption>
                             <Table.Body>

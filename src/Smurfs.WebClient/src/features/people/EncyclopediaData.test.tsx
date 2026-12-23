@@ -13,7 +13,7 @@ jest.mock("../../app/api/agent", () => ({
 const importJson = agent.Encyclopedia.importJson as jest.MockedFunction<typeof agent.Encyclopedia.importJson>;
 const preview: NativeImportReport = {
     dryRun: true,
-    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0, termRelations: 0, termRelationVersions: 0, places: 0, placeVersions: 0, photos: 0, photoVersions: 0 },
+    received: { people: 2, personVersions: 4, personRelations: 1, personRelationVersions: 3, terms: 0, termVersions: 0, termRelations: 0, termRelationVersions: 0, places: 0, placeVersions: 0, photos: 0, photoVersions: 0, photoAssets: 0, photoImportSources: 0 },
     restored: false,
     targetNotEmpty: false,
     issues: []
@@ -303,14 +303,25 @@ test("validates and restores Places separately and requires CLEAR PLACES", async
     expect(agent.Encyclopedia.clear).toHaveBeenLastCalledWith("Places");
 });
 
+test("warns before restoring a photo backup without managed originals", async () => {
+    importJson.mockResolvedValueOnce({ ...preview, missingPhotoAssets: true });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Photos" } });
+    chooseFile("photos.json");
+    fireEvent.click(screen.getByText("Validate file"));
+    expect(await screen.findByText(/no managed photo assets or import sources/)).toBeVisible();
+});
+
 test("validates and restores Photos separately and requires CLEAR PHOTOS", async () => {
-    const report = { ...preview, received: { ...preview.received, photos: 1, photoVersions: 2 } };
+    const report = { ...preview, received: { ...preview.received, photos: 1, photoVersions: 2, photoAssets: 3, photoImportSources: 4 } };
     importJson.mockResolvedValueOnce(report).mockResolvedValueOnce({ ...report, dryRun: false, restored: true });
     render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Photos" } });
     const file = chooseFile("photos.json");
     fireEvent.click(screen.getByText("Validate file"));
     expect(await screen.findByRole("row", { name: "Photo versions 2" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Photo assets 3" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "Photo import sources 4" })).toBeVisible();
     expect(screen.queryByRole("row", { name: "Terms 0" })).toBeNull();
     expect(screen.queryByRole("row", { name: "People 2" })).toBeNull();
     expect(importJson).toHaveBeenCalledWith(file, true, "Photos");

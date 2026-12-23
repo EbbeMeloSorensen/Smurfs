@@ -467,7 +467,7 @@
         "api-clear-encyclopedia",
         "webclient-encyclopedia-data"
       ],
-      "automated": ["IT-035", "IT-058", "WT-059", "WT-066", "IT-076", "WT-077"]
+      "automated": ["IT-035", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "WT-077"]
     },
     "FR-036": {
       "classification": "Functionality",
@@ -615,7 +615,7 @@
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-export-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-041", "WT-042", "IT-058", "IT-076"]
+      "automated": ["IT-041", "WT-042", "IT-058", "IT-076", "IT-097"]
     },
     "FR-024": {
       "classification": "Functionality",
@@ -623,7 +623,7 @@
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-import-native-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "WT-077"]
+      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "WT-077"]
     },
     "FR-025": {
       "classification": "Functionality",
@@ -1898,6 +1898,11 @@
       "title": "Deletes only after confirmation and returns to the glossary",
       "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
       "symbol": "deletes only after confirmation and returns to the glossary"
+    },
+    "IT-097": {
+      "title": "Restore managed originals, historical links and source occurrences atomically",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ScopedDataTests.cs",
+      "symbol": "RoundTripsManagedOriginals"
     },
     "IT-076": {
       "title": "Restore isolated and combined photo history and protect older backups",

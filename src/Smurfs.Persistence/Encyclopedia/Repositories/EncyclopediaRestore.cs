@@ -18,4 +18,6 @@ public sealed record EncyclopediaRestore(
     IReadOnlyCollection<TermRelationVersion> TermRelationVersions,
     IReadOnlyCollection<Photo> Photos,
     IReadOnlyCollection<PhotoVersion> PhotoVersions,
+    IReadOnlyCollection<PhotoAsset> PhotoAssets,
+    IReadOnlyCollection<PhotoImportSource> PhotoImportSources,
     DataScope Scope);

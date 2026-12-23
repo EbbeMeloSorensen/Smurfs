@@ -222,7 +222,9 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         {
             var versions = await context.PhotoVersions.ExecuteDeleteAsync(cancellationToken);
             var photos = await context.Photos.ExecuteDeleteAsync(cancellationToken);
-            result = result with { Photos = photos, PhotoVersions = versions };
+            var sources = await context.PhotoImportSources.ExecuteDeleteAsync(cancellationToken);
+            var assets = await context.PhotoAssets.ExecuteDeleteAsync(cancellationToken);
+            result = result with { Photos = photos, PhotoVersions = versions, PhotoAssets = assets, PhotoImportSources = sources };
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -311,7 +313,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             if (includePhotos)
             {
                 await context.Database.ExecuteSqlRawAsync(
-                    """LOCK TABLE "Photos", "PhotoVersions" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
+                    """LOCK TABLE "Photos", "PhotoVersions", "PhotoAssets", "PhotoImportSources" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
             }
         }
 
@@ -338,7 +340,9 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         }
 
         if (includePhotos && (await context.Photos.AnyAsync(cancellationToken) ||
-            await context.PhotoVersions.AnyAsync(cancellationToken)))
+            await context.PhotoVersions.AnyAsync(cancellationToken) ||
+            await context.PhotoAssets.AnyAsync(cancellationToken) ||
+            await context.PhotoImportSources.AnyAsync(cancellationToken)))
         {
             return false;
         }
@@ -370,6 +374,8 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             if (includePhotos)
             {
                 context.Photos.AddRange(rows.Photos);
+                context.PhotoAssets.AddRange(rows.PhotoAssets);
+                context.PhotoImportSources.AddRange(rows.PhotoImportSources);
                 context.PhotoVersions.AddRange(rows.PhotoVersions);
             }
 

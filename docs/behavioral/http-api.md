@@ -287,15 +287,15 @@ The server sets `DeletedAt` in UTC and preserves every version. Current lists ex
 
 Send an authenticated `GET /api/encyclopedia/export?scope=Entire` for one consistent JSON snapshot. The export, check and native import routes accept the same `scope` query parameter. Omitting it retains the original People behavior.
 
-Every new export uses `formatVersion` 6 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
+Every new export uses `formatVersion` 7 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
 
 | Scope | File | Contents |
 | --- | --- | --- |
 | `People` | `people.json` | `people`, `personVersions`, `personRelations` and `personRelationVersions` |
 | `Glossary` | `glossary.json` | `terms`, `termVersions`, `termRelations` and `termRelationVersions` |
 | `Places` | `places.json` | `places` and `placeVersions` |
-| `Photos` | `photos.json` | `photos` and `photoVersions` |
-| `Entire` | `encyclopedia.json` | All twelve arrays |
+| `Photos` | `photos.json` | `photos`, `photoVersions`, `photoAssets` and `photoImportSources` |
+| `Entire` | `encyclopedia.json` | All fourteen arrays |
 
 Glossary and combined exports preserve both term IDs, the description and recording interval of every assertion, including deleted relationships and superseded assertions.
 
@@ -311,11 +311,15 @@ Findings include missing versions, invalid or overlapping intervals, gaps in lif
 
 Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term and place histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
 
-The importer also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
+The importer accepts format 6 for every matching scope. It also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
 
 Glossary and Entire Encyclopedia backups preserve `category` and `source` on each term version, including earlier versions. Null values are omitted from JSON. Missing fields in older backups restore as null.
 
 Each place version records its name, nullable latitude and nullable longitude. Coordinates must satisfy the same bounds as [place creation](#create-a-place). Older format 2 `Entire` files remain supported. The report sets `legacyEntire` to true for these files and the WebClient warns that they contain no Places. Combined files in formats 2, 3 and 4 set `missingPhotos` to true. The WebClient warns that these backups cannot restore photo registrations. All four collections must be empty before any combined restore.
+
+Format 7 includes unlinked assets. Each non-null `photoAssetId` on a version and every source occurrence must reference an included asset. Asset and source arrays are ordered by ID. Validation checks SHA-256 uniqueness, file sizes, UTC timestamps, relative paths and source occurrences. Managed paths ignore case and separator differences. Original paths preserve case. A source collection, normalized original path and asset identify one occurrence.
+
+Photos and Entire files from formats 5 and 6 set `missingPhotoAssets` in the restore report. They restore registrations without managed links. Older formats cannot include asset or source arrays or non-null asset links. Existing assets alone block restore. Clearing Photos or Entire removes source occurrences and assets in the same transaction as registrations.
 
 Photos and Entire backups preserve paths, metadata, original IDs, deleted photos and all recording intervals. Validation applies the [photo creation rules](#create-a-photo) to each version and checks its parent ID and continuous history. Back up the image files separately. No operation reads, writes or deletes the image files.
 
@@ -614,7 +618,7 @@ The workflows use the glossary API for [creation](#create-a-glossary-term), [pag
 
 ## WebClient Encyclopedia data
 
-Open **Data tools** from the navigation bar at `/data-tools`. Old `/people/data` bookmarks redirect here. **Scope** defaults to **People**. Select **Glossary** for terms, **Places** for places, **Photos** for photo registrations and metadata, or **Entire Encyclopedia** for all four datasets. The choice applies to every tool.
+Open **Data tools** from the navigation bar at `/data-tools`. Old `/people/data` bookmarks redirect here. **Scope** defaults to **People**. Select **Glossary** for terms, **Places** for places, **Photos** for photo registrations, managed assets and import sources, or **Entire Encyclopedia** for all four datasets. The choice applies to every tool.
 
 - **Export JSON** downloads the selected history.
 - **Import** accepts a file exported for the same scope. **Validate file** previews counts and issues. Restore becomes available only after successful validation against an empty target scope. Changing the file or scope invalidates the preview.

@@ -98,7 +98,7 @@ An authenticated API caller can retrieve the non-superseded timeline for an acti
 
 ### FR-023 Export the Encyclopedia dataset
 
-The authenticated HTTP API shall download one versioned JSON snapshot containing people and relations, glossary terms, places, photo registrations or all four collections, with all selected versions, including deleted identities and superseded versions. The export shall preserve original keys, field values, and temporal bounds.
+The authenticated HTTP API shall download one versioned JSON snapshot containing people and relations, glossary terms, places, Photos (registrations, assets and import sources) or all four collections, with all selected versions, including deleted identities and superseded versions. The export shall preserve original keys, field values, and temporal bounds.
 
 ### FR-024 Restore a native Encyclopedia export
 

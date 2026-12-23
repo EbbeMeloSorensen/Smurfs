@@ -52,6 +52,7 @@ LinuxTokenStoreTests exercises owner-only directory/file creation, saved tokens 
 - Start with enumeration tests for nested folders, missing entries, access errors and unchanged input. Run AT-014 with a stable disposable tree and independently calculated hashes. Automated fixtures include EXIF and GPS, partial dates, undated PNG, malformed JPEG and unsupported text.
 - Add unit fixtures for missing metadata, local year boundaries, scans, checksum groups and collisions. Test providers against temporary repositories.
 - Exercise authenticated API registration with isolated persistence, retries and failure injection. Compare re-exported history after recovery. Keep existing format 6 and older restore fixtures as regression checks.
+- `ScopedDataTests.RoundTripsManagedOriginals` exercises Photos and Entire on migrated SQLite. It compares format 7 JSON before and after restore, covers shared and unlinked assets, checks duplicate keys and broken references, and forces a source insert failure to verify rollback.
 - Verify offline handover on a separate machine and access control against private test storage when those features exist. Human acceptance is pending.
 
 Managed photo repository tests use migrated in-memory SQLite sessions to verify atomic registration, detached reuse, uniqueness failures, hash batching, provenance lookups and conditional path changes. These tests do not move images or exercise a live PostgreSQL server.

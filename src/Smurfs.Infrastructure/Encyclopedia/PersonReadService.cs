@@ -115,6 +115,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             {
                 ArchiveId = version.ArchiveId,
                 PhotoId = version.PhotoId,
+                PhotoAssetId = version.PhotoAssetId,
                 RecordedAt = version.RecordedAt,
                 SupersededAt = version.SupersededAt,
                 FilePath = version.FilePath,
@@ -139,6 +140,17 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                 FileHash = version.FileHash
             }).ToListAsync(cancellationToken) : null;
 
+        // Data checks inspect registration history only. Avoid loading raw source metadata for them.
+        var includeAssets = includePhotos && !currentOnly;
+        var assets = includeAssets ? await context.PhotoAssets.AsNoTracking().OrderBy(a => a.Id)
+            .Select(a => new EncyclopediaExport.PhotoAssetRow(a.Id, a.CreatedAt, a.RelativePath, a.FileHash,
+                a.FileSize, a.FileType, a.Width, a.Height, a.Orientation, a.CameraMake, a.CameraModel))
+            .ToListAsync(cancellationToken) : null;
+        var sources = includeAssets ? await context.PhotoImportSources.AsNoTracking().OrderBy(s => s.Id)
+            .Select(s => new EncyclopediaExport.PhotoImportSourceRow(s.Id, s.PhotoAssetId, s.SourceId,
+                s.OriginalFileName, s.OriginalRelativePath, s.ImportedAt, s.ExtractedMetadata))
+            .ToListAsync(cancellationToken) : null;
+
         await transaction.CommitAsync(cancellationToken);
         return new EncyclopediaExport(EncyclopediaExport.CurrentFormatVersion,
             people?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
@@ -153,7 +165,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             termRelations?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             assertions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
             photos?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
-            photoVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray());
+            photoVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(), assets, sources);
     }
 
     /// <inheritdoc />

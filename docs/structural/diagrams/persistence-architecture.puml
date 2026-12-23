@@ -158,6 +158,8 @@ EncyclopediaRestore ..> TermVersion : history
 EncyclopediaRestore ..> PlaceVersion : history
 EncyclopediaRestore ..> Photo : identities
 EncyclopediaRestore ..> PhotoVersion : history
+EncyclopediaRestore ..> PhotoAsset : managed originals
+EncyclopediaRestore ..> PhotoImportSource : provenance
 EncyclopediaRestore ..> Person : identities
 EncyclopediaRestore ..> PersonVersion : history
 EncyclopediaRestore ..> PersonRelation : identities

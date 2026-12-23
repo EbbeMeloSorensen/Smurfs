@@ -78,7 +78,7 @@ public sealed class ScopedDataTests
         {
             var export = await reads.ExportAsync(ct, dataScope);
             var json = JsonSerializer.SerializeToElement(export, JsonSerializerOptions.Web);
-            Assert.Equal(6, json.GetProperty("formatVersion").GetInt32());
+            Assert.Equal(7, json.GetProperty("formatVersion").GetInt32());
             Assert.Equal(dataScope.ToString(), json.GetProperty("scope").GetString());
             var expected = new List<string> { "formatVersion", "scope" };
             if (dataScope is DataScope.People or DataScope.Entire)
@@ -98,7 +98,7 @@ public sealed class ScopedDataTests
 
             if (dataScope is DataScope.Photos or DataScope.Entire)
             {
-                expected.AddRange(["photos", "photoVersions"]);
+                expected.AddRange(["photos", "photoVersions", "photoAssets", "photoImportSources"]);
             }
 
             Assert.Equal(expected.Order(), json.EnumerateObject().Select(property => property.Name).Order());
@@ -106,14 +106,18 @@ public sealed class ScopedDataTests
             var input = json.Deserialize<EncyclopediaExport>(strict)!;
             Assert.Empty((await restore.Handle(new(input, true, dataScope), ct)).Issues);
             Assert.NotEmpty((await restore.Handle(new(input with { Scope = null }, true, dataScope), ct)).Issues);
-            Assert.NotEmpty((await restore.Handle(new(input with { FormatVersion = 7 }, true, dataScope), ct)).Issues);
+            Assert.NotEmpty((await restore.Handle(new(input with { FormatVersion = 8 }, true, dataScope), ct)).Issues);
 
+            var six = input with { FormatVersion = 6, PhotoAssets = null, PhotoImportSources = null };
+            var sixPreview = await restore.Handle(new(six, true, dataScope), ct);
+            Assert.Empty(sixPreview.Issues);
+            Assert.Equal(dataScope is DataScope.Photos or DataScope.Entire, sixPreview.MissingPhotoAssets);
             var older = dataScope switch
             {
                 DataScope.People => input with { FormatVersion = 1, Scope = null },
                 DataScope.Glossary => input with { FormatVersion = 2, TermRelations = null, TermRelationVersions = null },
                 DataScope.Places => input with { FormatVersion = 3 },
-                _ => input with { FormatVersion = 5 }
+                _ => input with { FormatVersion = 5, PhotoAssets = null, PhotoImportSources = null }
             };
             var oldJson = JsonSerializer.SerializeToElement(older, JsonSerializerOptions.Web);
             var original = oldJson.Deserialize<EncyclopediaExport>(strict)!;
@@ -157,8 +161,8 @@ public sealed class ScopedDataTests
         var glossary = await ReadBackup(DataScope.Glossary);
         var all = await ReadBackup(DataScope.Entire);
         var places = await reads.ExportAsync(ct, DataScope.Places);
-        Assert.Equal(6, places.FormatVersion);
-        Assert.Equal(6, all.FormatVersion);
+        Assert.Equal(7, places.FormatVersion);
+        Assert.Equal(7, all.FormatVersion);
         Assert.Null(people.Places);
         Assert.Null(glossary.Places);
         Assert.Null(places.Terms);
@@ -200,7 +204,9 @@ public sealed class ScopedDataTests
             TermRelations = null,
             TermRelationVersions = null,
             Photos = null,
-            PhotoVersions = null
+            PhotoVersions = null,
+            PhotoAssets = null,
+            PhotoImportSources = null
         };
         Assert.True((await restore.Handle(new(legacy, true, DataScope.Entire), ct)).LegacyEntire);
         Assert.NotEmpty((await restore.Handle(new(all with { Places = null }, true, DataScope.Entire), ct)).Issues);
@@ -273,6 +279,120 @@ public sealed class ScopedDataTests
     }
 
     /// <summary>
+    /// Verifies format 7 links, unreferenced assets, provenance, validation and atomic recovery.
+    /// </summary>
+    [Theory]
+    [InlineData(DataScope.Photos)]
+    [InlineData(DataScope.Entire)]
+    public async Task RoundTripsManagedOriginals(DataScope selection)
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var services = new ServiceCollection();
+        services.AddAppDataPersistence<SqliteDataContext>(options => options.UseSqlite(connection));
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<SqliteDataContext>();
+        var ct = CancellationToken.None;
+        await context.Database.MigrateAsync(ct);
+        var factory = new UnitOfWorkFactory(scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>());
+        var clear = new ClearEncyclopedia.Handler(factory);
+        var restore = new ImportEncyclopedia.Handler(factory);
+        var reads = new PersonReadService(context);
+        var now = DateTimeOffset.UtcNow;
+        var start = now.AddDays(-1);
+        var asset = new PhotoAsset
+        {
+            CreatedAt = start,
+            RelativePath = "Originals/Scan.jpg",
+            FileHash = new string('a', 64),
+            FileType = "JPEG",
+            FileSize = 5000000000L,
+            Width = 900,
+            Height = 600,
+            Orientation = 6,
+            CameraMake = "Maker",
+            CameraModel = "Model"
+        };
+        context.PhotoAssets.Add(new PhotoAsset
+        {
+            CreatedAt = now,
+            RelativePath = "Other.jpg",
+            FileHash = new string('b', 64),
+            FileType = "JPEG",
+            FileSize = 10
+        });
+        await context.SaveChangesAsync(ct);
+        var assetOnly = await reads.ExportAsync(ct, selection);
+        Assert.True((await restore.Handle(new(assetOnly, true, selection), ct)).TargetNotEmpty);
+        var photo = new Photo { CreatedAt = start };
+        context.PhotoVersions.AddRange(
+            new PhotoVersion(photo, Guid.NewGuid(), now, asset) { RecordedAt = start, FilePath = "old.jpg" },
+            new PhotoVersion(photo, asset) { RecordedAt = now, FilePath = "new.jpg" });
+        var sourceId = Guid.NewGuid();
+        foreach (var path in new[] { @"Album\Scan.jpg", "album/Scan.jpg" })
+        {
+            context.PhotoImportSources.Add(new PhotoImportSource(asset)
+            {
+                SourceId = sourceId,
+                OriginalFileName = "Scan.jpg",
+                OriginalRelativePath = path,
+                ImportedAt = now,
+                ExtractedMetadata = "{\"camera\":\"original\"}"
+            });
+        }
+
+        await context.SaveChangesAsync(ct);
+        context.ChangeTracker.Clear();
+        var options = JsonSerializerOptions.Web;
+        var json = JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), options);
+        var snapshot = JsonSerializer.Deserialize<EncyclopediaExport>(json, options)!;
+        Assert.Equal(2, snapshot.PhotoVersions!.Count);
+        Assert.All(snapshot.PhotoVersions!, row => Assert.Equal(asset.Id, row.PhotoAssetId));
+        var original = Assert.Single(snapshot.PhotoAssets!, row => row.Id == asset.Id);
+        Assert.Equal(asset.CameraModel, original.CameraModel);
+        var source = snapshot.PhotoImportSources!.First();
+        Assert.Equal(sourceId, source.SourceId);
+        Assert.Equal(2, snapshot.PhotoImportSources!.Count);
+        var removed = await clear.Handle(new(selection), ct);
+        Assert.Equal(2, removed.PhotoAssets);
+        Assert.Equal(2, removed.PhotoImportSources);
+        var preview = await restore.Handle(new(snapshot, true, selection), ct);
+        Assert.Empty(preview.Issues);
+        Assert.Equal(2, preview.Received.PhotoAssets);
+        Assert.Equal(2, preview.Received.PhotoImportSources);
+        Assert.False(await context.PhotoAssets.AnyAsync(ct));
+
+        var duplicate = original with { Id = Guid.NewGuid(), RelativePath = "other/path.jpg" };
+        foreach (var invalid in new[]
+        {
+            snapshot with { PhotoAssets = null },
+            snapshot with { PhotoImportSources = null },
+            snapshot with { FormatVersion = 6 },
+            snapshot with { PhotoAssets = [original with { RelativePath = "../escape" }] },
+            snapshot with { PhotoAssets = [original with { FileHash = "invalid" }] },
+            snapshot with { PhotoAssets = [original with { FileSize = -1 }] },
+            snapshot with { PhotoAssets = [original, duplicate] },
+            snapshot with { PhotoAssets = [original, duplicate with { FileHash = new string('c', 64), RelativePath = @"originals\SCAN.JPG" }] },
+            snapshot with { PhotoImportSources = [source, source with { Id = Guid.NewGuid(), OriginalRelativePath = source.OriginalRelativePath.Replace('\\', '/') }] },
+            snapshot with { PhotoImportSources = [source with { PhotoAssetId = Guid.NewGuid() }] },
+            snapshot with { PhotoAssets = [], PhotoImportSources = [] }
+        })
+        {
+            Assert.NotEmpty((await restore.Handle(new(invalid, false, selection), ct)).Issues);
+        }
+
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TRIGGER reject_source BEFORE INSERT ON PhotoImportSources BEGIN SELECT RAISE(ABORT, 'fail'); END;", ct);
+        await Assert.ThrowsAsync<DbUpdateException>(() => restore.Handle(new(snapshot, false, selection), ct));
+        Assert.False(await context.PhotoAssets.AnyAsync(ct));
+        Assert.False(await context.Photos.AnyAsync(ct));
+        await context.Database.ExecuteSqlRawAsync("DROP TRIGGER reject_source;", ct);
+        Assert.True((await restore.Handle(new(snapshot, false, selection), ct)).Restored);
+        Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), options));
+    }
+
+    /// <summary>
     /// Checks isolated and combined photo history, validation, compatibility and transactional rollback.
     /// </summary>
     [Fact]
@@ -334,7 +454,7 @@ public sealed class ScopedDataTests
         var json = JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Photos), options);
         var backup = JsonSerializer.Deserialize<EncyclopediaExport>(json, options)!;
         var all = await reads.ExportAsync(ct, DataScope.Entire);
-        Assert.Equal(6, backup.FormatVersion);
+        Assert.Equal(7, backup.FormatVersion);
         Assert.Equal(2, backup.Photos?.Count);
         Assert.NotNull(backup.PhotoVersions);
         Assert.Equal(3, backup.PhotoVersions.Count);
@@ -364,11 +484,12 @@ public sealed class ScopedDataTests
         var preview = await restore.Handle(new(backup, true, DataScope.Photos), ct);
         Assert.Equal(3, preview.Received.PhotoVersions);
         Assert.False(await context.Photos.AnyAsync(ct));
-        Assert.True((await restore.Handle(new(backup, false, DataScope.Photos), ct)).Restored);
+        var legacyPhotos = backup with { FormatVersion = 6, PhotoAssets = null, PhotoImportSources = null };
+        Assert.True((await restore.Handle(new(legacyPhotos, false, DataScope.Photos), ct)).Restored);
         Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Photos), options));
 
         await clear.Handle(new(DataScope.Places), ct);
-        var older = all with { FormatVersion = 4, Photos = null, PhotoVersions = null };
+        var older = all with { FormatVersion = 4, Photos = null, PhotoVersions = null, PhotoAssets = null, PhotoImportSources = null };
         var formatThree = older with { FormatVersion = 3, TermRelations = null, TermRelationVersions = null };
         var olderPreview = await restore.Handle(new(formatThree, true, DataScope.Entire), ct);
         Assert.Empty(olderPreview.Issues);

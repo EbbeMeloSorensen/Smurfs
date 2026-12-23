@@ -25,13 +25,14 @@ public static class ImportEncyclopedia
     /// </summary>
     public sealed record NativeImportCounts(int People, int PersonVersions, int PersonRelations, int PersonRelationVersions,
         int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0,
-        int TermRelations = 0, int TermRelationVersions = 0, int Photos = 0, int PhotoVersions = 0);
+        int TermRelations = 0, int TermRelationVersions = 0, int Photos = 0, int PhotoVersions = 0,
+        int PhotoAssets = 0, int PhotoImportSources = 0);
 
     /// <summary>
     /// Reports validation and restore outcomes without including personal data.
     /// </summary>
     public sealed record NativeImportReport(bool DryRun, NativeImportCounts Received, bool Restored, bool TargetNotEmpty, IReadOnlyList<NativeImportIssue> Issues,
-        bool LegacyEntire = false, bool MissingPhotos = false);
+        bool LegacyEntire = false, bool MissingPhotos = false, bool MissingPhotoAssets = false);
 
     /// <summary>
     /// Checks the snapshot and delegates an atomic restore to the repository.
@@ -47,11 +48,12 @@ public static class ImportEncyclopedia
                 snapshot.Terms?.Count ?? 0, snapshot.TermVersions?.Count ?? 0,
                 snapshot.Places?.Count ?? 0, snapshot.PlaceVersions?.Count ?? 0,
                 snapshot.TermRelations?.Count ?? 0, snapshot.TermRelationVersions?.Count ?? 0,
-                snapshot.Photos?.Count ?? 0, snapshot.PhotoVersions?.Count ?? 0);
+                snapshot.Photos?.Count ?? 0, snapshot.PhotoVersions?.Count ?? 0,
+                snapshot.PhotoAssets?.Count ?? 0, snapshot.PhotoImportSources?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
             var version = snapshot.FormatVersion;
-            var current = version == EncyclopediaExport.CurrentFormatVersion;
-            var supported = current || (request.Scope switch
+            var allScopesSupported = version is 6 or EncyclopediaExport.CurrentFormatVersion;
+            var supported = allScopesSupported || (request.Scope switch
             {
                 DataScope.People => version == 1,
                 DataScope.Glossary => version is 2 or 4,
@@ -67,13 +69,15 @@ public static class ImportEncyclopedia
             var includePlaces = request.Scope == DataScope.Places || (request.Scope == DataScope.Entire && !legacyEntire);
             var missingPhotos = request.Scope == DataScope.Entire && version is 2 or 3 or 4;
             var includePhotos = request.Scope == DataScope.Photos || (request.Scope == DataScope.Entire && !missingPhotos);
+            var withAssets = includePhotos && version >= 7;
             var withRelations = glossary && version >= 4;
             if (!supported || snapshot.Scope != expectedScope ||
-                (!includePeople && current && (snapshot.People != null || snapshot.PersonVersions != null ||
+                (!includePeople && allScopesSupported && (snapshot.People != null || snapshot.PersonVersions != null ||
                     snapshot.PersonRelations != null || snapshot.PersonRelationVersions != null)) ||
                 (!withRelations && (snapshot.TermRelations != null || snapshot.TermRelationVersions != null)) ||
                 (!glossary && (snapshot.Terms != null || snapshot.TermVersions != null)) ||
                 (!includePlaces && (snapshot.Places != null || snapshot.PlaceVersions != null)) ||
+                (!withAssets && (snapshot.PhotoAssets != null || snapshot.PhotoImportSources != null)) ||
                 (!includePhotos && (snapshot.Photos != null || snapshot.PhotoVersions != null)) ||
                 (!includePeople &&
                     (counts.People != 0 || counts.PersonVersions != 0 ||
@@ -120,6 +124,11 @@ public static class ImportEncyclopedia
             ValidateHistory("photo", photos, photoVersions.Values.Select(entry =>
                 (entry.Position, entry.Row.PhotoId, entry.Row.RecordedAt, entry.Row.SupersededAt,
                     entry.Row.Validate())), issues, cancellationToken);
+
+            var assets = ReadRows(withAssets ? snapshot.PhotoAssets : [], "photoAssets", row => row.Id, issues, cancellationToken);
+            var sources = ReadRows(withAssets ? snapshot.PhotoImportSources : [], "photoImportSources",
+                row => row.Id, issues, cancellationToken);
+            ValidateAssets(assets, sources.Values, photoVersions.Values, issues, cancellationToken);
 
             var people = ReadRows(includePeople ? snapshot.People : [], "people", row => row.Id, issues, cancellationToken);
             var versions = ReadRows(includePeople ? snapshot.PersonVersions : [], "personVersions", row => row.ArchiveId, issues, cancellationToken);
@@ -213,19 +222,45 @@ public static class ImportEncyclopedia
                     Longitude = entry.Row.Longitude
                 }).ToArray();
 
+            var restoredAssets = assets.Values.Select(entry => entry.Row).ToDictionary(row => row.Id,
+                row => new PhotoAsset(row.Id)
+                {
+                    CreatedAt = row.CreatedAt,
+                    RelativePath = row.RelativePath,
+                    FileHash = row.FileHash,
+                    FileSize = row.FileSize,
+                    FileType = row.FileType,
+                    Width = row.Width,
+                    Height = row.Height,
+                    Orientation = row.Orientation,
+                    CameraMake = row.CameraMake,
+                    CameraModel = row.CameraModel
+                });
+            var restoredSources = sources.Values.Select(entry => entry.Row).Select(row =>
+                new PhotoImportSource(restoredAssets[row.PhotoAssetId], row.Id)
+                {
+                    SourceId = row.SourceId,
+                    OriginalFileName = row.OriginalFileName,
+                    OriginalRelativePath = row.OriginalRelativePath,
+                    ImportedAt = row.ImportedAt,
+                    ExtractedMetadata = row.ExtractedMetadata
+                }).ToArray();
             var restoredPhotos = photos.Values.ToDictionary(entry => entry.Row.Id,
                 entry => new Photo(entry.Row.Id, entry.Row.DeletedAt) { CreatedAt = entry.Row.CreatedAt });
             var restoredPhotoVersions = photoVersions.Values.Select(entry =>
                 entry.Row.CreateVersion(restoredPhotos[entry.Row.PhotoId], entry.Row.RecordedAt,
-                    entry.Row.ArchiveId, entry.Row.SupersededAt)).ToArray();
+                    entry.Row.ArchiveId, entry.Row.SupersededAt,
+                    entry.Row.PhotoAssetId is { } id ? restoredAssets[id] : null)).ToArray();
 
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
             var empty = await unit.People.TryRestoreAsync(new EncyclopediaRestore(restoredPeople.Values,
                 restoredVersions, restoredRelations.Values, restoredRelationVersions, restoredTerms.Values,
                 restoredTermVersions, restoredPlaces.Values, restoredPlaceVersions, restoredTermRelations.Values,
-                restoredAssertions, restoredPhotos.Values, restoredPhotoVersions, request.Scope),
+                restoredAssertions, restoredPhotos.Values, restoredPhotoVersions,
+                restoredAssets.Values, restoredSources, request.Scope),
                 request.DryRun, cancellationToken);
-            return new NativeImportReport(request.DryRun, counts, empty && !request.DryRun, !empty, [], legacyEntire, missingPhotos);
+            return new NativeImportReport(request.DryRun, counts, empty && !request.DryRun, !empty, [], legacyEntire, missingPhotos,
+                includePhotos && !withAssets);
         }
 
         private static void ValidateHistory(string kind,
@@ -284,6 +319,67 @@ public static class ImportEncyclopedia
                     issues.Add(new(collection, position, $"A {kind} must have one current version."));
                 }
             }
+        }
+
+        private static void ValidateAssets(
+            Dictionary<Guid, (int Position, EncyclopediaExport.PhotoAssetRow Row)> assets,
+            IEnumerable<(int Position, EncyclopediaExport.PhotoImportSourceRow Row)> sources,
+            IEnumerable<(int Position, EncyclopediaExport.PhotoVersionRow Row)> versions,
+            List<NativeImportIssue> issues, CancellationToken cancellationToken)
+        {
+            var hashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var paths = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (position, row) in assets.Values)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (row.FileHash is not { Length: 64 } || !row.FileHash.All(Uri.IsHexDigit) || !hashes.Add(row.FileHash))
+                {
+                    issues.Add(new("photoAssets", position, "Supply a unique hexadecimal SHA-256 digest."));
+                }
+
+                if (RelativePath(row.RelativePath) is not { } path || !paths.Add(path.ToUpperInvariant()))
+                {
+                    issues.Add(new("photoAssets", position, "Supply a unique managed relative path without traversal."));
+                }
+
+                if (row.FileSize < 0 || string.IsNullOrWhiteSpace(row.FileType) || row.CreatedAt.Offset != TimeSpan.Zero)
+                {
+                    issues.Add(new("photoAssets", position, "Supply a nonnegative size, file type and UTC creation time."));
+                }
+            }
+
+            var occurrences = new HashSet<(Guid Source, string Path, Guid Asset)>();
+            foreach (var (position, row) in sources)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!assets.ContainsKey(row.PhotoAssetId))
+                {
+                    issues.Add(new("photoImportSources", position, "The asset ID must reference a row in photoAssets."));
+                }
+
+                if (row.SourceId == Guid.Empty || string.IsNullOrWhiteSpace(row.OriginalFileName) ||
+                    row.ImportedAt.Offset != TimeSpan.Zero || RelativePath(row.OriginalRelativePath) is not { } path ||
+                    !occurrences.Add((row.SourceId, path, row.PhotoAssetId)))
+                {
+                    issues.Add(new("photoImportSources", position, "Supply a unique source occurrence with a file name, relative path and UTC import time."));
+                }
+            }
+
+            foreach (var (position, row) in versions)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (row.PhotoAssetId is { } id && !assets.ContainsKey(id))
+                {
+                    issues.Add(new("photoVersions", position, "The asset ID must reference a row in photoAssets."));
+                }
+            }
+        }
+
+        private static string? RelativePath(string? value)
+        {
+            var path = value?.Replace('\\', '/');
+            return string.IsNullOrWhiteSpace(path) || path.Contains(':') ||
+                path.Split('/').Any(part => part is "" or "." or "..") ? null : path;
         }
 
         private static Dictionary<Guid, (int Position, T Row)> ReadRows<T>(IReadOnlyList<T>? rows,

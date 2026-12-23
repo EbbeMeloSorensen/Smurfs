@@ -173,9 +173,9 @@ public abstract class PhotoContent
     }
 
     internal PhotoVersion CreateVersion(Photo photo, DateTimeOffset recordedAt, Guid? archiveId = null,
-        DateTimeOffset? supersededAt = null)
+        DateTimeOffset? supersededAt = null, PhotoAsset? asset = null)
     {
-        return new PhotoVersion(photo, archiveId ?? Guid.NewGuid(), supersededAt ?? DateTimeOffset.MaxValue)
+        return new PhotoVersion(photo, archiveId ?? Guid.NewGuid(), supersededAt ?? DateTimeOffset.MaxValue, asset)
         {
             RecordedAt = recordedAt,
             FilePath = archiveId.HasValue ? FilePath : FilePath.Trim(),

@@ -171,13 +171,13 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-020 Export the Encyclopedia dataset
 
 - **Actor and goal** — An authenticated operator downloads the native Encyclopedia dataset.
-- **Scenario** — Select **Export JSON** in **Data tools**. The API reads the selected collections in one snapshot and returns versioned, indented JSON with original IDs and temporal fields. It includes soft-deleted identities and superseded versions. Photo backups include paths and metadata only. Identities are ordered by creation time and versions by recording time, oldest first, with IDs resolving ties.
+- **Scenario** — Select **Export JSON** in **Data tools**. The API reads the selected collections in one snapshot and returns versioned, indented JSON with original IDs and temporal fields. It includes soft-deleted identities and superseded versions. Photo backups include managed assets, source occurrences and version links, including original paths and metadata. Image files require a separate backup. Identities are ordered by creation time and versions by recording time, oldest first, with IDs resolving ties.
 - **Requirements** — See the [UC-020 mapping](../_generated/traceability.md#uc-020).
 
 ## UC-021 Restore a native Encyclopedia export
 
 - **Actor and goal** — An authenticated operator restores a native snapshot into an empty target scope.
-- **Scenario** — Select a file and run **Validate file** to preview counts and issues. The preview warns when an older combined backup lacks Photos or Places. After a successful dry run, restore the selected collections atomically, preserving IDs and history.
+- **Scenario** — Select a file and run **Validate file** to preview counts and issues. The preview warns when an older combined backup lacks Photos or Places, or when a photo backup predates managed assets and source occurrences. After a successful dry run, restore the selected collections atomically, preserving IDs and history.
 - **Exceptions** — An invalid file or a nonempty target prevents all writes. Changing the selected file or scope, or clearing data, requires validation again. The restore rechecks emptiness and rejects the operation if data was added after validation.
 - **Requirements** — See the [UC-021 mapping](../_generated/traceability.md#uc-021).
 

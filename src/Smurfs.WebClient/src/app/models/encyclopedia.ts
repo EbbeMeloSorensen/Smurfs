@@ -3,6 +3,7 @@ export type DataScope = "People" | "Glossary" | "Places" | "Photos" | "Entire";
 export interface NativeImportReport {
     legacyEntire?: boolean;
     missingPhotos?: boolean;
+    missingPhotoAssets?: boolean;
     dryRun: boolean;
     received: {
         people: number;
@@ -17,6 +18,8 @@ export interface NativeImportReport {
         placeVersions: number;
         photos: number;
         photoVersions: number;
+        photoAssets: number;
+        photoImportSources: number;
     };
     restored: boolean;
     targetNotEmpty: boolean;

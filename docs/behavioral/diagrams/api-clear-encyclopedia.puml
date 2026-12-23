@@ -20,6 +20,7 @@ opt Places or Entire
 end
 opt Photos or Entire
   Repo -> DB : Delete photo versions and photo registrations
+  Repo -> DB : Delete import sources, then managed asset rows
 end
 alt all deletes succeed
   Repo -> DB : Commit

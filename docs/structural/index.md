@@ -151,7 +151,9 @@ The SQLite and PostgreSQL `AddPhotoAssets` migrations add `PhotoAssets`, `PhotoI
 
 EF writes full SHA-256 values as lowercase hexadecimal text after checking the 64 digits. A unique index protects the digest. The context records separate comparison keys for tracked inserts and updates while retaining original path spelling. It converts backslashes to forward slashes and rejects blank paths, colons, empty segments and dot or parent segments. The unique managed key uses invariant uppercase. The source key preserves case and is unique together with the source collection ID and asset ID. These rules apply to normal EF saves. Direct SQL must supply equivalent keys.
 
-Downgrading drops asset and provenance data and clears asset links while preserving photo registrations. SQLite explicitly clears links before rebuilding the versions table. Native backups, clear operations, managed import and metadata edit workflows have not been extended to managed assets yet. Do not rely on format 6 to recover these rows.
+Downgrading drops asset and provenance data and clears asset links while preserving photo registrations. SQLite explicitly clears links before rebuilding the versions table. Increment 4e adds native format 7 backup, restore and clear for Photos and Entire. Format 6 cannot recover asset rows or links. Managed import and metadata editing remain separate work.
+
+The export reads all assets and source occurrences in the same transaction as version history. Restore builds one asset per ID and reuses it across sources and versions, preserving each version's original path. Clear removes versions and sources before their referenced assets. Back up the managed files separately.
 
 ### Photo asset repository
 

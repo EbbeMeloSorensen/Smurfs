@@ -20,12 +20,26 @@ public sealed record EncyclopediaExport(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? TermRelations = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.TermRelationVersionRow>? TermRelationVersions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Photos = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoVersionRow>? PhotoVersions = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoVersionRow>? PhotoVersions = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoAssetRow>? PhotoAssets = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoImportSourceRow>? PhotoImportSources = null)
 {
     /// <summary>
     /// Identifies the native JSON format written for every export scope.
     /// </summary>
-    public const int CurrentFormatVersion = 6;
+    public const int CurrentFormatVersion = 7;
+
+    /// <summary>
+    /// Preserves a managed original's identity and metadata without embedding its bytes.
+    /// </summary>
+    public sealed record PhotoAssetRow(Guid Id, DateTimeOffset CreatedAt, string RelativePath, string FileHash,
+        long FileSize, string FileType, int? Width, int? Height, int? Orientation, string? CameraMake, string? CameraModel);
+
+    /// <summary>
+    /// Preserves one occurrence in a source collection, including its original spelling and raw metadata.
+    /// </summary>
+    public sealed record PhotoImportSourceRow(Guid Id, Guid PhotoAssetId, Guid SourceId, string OriginalFileName,
+        string OriginalRelativePath, DateTimeOffset ImportedAt, string? ExtractedMetadata);
 
     /// <summary>
     /// Stores the complete metadata and original recording interval of a photo registration.
@@ -41,6 +55,12 @@ public sealed record EncyclopediaExport(
         /// Gets the associated photo identifier.
         /// </summary>
         public required Guid PhotoId { get; init; }
+
+        /// <summary>
+        /// Gets the managed original referenced by this version, if any.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? PhotoAssetId { get; init; }
 
         /// <summary>
         /// Gets the inclusive start of this version in UTC.

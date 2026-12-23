@@ -130,7 +130,7 @@ public sealed class PersonReadServiceTests
         var ct = CancellationToken.None;
 
         var empty = await service.ExportAsync(ct);
-        Assert.Equal(6, empty.FormatVersion);
+        Assert.Equal(7, empty.FormatVersion);
         Assert.Equal("People", empty.Scope);
         Assert.NotNull(empty.People);
         Assert.Empty(empty.People);
