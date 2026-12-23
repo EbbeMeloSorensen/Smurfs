@@ -218,6 +218,31 @@ public sealed class SmurfsApiClient : ISmurfReadService
     }
 
     /// <summary>
+    /// Submits one registration attempt. Retain the command and check the operation ID after an uncertain result.
+    /// </summary>
+    public async Task<PhotoRegistration> RegisterPhotoAsync(RegisterPhoto.Command command,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        using var response = await SendPhotoRequestAsync("api/photoregistrations", command, cancellationToken,
+            allowCreated: true);
+        return await ReadRegistrationAsync(response, command.OperationId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Returns the recorded outcome or null if no operation has committed under this ID.
+    /// </summary>
+    public async Task<PhotoRegistration?> FindPhotoRegistrationAsync(Guid operationId,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await SendPhotoRequestAsync($"api/photoregistrations/{operationId:D}", null,
+            cancellationToken, allowMissing: true);
+        return response.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : await ReadRegistrationAsync(response, operationId, cancellationToken);
+    }
+
+    /// <summary>
     /// Finds a managed original by identity or returns null when absent.
     /// </summary>
     public Task<PhotoAssetDto?> FindPhotoAssetAsync(Guid id, CancellationToken cancellationToken = default) =>
@@ -284,15 +309,32 @@ public sealed class SmurfsApiClient : ISmurfReadService
             : await ReadJsonAsync<PhotoAssetDto>(response, cancellationToken);
     }
 
-    private async Task<HttpResponseMessage> SendLookupAsync(string route, object? body,
-        CancellationToken cancellationToken, bool allowMissing = false)
+    private Task<HttpResponseMessage> SendLookupAsync(string route, object? body,
+        CancellationToken cancellationToken, bool allowMissing = false) =>
+        SendPhotoRequestAsync($"api/photoassets/{route}", body, cancellationToken, allowMissing);
+
+    private static async Task<PhotoRegistration> ReadRegistrationAsync(HttpResponseMessage response, Guid operationId,
+        CancellationToken cancellationToken)
+    {
+        var result = await ReadJsonAsync<PhotoRegistration>(response, cancellationToken);
+        if (result.OperationId != operationId || result.PhotoId == Guid.Empty ||
+            result.PhotoAssetId == Guid.Empty || result.PhotoImportSourceId == Guid.Empty)
+        {
+            throw new InvalidDataException("The API returned an invalid photo registration.");
+        }
+
+        return result;
+    }
+
+    private async Task<HttpResponseMessage> SendPhotoRequestAsync(string route, object? body,
+        CancellationToken cancellationToken, bool allowMissing = false, bool allowCreated = false)
     {
         if (_token == null)
         {
-            throw new ApiException(HttpStatusCode.Unauthorized, "Sign in before looking up photo assets.");
+            throw new ApiException(HttpStatusCode.Unauthorized, "Sign in before accessing photo assets.");
         }
 
-        using var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, $"api/photoassets/{route}");
+        using var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, route);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
         if (body != null)
         {
@@ -301,7 +343,8 @@ public sealed class SmurfsApiClient : ISmurfReadService
 
         var response = await _httpClient.SendAsync(request, cancellationToken);
         var status = response.StatusCode;
-        if (status == HttpStatusCode.OK || (allowMissing && status == HttpStatusCode.NotFound))
+        if (status == HttpStatusCode.OK || (allowCreated && status == HttpStatusCode.Created) ||
+            (allowMissing && status == HttpStatusCode.NotFound))
         {
             return response;
         }
@@ -313,7 +356,9 @@ public sealed class SmurfsApiClient : ISmurfReadService
             throw new ApiException(status, "Authentication expired or was rejected. Sign in again.");
         }
 
-        throw new ApiException(status, "The photo asset lookup failed.");
+        throw new ApiException(status, status == HttpStatusCode.Conflict
+            ? "The registration conflicts with an existing operation or managed original."
+            : "The photo request failed.");
     }
 
     private static async Task<string> ReadCreateValidationAsync(HttpResponseMessage response, CancellationToken cancellationToken)

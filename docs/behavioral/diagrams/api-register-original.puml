@@ -1,0 +1,64 @@
+@startuml
+title HTTP API - Register a verified original and resolve a lost response
+actor Caller
+participant SmurfsApiClient as Client
+participant "JWT authentication" as Auth
+participant PhotoRegistrationsController as API
+participant "RegisterPhoto.Handler" as Handler
+participant PhotoAssetRepository as Assets
+participant PhotoRepository as Photos
+participant UnitOfWork as Unit
+database AppData as DB
+Caller -> Client : Retain operation ID and verified metadata
+Client -> Auth : POST /api/photoregistrations
+alt unauthenticated
+  Auth --> Client : 401
+else authenticated
+  Auth -> API : Bind command
+  API -> Handler : Validate command
+  alt invalid fields
+    Handler --> API : Input error
+    API --> Client : 400
+  else valid
+    Handler -> Assets : Read receipt by operation ID
+    alt prior receipt
+      Handler --> API : Compare request fingerprints
+      API --> Client : 200 original IDs or 409 different request
+    else new operation
+      Handler -> Assets : Check digest and registered path
+      alt new original and available path
+        Handler -> Assets : Stage asset
+        Handler -> Photos : Stage photo and first linked version
+      else matching asset with one active photo
+        Handler -> Assets : Resolve current photo and prior occurrence
+      else inconsistent or ambiguous registration
+        Handler --> API : Conflict after checking for concurrent completion
+        API --> Client : 409
+      end
+      opt registration can proceed
+        Handler -> Assets : Stage missing occurrence and receipt
+        Handler -> Unit : CompleteAsync
+        Unit -> DB : Save all changes in one transaction
+        alt committed
+          API --> Client : 201 and operation location
+        else uniqueness race
+          Handler -> Assets : Read winner in fresh session
+          API --> Client : 200 matching receipt or 409
+        else write failure
+          DB --> Unit : Roll back
+          API --> Client : Error
+        end
+      end
+    end
+  end
+end
+opt response uncertain
+  Caller -> Client : Check same operation ID
+  Client -> Auth : GET /api/photoregistrations/{operationId}
+  Auth -> API : Authenticated lookup
+  API -> Handler : Resolve outcome
+  Handler -> Assets : Read committed receipt
+  API --> Client : 200 result or 404 if absent
+  Client --> Caller : IDs or no recorded result
+end
+@enduml

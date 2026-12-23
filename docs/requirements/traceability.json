@@ -25,8 +25,8 @@
       "status": "Proposed",
       "method": "Offline inventory and SQLite repository tests with planned import checks",
       "implementation": "Offline duplicate grouping and EF Core storage for assets and source occurrences",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100"],
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102"],
       "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Import orchestration remains planned."
     },
     "FR-050": {
@@ -83,13 +83,11 @@
     "RR-002": {
       "classification": "Reliability",
       "status": "Proposed",
-      "method": "Isolated manual scenario and planned integration tests",
-      "implementation": "Planned",
-      "design": [
-        "photo-management"
-      ],
-      "automated": [],
-      "note": "No implementation evidence or acceptance yet"
+      "method": "Authenticated loopback HTTP and migrated SQLite integration tests",
+      "implementation": "Atomic registration, retry receipts and outcome lookup",
+      "design": ["photo-management", "api-register-original"],
+      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105"],
+      "note": "Local copy verification and recovery orchestration remain planned."
     },
     "RR-003": {
       "classification": "Reliability",
@@ -1262,6 +1260,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "update-a-photo"
     },
+    "api-register-original": {
+      "title": "Atomic registration and recovery",
+      "path": "behavioral/http-api.md",
+      "anchor": "register-a-managed-original"
+    },
     "api-photo-asset-lookup": {
       "title": "Authenticated asset and provenance queries",
       "path": "behavioral/http-api.md",
@@ -1903,6 +1906,31 @@
       "title": "Deletes only after confirmation and returns to the glossary",
       "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
       "symbol": "deletes only after confirmation and returns to the glossary"
+    },
+    "IT-101": {
+      "title": "Recover a lost response and reject operation ID reuse",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.cs",
+      "symbol": "ResolvesUncertainRegistration"
+    },
+    "IT-102": {
+      "title": "Reuse provenance and reject inconsistent registrations",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.cs",
+      "symbol": "RegistersAdditionalSourcesWithoutDuplicatingPhotos"
+    },
+    "IT-103": {
+      "title": "Roll back all registration rows on receipt failure",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.cs",
+      "symbol": "RollsBackFailedRegistration"
+    },
+    "IT-104": {
+      "title": "Return one outcome for concurrent retries",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.cs",
+      "symbol": "ConcurrentRetriesReturnOneRegistration"
+    },
+    "IT-105": {
+      "title": "Preserve assets when adding and removing receipts",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetPersistenceTests.cs",
+      "symbol": "ReceiptMigrationPreservesExistingAssets"
     },
     "IT-098": {
       "title": "Look up assets and provenance through the authenticated HTTP client",

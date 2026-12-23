@@ -126,6 +126,7 @@ public abstract class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new PersonVersionConfiguration());
         modelBuilder.ApplyConfiguration(new TermVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PlaceVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new PhotoRegistrationReceiptConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoAssetConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoImportSourceConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoVersionConfiguration());

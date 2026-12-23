@@ -9,6 +9,21 @@ namespace Smurfs.Persistence.EFCore.AppData.Encyclopedia.Repositories;
 
 internal sealed class PhotoAssetRepository(DataContext context) : IPhotoAssetRepository
 {
+    public Task<PhotoRegistrationReceipt?> FindRegistrationAsync(Guid operationId, CancellationToken cancellationToken) =>
+        context.Set<PhotoRegistrationReceipt>().AsNoTracking()
+            .SingleOrDefaultAsync(row => row.OperationId == operationId, cancellationToken);
+
+    public void AddRegistration(PhotoRegistrationReceipt receipt) => context.Add(receipt);
+
+    public async Task<Guid?> FindActivePhotoAsync(Guid assetId, CancellationToken cancellationToken)
+    {
+        var ids = await context.PhotoVersions.AsNoTracking()
+            .Where(version => version.PhotoAssetId == assetId && version.Photo.DeletedAt == null &&
+                version.SupersededAt == DateTimeOffset.MaxValue)
+            .Select(version => version.PhotoId).Distinct().Take(2).ToListAsync(cancellationToken);
+        return ids.Count == 1 ? ids[0] : null;
+    }
+
     public async Task AddAsync(PhotoAsset asset, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

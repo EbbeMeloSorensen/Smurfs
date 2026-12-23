@@ -154,6 +154,29 @@ public sealed class PhotoAssetPersistenceTests
     }
 
     /// <summary>
+    /// Checks that adding or removing operational receipts leaves existing managed originals intact.
+    /// </summary>
+    [Fact]
+    public async Task ReceiptMigrationPreservesExistingAssets()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SqliteDataContext>().UseSqlite(connection).Options;
+        await using var context = new SqliteDataContext(options);
+        var migrator = context.GetService<IMigrator>();
+        await migrator.MigrateAsync("AddPhotoAssets");
+        var asset = Asset("Originals/Scan.tif", 'e');
+        context.PhotoImportSources.Add(Source(asset, Guid.NewGuid(), "Scan.tif"));
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+        await context.Database.MigrateAsync();
+        await migrator.MigrateAsync("AddPhotoAssets");
+        await context.Database.MigrateAsync();
+        Assert.Equal(asset.Id, (await context.PhotoAssets.SingleAsync()).Id);
+        Assert.Equal(asset.Id, (await context.PhotoImportSources.SingleAsync()).PhotoAssetId);
+    }
+
+    /// <summary>
     /// Checks the PostgreSQL upgrade and rollback scripts without connecting to a deployed catalog.
     /// </summary>
     [Fact]
@@ -161,6 +184,11 @@ public sealed class PhotoAssetPersistenceTests
     {
         using var context = new PostgresDataContextFactory().CreateDbContext([]);
         var migrator = context.GetService<IMigrator>();
+        var receipts = migrator.GenerateScript("AddPhotoAssets", "AddPhotoRegistrationReceipts");
+        Assert.Contains("CREATE TABLE \"PhotoRegistrationReceipts\"", receipts);
+        Assert.Contains("ON DELETE CASCADE", receipts);
+        Assert.Contains("DROP TABLE \"PhotoRegistrationReceipts\"",
+            migrator.GenerateScript("AddPhotoRegistrationReceipts", "AddPhotoAssets"));
         var up = migrator.GenerateScript("AddPhotos", "AddPhotoAssets");
         Assert.Contains("CREATE TABLE \"PhotoAssets\"", up);
         Assert.Contains("CREATE TABLE \"PhotoImportSources\"", up);

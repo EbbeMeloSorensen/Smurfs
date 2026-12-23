@@ -81,6 +81,10 @@ This provider loads and rewrites the complete catalog and targets small local st
 
 ## HTTP API client
 
+For [atomic registration](../behavioral/http-api.md#register-a-managed-original), the API client sends `RegisterPhoto.Command` or queries the retained operation ID. The handler stages new rows through the photo and asset repositories. One EF Core save commits all rows, including a `PhotoRegistrationReceipt` keyed by operation ID. Its SHA-256 digest covers the typed registration payload, independently of the original file digest. A uniqueness failure rolls back the transaction. A fresh session checks which operation committed.
+
+The SQLite and PostgreSQL `AddPhotoRegistrationReceipts` migrations add only operational storage. The receipt references the photo, asset and occurrence. Physical removal of the photo cascades to its receipts before clear removes source rows and assets. Downgrade drops receipts and leaves registered photos and provenance intact.
+
 For [managed photo lookups](../behavioral/http-api.md#look-up-managed-photo-assets), `SmurfsApiClient` reuses the session token and splits distinct hashes into batches of 500. `PhotoAssetsController` dispatches six typed MediatR queries to `PhotoAssetLookup`. The handler reads through the EF Core unit of work and returns detached metadata. The offline inventory command does not call these endpoints.
 
 `Smurfs.Persistence.API.SmurfsApiClient` implements ISmurfReadService and sends name-only creation to the authenticated endpoint. Login returns ApiUser display information; the token stays private until the host explicitly exports it for secure storage. Hosts can supply an existing token. The server Create handler owns validation, IDs/timestamps, and commits. ApiException carries status codes and structured validation feedback; other error bodies are omitted. Requests are not automatically retried.

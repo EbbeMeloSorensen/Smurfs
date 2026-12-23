@@ -25,6 +25,8 @@ component "Smurfs.Persistence" as SmurfContracts {
   interface IPersonRepository
   interface ITermRepository
   interface IPlaceRepository
+  class PhotoRegistrationReceipt
+  class PhotoRegistrationConflictException
   interface IPhotoAssetRepository
   interface IPhotoRepository
   interface IUnitOfWork {
@@ -51,6 +53,7 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class TermVersionConfiguration
   class PlaceVersionConfiguration
   class PhotoAssetConfiguration
+  class PhotoRegistrationReceiptConfiguration
   class PhotoImportSourceConfiguration
   class PhotoVersionConfiguration
   class PersonRelationVersionConfiguration
@@ -169,6 +172,16 @@ EncyclopediaRestore ..> TermRelationVersion : history
 IPersonRepository ..> PersonVersion : manages timeline
 ITermRepository ..> TermVersion : manages versions
 IPlaceRepository ..> PlaceVersion : manages versions
+IPhotoAssetRepository ..> PhotoRegistrationReceipt : operation outcome
+PhotoAssetRepository ..> PhotoRegistrationReceipt : reads and stages
+PhotoAssetRepository ..> PhotoVersion : resolves active photo
+UnitOfWork ..> PhotoRegistrationConflictException : translates unique violations
+UnitOfWork ..> PhotoRegistrationReceipt : detects staged operation
+DataContext ..> PhotoRegistrationReceiptConfiguration : applies
+PhotoRegistrationReceiptConfiguration ..> PhotoRegistrationReceipt : configures
+PhotoRegistrationReceiptConfiguration ..> Photo : cascade on clear
+PhotoRegistrationReceiptConfiguration ..> PhotoAsset : restrict
+PhotoRegistrationReceiptConfiguration ..> PhotoImportSource : restrict
 IPhotoAssetRepository ..> PhotoAsset : manages assets
 IPhotoAssetRepository ..> PhotoImportSource : records occurrences
 IPhotoRepository ..> PhotoVersion : manages versions

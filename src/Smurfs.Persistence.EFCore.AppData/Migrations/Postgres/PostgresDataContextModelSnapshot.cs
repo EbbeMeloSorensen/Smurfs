@@ -625,6 +625,36 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.ToTable("PersonImportReferences", (string)null);
                 });
 
+            modelBuilder.Entity("Smurfs.Persistence.Encyclopedia.Repositories.PhotoRegistrationReceipt", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PhotoAssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PhotoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PhotoImportSourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("PhotoAssetId");
+
+                    b.HasIndex("PhotoId");
+
+                    b.HasIndex("PhotoImportSourceId");
+
+                    b.ToTable("PhotoRegistrationReceipts", (string)null);
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonRelationVersion", b =>
                 {
                     b.HasOne("Smurfs.Domain.Encyclopedia.Person", "ObjectPerson")
@@ -760,6 +790,27 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.HasOne("Smurfs.Domain.Encyclopedia.Person", null)
                         .WithMany()
                         .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Smurfs.Persistence.Encyclopedia.Repositories.PhotoRegistrationReceipt", b =>
+                {
+                    b.HasOne("Smurfs.Domain.Encyclopedia.PhotoAsset", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoAssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.Photo", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Smurfs.Domain.Encyclopedia.PhotoImportSource", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoImportSourceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

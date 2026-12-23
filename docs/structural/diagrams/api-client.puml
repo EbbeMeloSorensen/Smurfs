@@ -11,6 +11,8 @@ component "Smurfs.Application" as Application {
   interface ISmurfReadService
   class "List.Handler" as Handler
   class "List.Query" as Query
+  class "RegisterPhoto.Command" as RegistrationCommand
+  class PhotoRegistration
   class PhotoAssetDto
   class PhotoImportSourceDto
   class PhotoAssetByHash
@@ -39,6 +41,8 @@ component "Smurfs.UI.Console.API" as Console {
 }
 SmurfsApiClient .up.|> ISmurfReadService
 SmurfsApiClient .up.> Gender : JSON converter
+SmurfsApiClient .up.> RegistrationCommand : submits
+SmurfsApiClient .up.> PhotoRegistration : decodes outcome
 SmurfsApiClient .up.> PhotoAssetDto : decodes
 SmurfsApiClient .up.> PhotoImportSourceDto : decodes
 SmurfsApiClient .up.> PhotoAssetByHash : sends

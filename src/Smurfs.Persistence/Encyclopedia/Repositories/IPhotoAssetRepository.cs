@@ -12,6 +12,21 @@ namespace Smurfs.Persistence.Encyclopedia.Repositories;
 public interface IPhotoAssetRepository
 {
     /// <summary>
+    /// Returns the committed outcome of a registration operation, if present.
+    /// </summary>
+    Task<PhotoRegistrationReceipt?> FindRegistrationAsync(Guid operationId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stages retry evidence with the new registration in the same commit.
+    /// </summary>
+    void AddRegistration(PhotoRegistrationReceipt receipt);
+
+    /// <summary>
+    /// Returns the sole active photo currently linked to this asset, or null for missing or ambiguous links.
+    /// </summary>
+    Task<Guid?> FindActivePhotoAsync(Guid assetId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Stages an asset for the next unit of work commit.
     /// </summary>
     Task AddAsync(PhotoAsset asset, CancellationToken cancellationToken = default);

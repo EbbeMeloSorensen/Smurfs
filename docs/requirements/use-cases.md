@@ -344,7 +344,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-045 Import local originals
 
 - **Actor and goal** — Catalog operator. Bring existing files or new contributions into managed storage.
-- **Proposed scenario** — Review a dry run, copy unique originals locally, verify and register through the API. Review the import report.
+- **Proposed scenario** — Review a dry run, copy unique originals locally, verify and register through the API. Review the import report. The API registration step now accepts a stable operation ID and lets the caller recover a committed result after an interruption.
 - **Exceptions** — Resolve collisions without overwrite. Resume interrupted operations after checking their outcome.
 - **Requirements** — See the [UC-045 mapping](../_generated/traceability.md#uc-045).
 

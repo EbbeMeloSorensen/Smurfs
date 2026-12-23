@@ -96,6 +96,13 @@ public sealed class UnitOfWork : IUnitOfWork
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+                or SqliteException { SqliteExtendedErrorCode: 1555 or 2067 } &&
+            _context.ChangeTracker.Entries<PhotoRegistrationReceipt>().Any(entry => entry.State == EntityState.Added))
+        {
+            throw new PhotoRegistrationConflictException(exception);
+        }
         catch (DbUpdateException exception) when (IsImportConflict(exception))
         {
             throw new PersonImportConflictException(exception);

@@ -113,6 +113,37 @@ Successful reads return 200. A single missing asset returns 404. Invalid criteri
 
 [PlantUML source](diagrams/api-photo-asset-lookup.puml)
 
+## Register a managed original
+
+For the registration step of [UC-045](../requirements/use-cases.md#uc-045-import-local-originals), verify the original locally and retain a new operation GUID with the exact request before sending an authenticated `POST /api/photoregistrations`. The API receives metadata only. It cannot verify the local copy. Example request (illustrative digest):
+
+```json
+{
+  "operationId": "c1fd7ea1-ccb9-469f-84c0-6c8c108a0b27",
+  "sourceId": "2a969a59-a438-4699-ac7a-7fd047772034",
+  "originalRelativePath": "Album/Scan.jpg",
+  "filePath": "Originals/1973/Scan.jpg",
+  "fileHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "fileSize": 24576,
+  "fileType": "JPEG",
+  "title": "Family gathering"
+}
+```
+
+All fields shown except title are required. The source ID identifies a collection across runs. Supply relative paths with no traversal. The last source path component provides the original filename. Optional fields include `extractedMetadata` for the occurrence and the usual photo metadata for a new registration.
+
+A new operation returns 201, a Location header and four IDs (`operationId`, `photoId`, `photoAssetId`, `photoImportSourceId`). An identical retry returns 200 with the same IDs. The server compares the typed command, so changing a field, including a path's spelling, under an existing operation ID returns 409. Invalid input returns 400. Both routes require authentication and return 401 for missing or rejected credentials.
+
+An existing managed digest must have the same size, a matching registered destination and exactly one active photo currently linked to it. Otherwise resolve the 409 conflict before continuing. Existing photo metadata and source evidence remain unchanged. A new source occurrence adds provenance. A matching occurrence reuses the previous row. Neither case adds a photo version. The API never infers an asset from a legacy photo hash.
+
+After a timeout, call `GET /api/photoregistrations/{operationId}` with the original ID. A 200 response supplies the stored result. A 404 means no receipt is visible yet. The initial request may still be running. Recheck before retrying and keep the original ID and payload. The client exposes `RegisterPhotoAsync` and `FindPhotoRegistrationAsync` without automatic retries.
+
+Receipts belong to the live database. Soft deletion preserves them. Clearing Photos or Entire removes them and native JSON backups omit them. After a restore, reconcile the asset and source before resuming an old operation. Never assume a missing receipt proves that a registration never existed.
+
+![Registration and recovery](../_generated/diagrams/behavioral/diagrams/api-register-original.svg)
+
+[PlantUML source](diagrams/api-register-original.puml)
+
 ## Update a photo
 
 For [UC-041](../requirements/use-cases.md#uc-041-update-a-photo), [read the current photo](#read-a-photo) and send an authenticated `POST /api/photos/{id}/versions` using the stable photo ID. Supply the returned `archiveId` as `expectedArchiveId` and the complete replacement content.
