@@ -309,7 +309,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-040 Read a photo
 
 - **Actor and goal** — An authenticated operator inspects a registered photo.
-- **Scenario** — Supply the photo ID and optional knowledge instant. The API returns the file path and metadata for the visible version.
+- **Scenario** — Supply the photo ID and optional knowledge instant. The API returns the file path and metadata for the visible version. For linked originals, [inspect the current managed location and import occurrences](../behavioral/http-api.md#inspect-a-managed-photo) in the WebClient.
 - **Exceptions** — An unknown or unavailable photo returns 404. An invalid instant returns 400.
 - **Requirements** — See the [UC-040 mapping](../_generated/traceability.md#uc-040).
 

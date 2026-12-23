@@ -657,6 +657,22 @@ Under **Current knowledge**, choose **Create photo**. Only the file path is requ
 
 The client uses the Photos API for [creation](#create-a-photo), [paging](#list-photos), [details](#read-a-photo), [updates](#update-a-photo) and [deletion](#delete-a-photo).
 
+### Inspect a managed photo
+
+Open **Photos**, filter by part of the recorded file path or title, and select the file path. **Managed original** identifies the asset by GUID and shows the path recorded with the photo version alongside the current repository-relative path. The file type, dimensions, size in bytes and SHA-256 come from the registered asset. The recorded photo fields below can differ from current asset data.
+
+Under **Current knowledge**, compare **Expected folder** with **Current managed path**. The expected folder uses the camera date's year or `Originals/UnknownYear` when the date is absent. **Current** means those folders agree in the database. **Relocation pending** means they differ. Compare the managed path with File Explorer under your repository root or use [check-photos](api-console.md#check-photo-repository-integrity) to verify the bytes. This page never opens local files, serves image previews or relocates anything.
+
+**Import provenance** lists each recorded source occurrence with its original filename, source-relative path, collection GUID and import timestamp. Expand **Extracted metadata** for the recorded evidence. JSON is formatted for readability. Other text is displayed literally. Multiple rows can represent different filenames or collections that supplied the same original. Missing metadata and an empty occurrence list are shown explicitly.
+
+The selected photo version supplies the asset ID. The WebClient then requests the [managed original and sources](#look-up-managed-photo-assets) independently. Use **Retry original** or **Retry provenance** if one request fails. An unlinked legacy registration skips both requests even when its recorded path matches an asset.
+
+For a **Historical snapshot**, the recorded path and photo metadata reflect the chosen knowledge instant. The linked asset location and provenance show current catalog data. The folder for the snapshot date is informational. Switch to current knowledge to assess relocation. When editing a managed photo, the recorded path, byte size and hash are read-only.
+
+![Inspect managed photo details](../_generated/diagrams/behavioral/diagrams/webclient-managed-photo.svg)
+
+[Diagram source](diagrams/webclient-managed-photo.puml)
+
 ## WebClient Places page
 
 The **Places** tab opens the authenticated `/places` page. **Search** applies the name filter, sort order and **Known at** selection together. The filter button reveals the controls on narrow screens. The list shows only place names. Scroll to load more matches. Open a place to see its coordinates and use **Back to Places** to restore the applied search. A **Historical snapshot** uses the selected local date and time and keeps both views read-only.

@@ -516,8 +516,8 @@
       "status": "Approved (request to retrieve a photo by ID)",
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
-      "design": ["api-read-photo", "webclient-photos"],
-      "automated": ["IT-073", "WT-074"]
+      "design": ["api-read-photo", "webclient-photos", "webclient-managed-details", "api-photo-asset-lookup"],
+      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085"]
     },
     "FR-042": {
       "classification": "Functionality",
@@ -1371,6 +1371,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "webclient-map-page"
     },
+    "webclient-managed-details": {
+      "title": "Inspect a managed photo",
+      "path": "behavioral/http-api.md",
+      "anchor": "inspect-a-managed-photo"
+    },
     "webclient-photos": {
       "title": "WebClient Photos page",
       "path": "behavioral/http-api.md",
@@ -2042,6 +2047,41 @@
       "title": "Protect damaged originals and unresolved imports",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Relocation.cs",
       "symbol": "PhotoRelocationRejectsDamagedSource"
+    },
+    "IT-133": {
+      "title": "Read a managed photo and multiple occurrences",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Inspection.cs",
+      "symbol": "InspectsManagedPhotoDetails"
+    },
+    "IT-134": {
+      "title": "Keep legacy registrations unlinked",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Inspection.cs",
+      "symbol": "InspectsLegacyPhotoWithoutAsset"
+    },
+    "WT-081": {
+      "title": "Inspect managed placement and multiple sources",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "shows managed placement and multiple import occurrences without rendering markup"
+    },
+    "WT-082": {
+      "title": "Handle unknown years and empty provenance",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "handles unknown years and empty provenance"
+    },
+    "WT-083": {
+      "title": "Separate historical and current data",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "keeps historical fields separate from current managed data"
+    },
+    "WT-084": {
+      "title": "Retry supplemental lookups independently",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "retries asset and provenance failures independently"
+    },
+    "WT-085": {
+      "title": "Skip managed lookups for legacy photos",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "leaves legacy registrations independent of managed lookups"
     },
     "IT-132": {
       "title": "Reject metadata changes during relocation",

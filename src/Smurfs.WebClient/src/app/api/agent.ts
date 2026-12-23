@@ -7,7 +7,7 @@ import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSu
 import { DataScope, DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
 import { Term, TermContent, TermRelation } from '../models/term';
 import { Place, PlaceContent } from '../models/place';
-import { Photo, PhotoContent } from '../models/photo';
+import { Photo, PhotoAsset, PhotoContent, PhotoImportSource } from '../models/photo';
 import { User, UserFormValues } from '../models/user';
 import { store } from '../stores/store';
 
@@ -42,6 +42,10 @@ axios.interceptors.response.use(async response => {
         return Promise.reject(error);
     }
     const {data, status, config} = error.response;
+    // Supplementary lookups have their own retry controls on the photo page.
+    if (config.method === 'get' && config.url?.startsWith('/photoassets/') && (status === 404 || status === 500)) {
+        return Promise.reject(error);
+    }
     let data_as_any = data as any; // The instructor doesn't do this, but I couldn't get it to compile without casting
     switch (status) {
         case 400:
@@ -128,6 +132,8 @@ const Places = {
 };
 
 const Photos = {
+    asset: (id: string) => requests.get<PhotoAsset>(`/photoassets/${encodeURIComponent(id)}`),
+    sources: (id: string) => requests.get<PhotoImportSource[]>(`/photoassets/${encodeURIComponent(id)}/sources`),
     list: (params: URLSearchParams) =>
         axios.get<PaginatedResult<Photo[]>>('/photos', { params }).then(responseBody),
     details: (id: string, knownAt?: string) =>

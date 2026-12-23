@@ -7,7 +7,7 @@ import PhotoDetails from "./PhotoDetails";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { Photos: { list: jest.fn(), details: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() } }
+    default: { Photos: { asset: jest.fn(), sources: jest.fn(), list: jest.fn(), details: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() } }
 }));
 
 jest.mock("react-infinite-scroller", () => ({ children, hasMore, loadMore }: {
@@ -150,4 +150,83 @@ test("validates photo metadata and permits a path alone", () => {
         fireEvent.change(input, { target: { value: "" } });
         expect(submit).toBeEnabled();
     }
+});
+
+const managed = { ...oslo, photoAssetId: "asset1", managedRelativePath: "Originals/1973/Scan.tif" };
+const asset = {
+    id: "asset1", relativePath: managed.managedRelativePath, createdAt: "2025-01-01",
+    fileType: "TIFF", fileSize: 1024, width: 640, height: 480, fileHash: "a".repeat(64),
+    cameraMake: null, cameraModel: null, orientation: null
+};
+const occurrence = {
+    id: "source1", sourceId: "collection1", photoAssetId: "asset1", originalFileName: "Scan.tif",
+    originalRelativePath: "Album/Scan.tif", importedAt: "2025-01-01T10:00:00Z", extractedMetadata: '{"year":1973}'
+};
+
+test("shows managed placement and multiple import occurrences without rendering markup", async () => {
+    photos.details.mockResolvedValue(managed);
+    photos.asset.mockResolvedValue(asset);
+    photos.sources.mockResolvedValue([occurrence, { ...occurrence, id: "source2", sourceId: "collection2",
+        originalFileName: "Copy.tif", originalRelativePath: "Inbox/Copy.tif", extractedMetadata: "<b>raw</b>" }]);
+    openPhotos("/photos/1");
+    expect(await screen.findByText("2 occurrences of this original in 2 source collections.")).toBeInTheDocument();
+    expect(photos.asset).toHaveBeenCalledWith("asset1");
+    expect(photos.sources).toHaveBeenCalledWith("asset1");
+    for (const text of ["asset1", "Originals/1973/Scan.tif", "Originals/2020", "Relocation pending", "TIFF",
+        "640 \u00d7 480 px", asset.fileHash, "Scan.tif", "Album/Scan.tif", "collection1", "collection2", "Inbox/Copy.tif"]) {
+        expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getAllByText(occurrence.importedAt)).toHaveLength(2);
+    expect(screen.getByText(/"year": 1973/)).toBeInTheDocument();
+    expect(screen.getByText("<b>raw</b>").tagName).toBe("PRE");
+    fireEvent.click(screen.getByText("Edit photo"));
+    for (const label of ["File path", "File size (bytes)", "File hash (SHA-256)"]) {
+        expect(screen.getByLabelText(label)).toHaveAttribute("readonly");
+    }
+    expect(screen.getByLabelText("Title")).not.toHaveAttribute("readonly");
+});
+
+test("handles unknown years and empty provenance", async () => {
+    photos.details.mockResolvedValue({ ...managed, dateTaken: null });
+    photos.asset.mockResolvedValue({ ...asset, relativePath: "Originals\\UnknownYear\\Scan.tif" });
+    photos.sources.mockResolvedValue([]);
+    openPhotos("/photos/1");
+    expect(await screen.findByText("No import occurrences recorded.")).toBeInTheDocument();
+    expect(screen.getByText("Originals/UnknownYear")).toBeInTheDocument();
+    expect(screen.getByText("Current")).toBeInTheDocument();
+});
+
+test("keeps historical fields separate from current managed data", async () => {
+    photos.details.mockResolvedValue(managed);
+    photos.asset.mockResolvedValue(asset);
+    photos.sources.mockResolvedValue([{ ...occurrence, extractedMetadata: null }]);
+    openPhotos("/photos/1?knownAt=2025-01-02");
+    expect(await screen.findByText("No extracted metadata.")).toBeInTheDocument();
+    expect(screen.getByText("Folder for snapshot date")).toBeInTheDocument();
+    expect(screen.getByText(asset.relativePath)).toBeInTheDocument();
+    expect(screen.queryByText("Relocation pending")).not.toBeInTheDocument();
+    expect(screen.queryByText("Edit photo")).not.toBeInTheDocument();
+});
+
+test("retries asset and provenance failures independently", async () => {
+    photos.details.mockResolvedValue(managed);
+    photos.asset.mockRejectedValueOnce(new Error()).mockResolvedValue(asset);
+    photos.sources.mockRejectedValueOnce(new Error()).mockResolvedValue([occurrence]);
+    openPhotos("/photos/1");
+    fireEvent.click(await screen.findByText("Retry provenance"));
+    expect(await screen.findByText("Album/Scan.tif")).toBeInTheDocument();
+    expect(photos.asset).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Retry original"));
+    expect(await screen.findByText(asset.fileHash)).toBeInTheDocument();
+    expect(photos.sources).toHaveBeenCalledTimes(2);
+    expect(photos.details).toHaveBeenCalledTimes(1);
+});
+
+test("leaves legacy registrations independent of managed lookups", async () => {
+    openPhotos("/photos/1");
+    expect(await screen.findByText(/Legacy registration/)).toBeInTheDocument();
+    expect(photos.asset).not.toHaveBeenCalled();
+    expect(photos.sources).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Edit photo"));
+    expect(screen.getByLabelText("File path")).not.toHaveAttribute("readonly");
 });

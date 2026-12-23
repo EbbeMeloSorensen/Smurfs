@@ -25,5 +25,31 @@ export interface Photo extends PhotoContent {
     id: string;
     createdAt: string;
     archiveId: string;
+    photoAssetId?: string | null;
+    managedRelativePath?: string | null;
     recordedAt: string;
+}
+
+export interface PhotoAsset {
+    id: string;
+    createdAt: string;
+    relativePath: string;
+    fileHash: string;
+    fileSize: number;
+    fileType: string;
+    width: number | null;
+    height: number | null;
+    orientation: number | null;
+    cameraMake: string | null;
+    cameraModel: string | null;
+}
+
+export interface PhotoImportSource {
+    id: string;
+    photoAssetId: string;
+    sourceId: string;
+    originalFileName: string;
+    originalRelativePath: string;
+    importedAt: string;
+    extractedMetadata: string | null;
 }

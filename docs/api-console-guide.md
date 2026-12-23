@@ -292,6 +292,17 @@ dotnet $app @preview --repository-root $root
 
 Both exit codes should be 0. The first run records the renamed occurrence and registers the second distinct GIF. Both files already exist on disk. The final preview should show three verified, recorded occurrences for two assets. Keep the same collection ID on retries. See [managed photo import](behavioral/api-console.md#managed-photo-import) for metadata sent to the server and recovery after a failed request.
 
+### Inspect the imported records in the WebClient
+
+Leave Terminal B running. Open [the tutorial WebClient](http://127.0.0.1:52741/) using the address from step 3. Sign in with the same demo account as step 4. The browser has its own session. If you run the React development server separately, point it at this disposable API instead of the default development database.
+
+1. Open **Photos**, enter `Tutorial original` in **Title contains** and select **Search**. Open the matching path.
+2. In **Managed original**, compare the asset ID with `$receipt.photoAssetId`. The current path should be `Originals/UnknownYear/Photo.gif`. Look for that path under `$root` in File Explorer. The expected folder should match.
+3. In **Import provenance**, look for `A/Photo.gif` and `A/Renamed.gif` in the same source collection. The separator may differ. The first occurrence came from step 6 and has no extracted metadata. Expand the renamed occurrence to inspect the GIF metadata.
+4. Choose **Back to Photos** and clear the title filter. Open the suffixed GIF. It has a different asset ID and one source occurrence from folder B.
+
+The page shows [database records](behavioral/http-api.md#inspect-a-managed-photo). The next exercise checks the actual files.
+
 ### Check the local repository
 
 After the import succeeds, leave the same disposable API running. In Terminal A, save the report alongside the inbox and repository. Writing the report inside the repository would add an unexpected file.
@@ -339,7 +350,7 @@ dotnet $app relocate-photo --asset-id $assetId --repository-root $root
 dotnet $app check-photos --repository-root $root
 ```
 
-Expect `relocated`, exit 0 and then `current`. The integrity check now exits 1 because the previous copy remains under `UnknownYear`. This is intentional. See [verified relocation](behavioral/api-console.md#relocate-a-photo-original) for recovery and review.
+Expect `relocated`, exit 0 and then `current`. Refresh the tutorial original in the WebClient. The recorded path still shows `UnknownYear` and the current managed path now shows `1973`. The integrity check now exits 1 because the previous copy remains under `UnknownYear`. This is intentional. See [verified relocation](behavioral/api-console.md#relocate-a-photo-original) for recovery and review.
 
 ### Resume an interrupted import
 

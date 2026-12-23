@@ -3,6 +3,7 @@ import { Link, Redirect, useHistory, useLocation, useParams } from "react-router
 import { Button, Form, Header, Loader, Message, Segment } from "semantic-ui-react";
 import agent from "../../app/api/agent";
 import { Photo } from "../../app/models/photo";
+import ManagedPhotoDetails from "./ManagedPhotoDetails";
 import { Draft, draftFrom, groups, parseDraft } from "./photoFields";
 
 export default function PhotoDetails() {
@@ -100,11 +101,13 @@ function PhotoPage({ id, search, knownAt }: { id?: string; search: string; known
                 </Message>}
                 {editing ? (
                     <Form className="person-profile-form" onSubmit={save}>
+                        {photo?.photoAssetId && <Message visible info content="The recorded path, byte size and SHA-256 are read-only. Use the API Console to relocate a managed original." />}
                         {groups.map(group => <React.Fragment key={group.heading}>
                             <Header as="h3" dividing>{group.heading}</Header>
                             {group.fields.map(({ key, label, hint, range }) => {
                                 const props = {
                                     id: "photo-" + key, value: draft[key] ?? "", disabled: busy,
+                                    readOnly: !!photo?.photoAssetId && ["filePath", "fileHash", "fileSize"].includes(key),
                                     "aria-invalid": !!errors[key],
                                     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
                                         setDraft({ ...draft, [key]: event.target.value })
@@ -132,6 +135,9 @@ function PhotoPage({ id, search, knownAt }: { id?: string; search: string; known
                     </Form>
                 ) : photo ? (
                     <>
+                        {photo.photoAssetId
+                            ? <ManagedPhotoDetails assetId={photo.photoAssetId} photo={photo} historical={!!knownAt} />
+                            : <p className="photo-legacy">Legacy registration · No managed original is linked.</p>}
                         {groups.map(group => {
                             const populated = group.fields.filter(({ key }) => key !== "filePath" && photo[key] != null);
                             if (!populated.length) return null;

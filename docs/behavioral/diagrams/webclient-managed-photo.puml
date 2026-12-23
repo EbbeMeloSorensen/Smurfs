@@ -1,0 +1,37 @@
+@startuml
+title WebClient - Inspect a managed photo and its import provenance
+actor Operator
+participant PhotoDetails as Page
+participant ManagedPhotoDetails as Panel
+participant "agent.Photos" as Client
+participant PhotosController as Photos
+participant PhotoAssetsController as Assets
+Operator -> Page : Open photo with optional Known at
+Page -> Client : details(photoId, knownAt)
+Client -> Photos : Authenticated GET /api/photos/{id}
+Photos --> Page : Visible photo version and optional asset ID
+alt legacy registration
+  Page --> Operator : Recorded metadata without managed lookups
+else managed registration
+  Page -> Panel : Asset ID and selected version
+  par Managed original
+    Panel -> Client : asset(assetId)
+    Client -> Assets : Authenticated GET /api/photoassets/{id}
+    Assets --> Panel : Current path and file characteristics
+  else Import provenance
+    Panel -> Client : sources(assetId)
+    Client -> Assets : Authenticated GET /api/photoassets/{id}/sources
+    Assets --> Panel : Current occurrences and extracted metadata
+  end
+  alt current knowledge
+    Panel -> Panel : Compare registered folder to camera year or UnknownYear
+  else historical snapshot
+    Panel -> Panel : Label current data separately from the snapshot
+  end
+  Panel --> Operator : Registered original and expandable metadata per occurrence
+  opt One supplemental request fails
+    Operator -> Panel : Retry original or provenance
+    Panel -> Client : Repeat only the failed lookup
+  end
+end
+@enduml

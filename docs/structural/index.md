@@ -111,6 +111,8 @@ For [durable recovery](../behavioral/api-console.md#recover-an-interrupted-impor
 
 The [integrity check](../behavioral/api-console.md#check-photo-repository-integrity) compares the authenticated `PhotoAssetManifest` query result with local files. `PhotoAssetLookup` reads detached assets through `IPhotoAssetRepository.ListOriginalsAsync`. Only the ID, path, length and SHA-256 cross the API boundary. `PhotoIntegrityCheck` indexes the manifest and local evidence by path and digest. `LocalPhotoRepository` implements `IPhotoIntegritySource` by enumerating the configured tree. Catalog paths are comparison keys and never direct the filesystem traversal. Memory use grows with the number of registered assets and files.
 
+[WebClient inspection](../behavioral/http-api.md#inspect-a-managed-photo) reads the visible photo version through `agent.Photos.details`. For a linked version, `ManagedPhotoDetails` uses the asset ID for independent original and source queries. The browser compares catalog paths with the selected capture year. Local file checks remain in the console.
+
 ## Offline photo inventory
 
 ![Implemented inventory dependencies](../_generated/diagrams/structural/diagrams/photo-inventory.svg)

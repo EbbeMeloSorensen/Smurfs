@@ -34,6 +34,10 @@ The copy tests run the console twice against disposable originals to check colli
 
 `PhotoAssetApiTests.Relocation` exercises preview and apply, local and catalog collisions, history after capture year correction, stale edits, damaged bytes, authorization and connection loss before and after the switch.
 
+## Managed photo inspection
+
+`PhotoAssetApiTests.Inspection` checks the authenticated detail, asset and occurrence responses against migrated SQLite, including two source collections and a legacy path matching an asset. `Photos.test.tsx` exercises current and historical details, placement, missing metadata, literal text rendering, independent retries, protected fields and legacy editing. The [tutorial](../api-console-guide.md#inspect-the-imported-records-in-the-webclient) uses the imported GIFs.
+
 ## Existing automated suite
 
 The tests in `tests/Smurf.Persistence.EFCore.AppData.UnitTest` exercise repository predicates, tracking, staged writes, disposal, cancellation, fresh-schema migration, snapshot agreement, Village and Pet round trips, and tracked and untracked Pet deletion. Relevant methods are indexed in the matrix. The SQLite tests use `SqliteDataContext` and its matching migration set. Provider migration tests check isolated discovery and snapshot agreement for both SQLite and PostgreSQL without opening a PostgreSQL connection. Identity provider tests verify its migration discovery and snapshots, account creation and password checks through the shared context registration, and repeatable migration of Identity and AppData in one SQLite database. Live PostgreSQL migration application remains a separate integration check. Initializer reruns are covered on SQLite. These tests do not exercise console parsing, WPF dialogs/navigation, live PostgreSQL migration application, or formal user acceptance. The create-handler integration test checks catalog rejection at name boundaries, an additional draft rule, and a successful SQLite write. A referenced integration test can establish only part of a product requirement.

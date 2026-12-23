@@ -68,6 +68,52 @@ body {
     }
 }
 
+.photo-managed {
+    padding: 1.25em;
+    border: 1px solid #d5e4e6;
+    border-top: 3px solid #218aab;
+    border-radius: 0.3em;
+    margin-bottom: 1.5em;
+    background: #f7fbfc;
+}
+
+.photo-catalog-note, .photo-legacy {
+    color: #465e68;
+}
+
+.photo-occurrences {
+    padding-left: 1.5em;
+}
+
+.photo-occurrences li {
+    padding: 0.75em 0;
+    border-top: 1px solid #d5e4e6;
+}
+
+.photo-occurrences summary {
+    cursor: pointer;
+    color: #186582;
+}
+
+.photo-occurrences pre {
+    white-space: pre-wrap;
+    max-height: 20em;
+    overflow: auto;
+    background: white;
+    padding: 1em;
+}
+
+@media (max-width: 600px) {
+    .photo-managed .photo-properties {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.3em;
+    }
+
+    .photo-managed .photo-properties dd {
+        margin-bottom: 0.6em;
+    }
+}
+
 .photo-properties {
     display: grid;
     grid-template-columns: minmax(7em, 25%) minmax(0, 1fr);
