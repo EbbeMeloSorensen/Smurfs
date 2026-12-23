@@ -8,6 +8,7 @@ component "Smurfs.Domain" as Domain {
   enum Gender
 }
 component "Smurfs.Application" as Application {
+  interface IPhotoInventoryCatalog
   interface ISmurfReadService
   class "List.Handler" as Handler
   class "List.Query" as Query
@@ -39,6 +40,8 @@ component "Smurfs.UI.Console.API" as Console {
   class LinuxTokenStore
   class WindowsTokenStore
 }
+SmurfsApiClient .up.|> IPhotoInventoryCatalog
+IPhotoInventoryCatalog ..> PhotoAssetDto : returns
 SmurfsApiClient .up.|> ISmurfReadService
 SmurfsApiClient .up.> Gender : JSON converter
 SmurfsApiClient .up.> RegistrationCommand : submits

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Smurfs.Application.Encyclopedia.Inventory;
 
-internal sealed class InventoryPreview
+internal sealed class InventoryPreview(bool planDestinations)
 {
     private readonly Dictionary<string, (string Path, string? Destination)> originals = new(StringComparer.Ordinal);
 
@@ -34,9 +34,9 @@ internal sealed class InventoryPreview
             }
             else
             {
-                if (metadata.Status is "read" or "partial")
+                if (planDestinations && metadata.Status is "read" or "partial")
                 {
-                    destination = Reserve(file.FileName, metadata.CaptureYear, sha256);
+                    destination = Candidates(file.FileName, metadata.CaptureYear, sha256).First(destinations.Add);
                 }
 
                 originals.Add(sha256, (file.Path, destination));
@@ -46,34 +46,22 @@ internal sealed class InventoryPreview
         return new InventoryEntry(file.Path, file.FileName, file.SizeBytes, metadata, sha256, duplicateOf, destination);
     }
 
-    private string Reserve(string name, int? year, string hash)
+    internal static IEnumerable<string> Candidates(string name, int? year, string hash)
     {
         var folder = "Originals/" + (year?.ToString("D4", CultureInfo.InvariantCulture) ?? "UnknownYear") + "/";
-        var path = folder + name;
-        if (destinations.Add(path))
-        {
-            return path;
-        }
+        yield return folder + name;
 
         var stem = Path.GetFileNameWithoutExtension(name);
         var extension = Path.GetExtension(name);
         for (var length = 8; length <= hash.Length; length += 4)
         {
-            path = $"{folder}{stem}_{hash[..length]}{extension}";
-            if (destinations.Add(path))
-            {
-                return path;
-            }
+            yield return $"{folder}{stem}_{hash[..length]}{extension}";
         }
 
         // Even a full digest suffix can already be an original filename.
         for (var index = 2; ; index++)
         {
-            path = $"{folder}{stem}_{hash}_{index}{extension}";
-            if (destinations.Add(path))
-            {
-                return path;
-            }
+            yield return $"{folder}{stem}_{hash}_{index}{extension}";
         }
     }
 }

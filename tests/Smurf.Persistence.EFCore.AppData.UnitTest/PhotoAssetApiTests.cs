@@ -22,7 +22,7 @@ namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 /// <summary>
 /// Runs the authenticated client against the API pipeline with isolated, migrated SQLite storage.
 /// </summary>
-public sealed class PhotoAssetApiTests : IAsyncLifetime
+public sealed partial class PhotoAssetApiTests : IAsyncLifetime
 {
     private readonly SqliteConnection _connection = new($"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared");
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Smurfs.Application.Encyclopedia.Inventory;
 
 /// <summary>
@@ -9,12 +11,16 @@ public sealed class PhotoInventory(IPhotoInventorySource source, IPhotoMetadataR
     /// <summary>
     /// Returns totals for the scan, including files whose metadata could not be read.
     /// </summary>
-    public InventorySummary Run(string root, Action<InventoryEntry> emit, Action<string, string> report)
+    public InventorySummary Run(string root, Action<InventoryEntry> emit, Action<string, string> report) =>
+        Scan(root, emit, report, planDestinations: true);
+
+    internal InventorySummary Scan(string root, Action<InventoryEntry> emit, Action<string, string> report,
+        bool planDestinations)
     {
         long files = 0;
         long bytes = 0;
         var failures = 0;
-        var preview = new InventoryPreview();
+        var preview = new InventoryPreview(planDestinations);
 
         void Report(string path, string message)
         {
@@ -69,10 +75,24 @@ public sealed class PhotoInventory(IPhotoInventorySource source, IPhotoMetadataR
 /// Describes a listed file, its checksum, the first matching path for duplicates and a provisional archive path.
 /// </summary>
 public sealed record InventoryEntry(string Path, string FileName, long SizeBytes, PhotoMetadata Metadata,
-    string? Sha256, string? DuplicateOf, string? SuggestedDestination);
+    string? Sha256, string? DuplicateOf, string? SuggestedDestination)
+{
+    /// <summary>
+    /// Gets the optional catalog comparison for this particular occurrence.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RepositoryMatch? Repository { get; init; }
+}
 
 /// <summary>
 /// Counts listed files and failures, distinct hashes, repeated groups, and extra occurrences and their bytes.
 /// </summary>
 public sealed record InventorySummary(long Files, long TotalBytes, int Failures,
-    int UniqueFiles, int DuplicateGroups, long DuplicateFiles, long DuplicateBytes);
+    int UniqueFiles, int DuplicateGroups, long DuplicateFiles, long DuplicateBytes)
+{
+    /// <summary>
+    /// Gets the optional totals for the API comparison.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RepositoryTotals? Repository { get; init; }
+}

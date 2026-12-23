@@ -1,0 +1,55 @@
+@startuml
+title API console - Preview a collection against registered originals
+actor Operator
+participant Program
+participant ApiConsole as CLI
+participant PhotoInventoryCommand as Command
+participant RepositoryInventory as Preview
+participant PhotoInventory as Scan
+participant SmurfsApiClient as Client
+participant PhotoAssetsController as API
+Operator -> Program : inventory-photos --source folder --repository
+Program -> CLI : Run with configured API
+CLI -> CLI : Resolve environment or stored token
+alt missing credentials
+  CLI --> Operator : Exit 1 before scanning
+else credentials available
+  CLI -> Client : UseAccessToken
+  CLI -> Command : RunRepositoryAsync
+  Command -> Preview : RunAsync with optional source ID
+  Preview -> Scan : Inspect source files, group equal hashes
+  Scan --> Preview : Entries and local counts
+  Preview -> Client : Find originals by distinct digest
+  loop At most 500 digests per request
+    Client -> API : POST by-hashes
+    API --> Client : Registered matches
+  end
+  loop Source files in scan order
+    alt matching digest with inconsistent size
+      Preview -> Command : Report mismatch, suppress destination
+    else matching original
+      Preview -> Preview : Reuse registered relative path
+      opt source ID specified
+        Preview -> Client : Check exact occurrence
+        Client -> API : POST sources/exists
+        API --> Client : Recorded or absent
+      end
+    else first eligible new digest
+      loop Until a free candidate is found
+        Preview -> Preview : Skip paths already reserved in this run
+        Preview -> Client : Check candidate
+        Client -> API : POST by-path
+        API --> Client : Registered asset or 404
+      end
+    else local duplicate
+      Preview -> Preview : Share first destination
+    end
+  end
+  alt catalog request fails
+    CLI --> Operator : Exit 1 without a partial plan
+  else all reads complete
+    Preview --> Command : Ordered entries and totals
+    Command --> Operator : JSON lines, exit 1 if any failures
+  end
+end
+@enduml

@@ -41,6 +41,42 @@ A complete scan exits 0, including an empty folder. Missing tags, partial result
 
 [Diagram source](diagrams/api-console-inventory.puml) and [AT-014](../testing/acceptance.md#at-014-inventory-without-writes).
 
+## Repository inventory
+
+Use `--repository` to compare a scan with the signed-in API's [managed photo catalog](http-api.md#look-up-managed-photo-assets). The default command stays offline. Both modes are read-only.
+
+```powershell
+dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images" --repository
+```
+
+To distinguish a new source occurrence from an earlier import, append `--source-id` with the stable GUID for this collection. The following example uses an illustrative ID. Reuse the same collection ID across scans.
+
+```powershell
+dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images" --repository --source-id 11223344-5566-7788-9900-aabbccddeeff
+```
+
+The client uses the saved login or `SMURFS_API_TOKEN`. It sends distinct SHA-256 digests in batches of up to 500, then checks candidate relative destinations. Providing a source ID also sends the source-relative path and asset ID for each matching file. No image bytes, absolute source root, camera metadata or GPS fields are uploaded. Treat digests and filenames as private.
+
+Each JSON line retains the offline fields. `duplicateOf` always refers to the first local match. The additional `repository` object reports the comparison.
+
+| Status | Meaning |
+| --- | --- |
+| `registered` | Matching digest and size. Use the existing asset ID and registered path, even for renamed files. |
+| `new` | An eligible image with no catalog match. Local copies share one proposed destination. |
+| `sizeMismatch` | The digest matches but sizes disagree. Reconcile before import. No path is suggested. |
+| `unrecognized` | No catalog match and insufficient image metadata for placement. |
+| `notChecked` | No digest was available. |
+
+`sourceRecorded` is true or false for checked occurrences and null otherwise. A new source for a registered original does not require another copy. `destinationCollision` indicates a checksum suffix was needed because of a registered or locally reserved path.
+
+The final `repository` totals distinguish distinct matched originals (`registeredAssets`) from their local occurrences (`registeredFiles`). `proposedAssets` and `destinationCollisions` count distinct new originals. `recordedSources` and `newSources` count only checked occurrences of known assets. Size mismatches also count as failures.
+
+The command buffers scan records in memory until all catalog reads succeed. A failed request exits 1 without emitting a partial plan. Local read failures and size mismatches produce a report and exit 1. An empty source ID or a source ID without `--repository` exits 2. A successful preview exits 0. No destination is reserved on the server. Recheck the catalog and physical files before copying. The API cannot verify local originals.
+
+![Repository inventory](../_generated/diagrams/behavioral/diagrams/api-console-repository-inventory.svg)
+
+[Diagram source](diagrams/api-console-repository-inventory.puml)
+
 ## Setup and lifetime
 
 Start `dotnet run --project src/Smurfs.API --launch-profile https` with a trusted development certificate, then `dotnet run --project src/Smurfs.UI.Console.API -- login` in another terminal. Development accounts include `bob@test.com` / `Pa$$w0rd`. Only the server initializes databases.

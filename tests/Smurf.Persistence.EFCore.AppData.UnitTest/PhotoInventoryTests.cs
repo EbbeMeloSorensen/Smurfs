@@ -11,7 +11,7 @@ namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 public sealed class PhotoInventoryTests
 {
     // Synthetic little-endian TIFF with an IFD0, EXIF capture and digitization tags and GPS IFD.
-    private const string CameraFixture =
+    internal const string CameraFixture =
         "SUkqAAgAAAAHAAABBAABAAAAgAIAAAEBBAABAAAA4AEAAA8BAgAHAAAAYgAAABABAgALAAAAagAAABIBAwABAAAABgAA" +
         "AGmHBAABAAAAdgAAACWIBAABAAAA0AAAAAAAAABTYW1wbGUAAFRlc3RDYW1lcmEAAAMAA5ACABQAAACgAAAABJACABQA" +
         "AAC0AAAAEZACAAcAAADIAAAAAAAAADIwMjA6MTI6MzEgMjM6NTk6NTgAMjAyNDowMjowMSAxMTowMDowMAAtMDM6MDAA" +

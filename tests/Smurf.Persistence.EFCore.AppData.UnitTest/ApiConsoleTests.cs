@@ -19,6 +19,53 @@ public sealed class ApiConsoleTests
     private static readonly Uri Address = new("https://localhost:7231/");
 
     /// <summary>
+    /// Verifies opt-in authentication, digest batching and no fallback to offline suggestions on rejection.
+    /// </summary>
+    [Fact]
+    public async Task RepositoryInventoryStopsOnRejectedLookup()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
+            File.WriteAllBytes(Path.Combine(root.FullName, "private.tif"), bytes);
+            File.WriteAllBytes(Path.Combine(root.FullName, "copy.tif"), bytes);
+            using var handler = new StubHandler(async request =>
+            {
+                Assert.Equal("inventory-token", request.Headers.Authorization?.Parameter);
+                Assert.Equal(HttpMethod.Post, request.Method);
+                Assert.DoesNotContain(root.FullName, request.RequestUri!.ToString());
+                var body = await request.Content!.ReadAsStringAsync();
+                Assert.DoesNotContain(root.FullName, body);
+                if (request.RequestUri.AbsolutePath == "/api/photoassets/by-hashes")
+                {
+                    using var document = JsonDocument.Parse(body);
+                    Assert.Equal(1, document.RootElement.GetProperty("fileHashes").GetArrayLength());
+                    Assert.DoesNotContain(".tif", body);
+                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(Array.Empty<object>()) };
+                }
+
+                Assert.Equal("/api/photoassets/by-path", request.RequestUri.AbsolutePath);
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            });
+            using var http = Http(handler);
+            var options = new InventoryPhotos { Source = root.FullName, Repository = true };
+            var anonymous = Console(http, new MemoryTokenStore());
+            Assert.Equal(1, await anonymous.App.InventoryAsync(options));
+            Assert.Equal(0, handler.Requests);
+            var run = Console(http, new MemoryTokenStore { FailReads = true }, environmentToken: "inventory-token");
+            Assert.Equal(1, await run.App.InventoryAsync(options));
+            Assert.Equal(2, handler.Requests);
+            Assert.Empty(run.Output.ToString());
+            Assert.Contains("rejected", run.Error.ToString());
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    /// <summary>
     /// A login saves a token once; independent command objects reuse it without another login.
     /// </summary>
     [Fact]

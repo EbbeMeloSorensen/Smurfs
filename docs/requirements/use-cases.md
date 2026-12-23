@@ -337,7 +337,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-044 Inventory a photo collection
 
 - **Actor and goal** — Catalog operator. Preview a collection before migration.
-- **Scenario** — Run [inventory-photos](../behavioral/api-console.md#offline-photo-inventory) on nested folders or the inbox. Review relative paths, file sizes and failures. Review available image dimensions, camera, capture and GPS evidence. Compare SHA-256 values, duplicate references and provisional paths within this scan.
+- **Scenario** — Run [inventory-photos](../behavioral/api-console.md#offline-photo-inventory) on nested folders or the inbox. Review relative paths, file sizes and failures. Review available image dimensions, camera, capture and GPS evidence. Compare SHA-256 values, duplicate references and provisional paths within this scan. Optionally compare [registered assets and source occurrences](../behavioral/api-console.md#repository-inventory) before deciding which originals need copying.
 - **Exceptions** — Report inaccessible or unsupported inputs and unresolved dates separately. Leave the source untouched.
 - **Requirements** — See the [UC-044 mapping](../_generated/traceability.md#uc-044).
 

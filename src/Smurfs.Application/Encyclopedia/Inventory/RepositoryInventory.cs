@@ -1,0 +1,167 @@
+namespace Smurfs.Application.Encyclopedia.Inventory;
+
+/// <summary>
+/// Provides the read-only catalog operations needed to preview a local collection.
+/// </summary>
+public interface IPhotoInventoryCatalog
+{
+    /// <summary>
+    /// Finds managed originals keyed by full digest, omitting misses.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, PhotoAssetDto>> FindPhotoAssetsByHashesAsync(
+        IEnumerable<string> fileHashes, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks the registered occupant of a proposed destination.
+    /// </summary>
+    Task<PhotoAssetDto?> FindPhotoAssetByPathAsync(string relativePath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks an exact source occurrence for a known original.
+    /// </summary>
+    Task<bool> PhotoImportSourceExistsAsync(Guid sourceId, string originalRelativePath,
+        Guid photoAssetId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Describes the registered original or proposed placement. A null source status means no occurrence check was made.
+/// </summary>
+public sealed record RepositoryMatch(string Status, Guid? PhotoAssetId, bool? SourceRecorded, bool DestinationCollision);
+
+/// <summary>
+/// Counts distinct registered and proposed originals separately from source file occurrences.
+/// </summary>
+public sealed record RepositoryTotals(Guid? SourceId, int RegisteredAssets, int RegisteredFiles,
+    int ProposedAssets, int RecordedSources, int NewSources, int DestinationCollisions, int SizeMismatches);
+
+/// <summary>
+/// Plans a read-only inventory against registered assets. No rows are emitted until all API reads succeed.
+/// </summary>
+public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventoryCatalog catalog)
+{
+    /// <summary>
+    /// Preserves source traversal and duplicate ordering, using the registered destination for matching bytes.
+    /// </summary>
+    public async Task<InventorySummary> RunAsync(string root, Guid? sourceId, Action<InventoryEntry> emit,
+        Action<string, string> report, CancellationToken cancellationToken = default)
+    {
+        if (sourceId == Guid.Empty)
+        {
+            throw new ArgumentException("Supply a nonempty source ID.", nameof(sourceId));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var rows = new List<InventoryEntry>();
+        var summary = inventory.Scan(root, entry =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            rows.Add(entry);
+        }, report, planDestinations: false);
+        var hashes = rows.Select(row => row.Sha256).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+        var matches = await catalog.FindPhotoAssetsByHashesAsync(hashes, cancellationToken);
+        var reserved = new HashSet<string>(matches.Values.Select(a => a.RelativePath.Replace('\\', '/')),
+            StringComparer.OrdinalIgnoreCase);
+        var plans = new Dictionary<string, (string? Destination, bool Collision)>(StringComparer.Ordinal);
+        var registered = new HashSet<Guid>();
+        var registeredFiles = 0;
+        var recordedSources = 0;
+        var newSources = 0;
+        var mismatches = 0;
+        var proposed = 0;
+        var collisions = 0;
+
+        for (var index = 0; index < rows.Count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var row = rows[index];
+            RepositoryMatch match;
+            string? destination = null;
+            if (row.Sha256 is not { } hash)
+            {
+                match = new("notChecked", null, null, false);
+            }
+            else if (matches.TryGetValue(hash, out var asset))
+            {
+                if (asset.FileSize != row.SizeBytes)
+                {
+                    report(row.Path, "Registered size disagrees with the source. Reconcile this asset before import.");
+                    mismatches++;
+                    match = new("sizeMismatch", asset.Id, null, false);
+                }
+                else
+                {
+                    registered.Add(asset.Id);
+                    registeredFiles++;
+                    destination = asset.RelativePath;
+                    bool? recorded = null;
+                    if (sourceId is { } collection)
+                    {
+                        recorded = await catalog.PhotoImportSourceExistsAsync(collection, row.Path, asset.Id, cancellationToken);
+                        if (recorded.Value)
+                        {
+                            recordedSources++;
+                        }
+                        else
+                        {
+                            newSources++;
+                        }
+                    }
+
+                    match = new("registered", asset.Id, recorded, false);
+                }
+            }
+            else
+            {
+                if (!plans.TryGetValue(hash, out var plan))
+                {
+                    if (row.Metadata.Status is "read" or "partial")
+                    {
+                        plan = await ReserveAsync(row, hash, reserved, cancellationToken);
+                        proposed++;
+                        if (plan.Collision)
+                        {
+                            collisions++;
+                        }
+                    }
+
+                    plans.Add(hash, plan);
+                }
+
+                destination = plan.Destination;
+                match = new(destination == null ? "unrecognized" : "new", null, null, plan.Collision);
+            }
+
+            rows[index] = row with { SuggestedDestination = destination, Repository = match };
+        }
+
+        foreach (var row in rows)
+        {
+            emit(row);
+        }
+
+        return summary with
+        {
+            Failures = summary.Failures + mismatches,
+            Repository = new RepositoryTotals(sourceId, registered.Count, registeredFiles, proposed, recordedSources,
+                newSources, collisions, mismatches)
+        };
+    }
+
+    private async Task<(string Destination, bool Collision)> ReserveAsync(InventoryEntry row, string hash,
+        HashSet<string> reserved, CancellationToken cancellationToken)
+    {
+        var collision = false;
+        foreach (var candidate in InventoryPreview.Candidates(row.FileName, row.Metadata.CaptureYear, hash))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (reserved.Add(candidate) && await catalog.FindPhotoAssetByPathAsync(candidate, cancellationToken) == null)
+            {
+                return (candidate, collision);
+            }
+
+            collision = true;
+        }
+
+        throw new InvalidOperationException("No destination could be proposed.");
+    }
+}

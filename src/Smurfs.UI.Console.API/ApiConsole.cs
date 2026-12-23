@@ -82,6 +82,9 @@ internal sealed class ApiConsole(
         return 0;
     }
 
+    public Task<int> InventoryAsync(InventoryPhotos options) => RunAuthenticatedAsync(() =>
+        PhotoInventoryCommand.RunRepositoryAsync(options.Source, options.SourceId, api, output, error));
+
     public Task<int> ListAsync(ListOptions options) => RunAuthenticatedAsync(async () =>
     {
         var result = await new ListUseCase.Handler(api).Handle(new ListUseCase.Query

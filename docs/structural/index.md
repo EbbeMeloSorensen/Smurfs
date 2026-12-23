@@ -97,13 +97,17 @@ The console uses List.Handler for reads; creation calls the HTTP operation direc
 
 Source: [api-client.puml](diagrams/api-client.puml). Components denote assemblies, and arrows show selected direct type dependencies. The remote HTTP interaction is shown in the [client workflow sequences](../behavioral/api-console.md). The write skeletons are omitted from this implemented view because they are unregistered and unimplemented. A repository/unit-of-work implementation would need an explicit HTTP commit policy before registration. The server remains responsible for Identity and catalog storage. Domain, File, EF mapping, and migration models are unchanged.
 
+## Repository inventory
+
+The [authenticated preview](../behavioral/api-console.md#repository-inventory) reuses the scanner below. `RepositoryInventory` collects local metadata and digest groups without assigning offline destinations. It uses the application-owned `IPhotoInventoryCatalog` implemented by `SmurfsApiClient`. Its three methods expose only digest, destination and occurrence lookups. The planner reserves existing paths and chooses among the same filename candidates as offline mode. It buffers metadata and result rows, never image contents, while awaiting API responses.
+
 ## Offline photo inventory
 
 ![Implemented inventory dependencies](../_generated/diagrams/structural/diagrams/photo-inventory.svg)
 
 [Diagram source](diagrams/photo-inventory.puml) and [command workflow](../behavioral/api-console.md#offline-photo-inventory). Components represent assemblies. This view selects the inventory use case, its data contracts and local adapters. Framework and package types are omitted.
 
-The console composes the adapters and serializes each result. Application owns the three interfaces, stream lifetime, failure handling and counts. InventoryPreview tracks the first relative path per digest and reserves suggested names for the current run. The infrastructure checksum calculator rewinds the same stream after metadata extraction and computes SHA-256 using the platform library. The source supplies a relative path, original name, length and a way to open one file during its visit. The reader consumes the stream and returns application data. Only Smurfs.Infrastructure.Photos references MetadataExtractor directly. It references Application independently of the EF-backed Smurfs.Infrastructure project. No domain entity, mapping or database table is introduced.
+The console composes the adapters and serializes each result. Application owns the local interfaces, stream lifetime, failure handling and counts. InventoryPreview tracks the first relative path per digest and reserves suggested names for the current run. The infrastructure checksum calculator rewinds the same stream after metadata extraction and computes SHA-256 using the platform library. The source supplies a relative path, original name, length and a way to open one file during its visit. The reader consumes the stream and returns application data. Only Smurfs.Infrastructure.Photos references MetadataExtractor directly. It references Application independently of the EF-backed Smurfs.Infrastructure project. No domain entity, mapping or database table is introduced.
 
 ## Console use cases
 

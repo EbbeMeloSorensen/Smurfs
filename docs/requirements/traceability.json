@@ -24,19 +24,19 @@
       "classification": "Functionality",
       "status": "Proposed",
       "method": "Offline inventory and SQLite repository tests with planned import checks",
-      "implementation": "Offline duplicate grouping and EF Core storage for assets and source occurrences",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102"],
+      "implementation": "Offline duplicate groups, managed assets and authenticated source occurrence preview",
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108"],
       "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Import orchestration remains planned."
     },
     "FR-050": {
       "classification": "Functionality",
       "status": "Proposed",
       "method": "Offline inventory and SQLite repository tests with planned import checks",
-      "implementation": "Read-only destination suggestions implemented for increment 3",
+      "implementation": "Read-only suggestions against local groups and registered destinations",
       "design": ["photo-management", "api-console-inventory", "inventory-architecture"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081"],
-      "note": "Owner requested the inventory preview. Verified copying and registration remain planned."
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106"],
+      "note": "Registration is available through the API. Verified local copying remains planned."
     },
     "FR-051": {
       "classification": "Functionality",
@@ -1070,6 +1070,11 @@
       "path": "structural/index.md",
       "anchor": "photo-assets-and-import-provenance"
     },
+    "repository-inventory": {
+      "title": "Repository-aware photo inventory",
+      "path": "behavioral/api-console.md",
+      "anchor": "repository-inventory"
+    },
     "inventory-architecture": {
       "title": "Offline inventory adapters",
       "path": "structural/index.md",
@@ -1906,6 +1911,21 @@
       "title": "Deletes only after confirmation and returns to the glossary",
       "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
       "symbol": "deletes only after confirmation and returns to the glossary"
+    },
+    "IT-106": {
+      "title": "Preview registered originals and avoid occupied paths without writes",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Inventory.cs",
+      "symbol": "PreviewsRegisteredOriginalsAndDestinationCollisions"
+    },
+    "IT-107": {
+      "title": "Report conflicting file sizes and withhold the destination",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Inventory.cs",
+      "symbol": "ReportsInventorySizeMismatch"
+    },
+    "IT-108": {
+      "title": "Require authentication and suppress incomplete previews",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ApiConsoleTests.cs",
+      "symbol": "RepositoryInventoryStopsOnRejectedLookup"
     },
     "IT-101": {
       "title": "Recover a lost response and reject operation ID reuse",

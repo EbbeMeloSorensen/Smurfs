@@ -3,10 +3,15 @@ allowmixing
 set namespaceSeparator none
 skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
-title Offline photo inventory (implemented)
+title Offline and repository-aware photo inventory (implemented)
 component "Smurfs.Application" as App {
   interface IPhotoInventorySource
   interface IPhotoChecksumCalculator
+  interface IPhotoInventoryCatalog
+  class RepositoryInventory
+  class RepositoryMatch
+  class RepositoryTotals
+  class PhotoAssetDto
   class InventoryPreview
   interface IPhotoMetadataReader
   class InventoryFile
@@ -20,10 +25,31 @@ component "Smurfs.Infrastructure.Photos" as Infra {
   class "Sha256PhotoChecksumCalculator" as Hash
   class "PhotoMetadataReader" as Reader
 }
+component "Smurfs.Persistence.API" as Adapter {
+  class SmurfsApiClient
+}
 component "Smurfs.UI.Console.API" as CLI {
+  class ApiConsole
   class Program
   class "PhotoInventoryCommand" as Command
 }
+Program ..> ApiConsole : authenticated mode
+ApiConsole --> SmurfsApiClient
+ApiConsole ..> Command : invokes
+Command ..> RepositoryInventory : runs
+Command ..> IPhotoInventoryCatalog
+SmurfsApiClient .up.|> IPhotoInventoryCatalog
+SmurfsApiClient ..> PhotoAssetDto : decodes
+IPhotoInventoryCatalog ..> PhotoAssetDto : returns
+RepositoryInventory --> IPhotoInventoryCatalog
+RepositoryInventory --> PhotoInventory
+RepositoryInventory ..> InventoryPreview : candidates
+RepositoryInventory ..> InventoryEntry
+RepositoryInventory ..> InventorySummary
+RepositoryInventory ..> RepositoryMatch
+RepositoryInventory ..> RepositoryTotals
+InventoryEntry --> RepositoryMatch
+InventorySummary --> RepositoryTotals
 Hash .up.|> IPhotoChecksumCalculator
 Command ..> Hash : creates
 PhotoInventory --> IPhotoChecksumCalculator

@@ -3,7 +3,7 @@ using CommandLine;
 namespace Smurfs.UI.Console.API.Verbs;
 
 /// <summary>
-/// Requests an offline inventory of a local photo collection.
+/// Requests a local photo inventory with optional authenticated catalog comparison.
 /// </summary>
 [Verb("inventory-photos", HelpText = "Preview metadata, SHA-256 duplicates and destination paths recursively without changing files.")]
 public sealed class InventoryPhotos
@@ -13,4 +13,16 @@ public sealed class InventoryPhotos
     /// </summary>
     [Option('s', "source", Required = true, HelpText = "Local directory containing the collection or inbox.")]
     public string Source { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets whether to compare against the authenticated API catalog.
+    /// </summary>
+    [Option("repository", HelpText = "Compare digests and proposed destinations with the API. Requires sign-in.")]
+    public bool Repository { get; set; }
+
+    /// <summary>
+    /// Gets or sets the stable source collection ID for optional provenance checks.
+    /// </summary>
+    [Option("source-id", HelpText = "With --repository, check each matching original's source occurrence using this GUID.")]
+    public Guid? SourceId { get; set; }
 }
