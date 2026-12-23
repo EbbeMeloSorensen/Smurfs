@@ -92,6 +92,27 @@ A successful request returns 200 with one JSON object containing the same identi
 
 [PlantUML source](diagrams/api-read-photo.puml)
 
+## Look up managed photo assets
+
+The authenticated lookup API supports the planning step of [UC-045](../requirements/use-cases.md#uc-045-import-local-originals). All routes below start with `/api/photoassets`. POST requests carry JSON lookup criteria so paths and digests stay out of URLs. No route changes registrations, reserves a destination or verifies local image bytes.
+
+| Method and suffix | Input | Successful response |
+| --- | --- | --- |
+| `GET /{id}` | Asset ID | One managed original |
+| `POST /by-hash` | `fileHash` | One managed original |
+| `POST /by-hashes` | `fileHashes` array of up to 500 SHA-256 digests | Distinct matches sorted by digest, omitting misses |
+| `POST /by-path` | `relativePath` | Registered occupant of a managed path |
+| `GET /{id}/sources` | Asset ID | Occurrences with original paths, source IDs, import times and extracted metadata. An unknown ID returns an empty list |
+| `POST /sources/exists` | `sourceId`, `originalRelativePath`, `photoAssetId` | JSON boolean for the exact occurrence |
+
+Use nonempty GUIDs and full 64-digit hexadecimal digests. Both path lookups accept slash or backslash separators. Managed destinations ignore case while source paths retain case. Absolute paths, empty components and traversal segments are invalid.
+
+Successful reads return 200. A single missing asset returns 404. Invalid criteria return 400 and missing or rejected credentials return 401. Responses carry a no-store directive. Asset results include the stable ID, creation time, managed relative path, hash, byte size, file type and optional camera and image fields.
+
+![Lookup sequence](../_generated/diagrams/behavioral/diagrams/api-photo-asset-lookup.svg)
+
+[PlantUML source](diagrams/api-photo-asset-lookup.puml)
+
 ## Update a photo
 
 For [UC-041](../requirements/use-cases.md#uc-041-update-a-photo), [read the current photo](#read-a-photo) and send an authenticated `POST /api/photos/{id}/versions` using the stable photo ID. Supply the returned `archiveId` as `expectedArchiveId` and the complete replacement content.

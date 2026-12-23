@@ -25,9 +25,9 @@
       "status": "Proposed",
       "method": "Offline inventory and SQLite repository tests with planned import checks",
       "implementation": "Offline duplicate grouping and EF Core storage for assets and source occurrences",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095"],
-      "note": "Storage uniqueness is implemented. Import orchestration remains planned."
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100"],
+      "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Import orchestration remains planned."
     },
     "FR-050": {
       "classification": "Functionality",
@@ -43,7 +43,7 @@
       "status": "Proposed",
       "method": "Domain and SQLite repository tests and planned relocation checks",
       "implementation": "Optional asset reference on current and restored photo versions",
-      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository"],
+      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup"],
       "automated": ["IT-087", "IT-088", "IT-089", "IT-091", "IT-096"],
       "note": "The repository can update the registered path. Physical relocation and historical file delivery remain planned."
     },
@@ -1262,6 +1262,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "update-a-photo"
     },
+    "api-photo-asset-lookup": {
+      "title": "Authenticated asset and provenance queries",
+      "path": "behavioral/http-api.md",
+      "anchor": "look-up-managed-photo-assets"
+    },
     "api-read-photo": {
       "title": "HTTP API photo details",
       "path": "behavioral/http-api.md",
@@ -1898,6 +1903,21 @@
       "title": "Deletes only after confirmation and returns to the glossary",
       "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
       "symbol": "deletes only after confirmation and returns to the glossary"
+    },
+    "IT-098": {
+      "title": "Look up assets and provenance through the authenticated HTTP client",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.cs",
+      "symbol": "ReadsManagedOriginalsAndProvenance"
+    },
+    "IT-099": {
+      "title": "Challenge anonymous requests and discard rejected tokens",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.cs",
+      "symbol": "RequiresAuthentication"
+    },
+    "IT-100": {
+      "title": "Reject invalid photo asset lookup criteria",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.cs",
+      "symbol": "RejectsInvalidLookups"
     },
     "IT-097": {
       "title": "Restore managed originals, historical links and source occurrences atomically",

@@ -5,13 +5,14 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Smurfs.Application.Core;
+using Smurfs.Application.Encyclopedia;
 using Smurfs.Application.Smurfs;
 using Smurfs.Domain.VillageLife;
 
 namespace Smurfs.Persistence.API;
 
 /// <summary>
-/// Signs in, creates named Smurfs, and implements the application read contract over HTTP.
+/// Signs in, manages Smurf catalog requests and queries managed photo originals over HTTP.
 /// </summary>
 /// <remarks>
 /// Owns an in-memory token for one user session. Do not share instances between users or use them concurrently.
@@ -214,6 +215,105 @@ public sealed class SmurfsApiClient : ISmurfReadService
         }
 
         return new PagedList<SmurfDto>(items, pagination.TotalItems, pagination.CurrentPage, pagination.ItemsPerPage);
+    }
+
+    /// <summary>
+    /// Finds a managed original by identity or returns null when absent.
+    /// </summary>
+    public Task<PhotoAssetDto?> FindPhotoAssetAsync(Guid id, CancellationToken cancellationToken = default) =>
+        FindAssetAsync($"{id:D}", null, cancellationToken);
+
+    /// <summary>
+    /// Finds a managed original by its full SHA-256 digest.
+    /// </summary>
+    public Task<PhotoAssetDto?> FindPhotoAssetByHashAsync(string fileHash, CancellationToken cancellationToken = default) =>
+        FindAssetAsync("by-hash", new PhotoAssetByHash(fileHash), cancellationToken);
+
+    /// <summary>
+    /// Returns matches keyed by digest, batching large inputs and ignoring repeated or missing digests.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, PhotoAssetDto>> FindPhotoAssetsByHashesAsync(
+        IEnumerable<string> fileHashes, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = new Dictionary<string, PhotoAssetDto>(StringComparer.OrdinalIgnoreCase);
+        foreach (var batch in fileHashes.Distinct(StringComparer.OrdinalIgnoreCase).Chunk(500))
+        {
+            using var response = await SendLookupAsync("by-hashes", new PhotoAssetsByHashes(batch), cancellationToken);
+            foreach (var asset in await ReadJsonAsync<PhotoAssetDto[]>(response, cancellationToken))
+            {
+                result.Add(asset.FileHash, asset);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Finds the registered occupant of a managed relative path.
+    /// </summary>
+    public Task<PhotoAssetDto?> FindPhotoAssetByPathAsync(string relativePath, CancellationToken cancellationToken = default) =>
+        FindAssetAsync("by-path", new PhotoAssetByPath(relativePath), cancellationToken);
+
+    /// <summary>
+    /// Returns the recorded source occurrences for a managed original.
+    /// </summary>
+    public async Task<IReadOnlyList<PhotoImportSourceDto>> GetPhotoImportSourcesAsync(
+        Guid photoAssetId, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendLookupAsync($"{photoAssetId:D}/sources", null, cancellationToken);
+        return await ReadJsonAsync<PhotoImportSourceDto[]>(response, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks whether an asset has already been recorded at the given source path.
+    /// </summary>
+    public async Task<bool> PhotoImportSourceExistsAsync(Guid sourceId, string originalRelativePath,
+        Guid photoAssetId, CancellationToken cancellationToken = default)
+    {
+        var query = new PhotoSourceExists(sourceId, originalRelativePath, photoAssetId);
+        using var response = await SendLookupAsync("sources/exists", query, cancellationToken);
+        return await ReadJsonAsync<bool>(response, cancellationToken);
+    }
+
+    private async Task<PhotoAssetDto?> FindAssetAsync(string route, object? body, CancellationToken cancellationToken)
+    {
+        using var response = await SendLookupAsync(route, body, cancellationToken, allowMissing: true);
+        return response.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : await ReadJsonAsync<PhotoAssetDto>(response, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendLookupAsync(string route, object? body,
+        CancellationToken cancellationToken, bool allowMissing = false)
+    {
+        if (_token == null)
+        {
+            throw new ApiException(HttpStatusCode.Unauthorized, "Sign in before looking up photo assets.");
+        }
+
+        using var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, $"api/photoassets/{route}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+        if (body != null)
+        {
+            request.Content = JsonContent.Create(body, options: JsonOptions);
+        }
+
+        var response = await _httpClient.SendAsync(request, cancellationToken);
+        var status = response.StatusCode;
+        if (status == HttpStatusCode.OK || (allowMissing && status == HttpStatusCode.NotFound))
+        {
+            return response;
+        }
+
+        response.Dispose();
+        if (status == HttpStatusCode.Unauthorized)
+        {
+            _token = null;
+            throw new ApiException(status, "Authentication expired or was rejected. Sign in again.");
+        }
+
+        throw new ApiException(status, "The photo asset lookup failed.");
     }
 
     private static async Task<string> ReadCreateValidationAsync(HttpResponseMessage response, CancellationToken cancellationToken)

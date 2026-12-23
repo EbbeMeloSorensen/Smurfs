@@ -11,6 +11,12 @@ component "Smurfs.Application" as Application {
   interface ISmurfReadService
   class "List.Handler" as Handler
   class "List.Query" as Query
+  class PhotoAssetDto
+  class PhotoImportSourceDto
+  class PhotoAssetByHash
+  class PhotoAssetsByHashes
+  class PhotoAssetByPath
+  class PhotoSourceExists
   class SmurfDto
   class "PagedList<T>" as Page
 }
@@ -33,6 +39,12 @@ component "Smurfs.UI.Console.API" as Console {
 }
 SmurfsApiClient .up.|> ISmurfReadService
 SmurfsApiClient .up.> Gender : JSON converter
+SmurfsApiClient .up.> PhotoAssetDto : decodes
+SmurfsApiClient .up.> PhotoImportSourceDto : decodes
+SmurfsApiClient .up.> PhotoAssetByHash : sends
+SmurfsApiClient .up.> PhotoAssetsByHashes : sends
+SmurfsApiClient .up.> PhotoAssetByPath : sends
+SmurfsApiClient .up.> PhotoSourceExists : sends
 SmurfsApiClient .up.> SmurfDto : decodes
 SmurfsApiClient .up.> Page : constructs
 SmurfsApiClient --> ApiUser : returns from login
