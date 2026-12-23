@@ -151,7 +151,17 @@ The SQLite and PostgreSQL `AddPhotoAssets` migrations add `PhotoAssets`, `PhotoI
 
 EF writes full SHA-256 values as lowercase hexadecimal text after checking the 64 digits. A unique index protects the digest. The context records separate comparison keys for tracked inserts and updates while retaining original path spelling. It converts backslashes to forward slashes and rejects blank paths, colons, empty segments and dot or parent segments. The unique managed key uses invariant uppercase. The source key preserves case and is unique together with the source collection ID and asset ID. These rules apply to normal EF saves. Direct SQL must supply equivalent keys.
 
-Downgrading drops asset and provenance data and clears asset links while preserving photo registrations. SQLite explicitly clears links before rebuilding the versions table. Native backups, clear operations, repository registration and metadata edit workflows have not been extended to managed assets yet. Do not rely on format 6 to recover these rows.
+Downgrading drops asset and provenance data and clears asset links while preserving photo registrations. SQLite explicitly clears links before rebuilding the versions table. Native backups, clear operations, managed import and metadata edit workflows have not been extended to managed assets yet. Do not rely on format 6 to recover these rows.
+
+### Photo asset repository
+
+The EF Core unit of work exposes [IPhotoAssetRepository](xref:Smurfs.Persistence.Encyclopedia.Repositories.IPhotoAssetRepository) through \`PhotoAssets\`. This repository owns provenance operations because each occurrence requires an asset. The file adapter and reserved API adapter follow the existing unsupported Encyclopedia convention.
+
+Stage a new asset with \`PhotoAssets.AddAsync\`, its occurrences with \`AddSourceAsync\` and an initial linked version with \`Photos.AddAsync\`. Call \`CompleteAsync\` once for an atomic database write. A uniqueness conflict rolls back the batch. Dispose the failed session and recheck committed data before deciding whether to reuse the existing registration. A detached existing asset can be referenced without being inserted again.
+
+Lookups read committed rows by ID, SHA-256 or managed path. Batch lookup deduplicates digests and queries up to 500 at once. Source lookups use the collection ID, normalized source path and asset ID. The repository can also list every occurrence for an asset. The current photo version lookup includes its linked asset when present.
+
+\`TryUpdateRelativePathAsync\` immediately updates the path and its comparison key in a single conditional statement. It checks the exact old path and reports false on a stale or missing record or an occupied destination. It leaves staged changes untouched. Read again for the updated value. This operation never moves files or changes the historical paths recorded by photo versions.
 
 ## WPF client
 

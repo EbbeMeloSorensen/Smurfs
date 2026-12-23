@@ -23,16 +23,16 @@
     "FR-049": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Offline inventory tests with synthetic files and planned import checks",
+      "method": "Offline inventory and SQLite repository tests with planned import checks",
       "implementation": "Offline duplicate grouping and EF Core storage for assets and source occurrences",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain", "photo-asset-storage"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092"],
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095"],
       "note": "Storage uniqueness is implemented. Import orchestration remains planned."
     },
     "FR-050": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Offline inventory tests with synthetic files and planned import checks",
+      "method": "Offline inventory and SQLite repository tests with planned import checks",
       "implementation": "Read-only destination suggestions implemented for increment 3",
       "design": ["photo-management", "api-console-inventory", "inventory-architecture"],
       "automated": ["IT-083", "IT-084", "IT-077", "IT-081"],
@@ -41,11 +41,11 @@
     "FR-051": {
       "classification": "Functionality",
       "status": "Proposed",
-      "method": "Domain tests and planned relocation checks",
+      "method": "Domain and SQLite repository tests and planned relocation checks",
       "implementation": "Optional asset reference on current and restored photo versions",
-      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage"],
-      "automated": ["IT-087", "IT-088", "IT-089", "IT-091"],
-      "note": "The link is persisted. Relocation and historical file retrieval remain planned."
+      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository"],
+      "automated": ["IT-087", "IT-088", "IT-089", "IT-091", "IT-096"],
+      "note": "The repository can update the registered path. Physical relocation and historical file delivery remain planned."
     },
     "FR-052": {
       "classification": "Functionality",
@@ -1057,6 +1057,11 @@
     }
   },
   "design": {
+    "photo-asset-repository": {
+      "title": "Photo asset repository",
+      "path": "structural/index.md",
+      "anchor": "photo-asset-repository"
+    },
     "photo-asset-storage": {
       "title": "Photo asset storage",
       "path": "structural/index.md",
@@ -1403,6 +1408,26 @@
       "title": "Reference one asset from current and restored versions",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetTests.cs",
       "symbol": "PhotoVersionsShareAnOptionalAsset"
+    },
+    "IT-093": {
+      "title": "Stage registrations and reuse detached assets",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetRepositoryTests.cs",
+      "symbol": "StagesRegistrationAndReusesStoredAsset"
+    },
+    "IT-094": {
+      "title": "Find distinct checksums in batches",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetRepositoryTests.cs",
+      "symbol": "BatchLookupSkipsMissingAndRepeatedHashes"
+    },
+    "IT-095": {
+      "title": "Roll back conflicting provenance and asset writes",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetRepositoryTests.cs",
+      "symbol": "ConflictsRollBackStagedRegistrations"
+    },
+    "IT-096": {
+      "title": "Protect path changes against stale writes and collisions",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetRepositoryTests.cs",
+      "symbol": "RelocationChecksExpectedPathAndDoesNotCommitStagedWrites"
     },
     "IT-089": {
       "title": "Upgrade and reload shared assets on SQLite",

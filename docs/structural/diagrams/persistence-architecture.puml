@@ -25,12 +25,14 @@ component "Smurfs.Persistence" as SmurfContracts {
   interface IPersonRepository
   interface ITermRepository
   interface IPlaceRepository
+  interface IPhotoAssetRepository
   interface IPhotoRepository
   interface IUnitOfWork {
     +Smurfs : ISmurfRepository {get;}
     +People : IPersonRepository {get;}
     +Terms : ITermRepository {get;}
     +Places : IPlaceRepository {get;}
+    +PhotoAssets : IPhotoAssetRepository {get;}
     +Photos : IPhotoRepository {get;}
     +CompleteAsync(cancellationToken) : Task
   }
@@ -43,6 +45,7 @@ component "Smurfs.Persistence.EFCore.AppData" as AppData {
   class PersonRepository
   class TermRepository
   class PlaceRepository
+  class PhotoAssetRepository
   class PhotoRepository
   class PersonVersionConfiguration
   class TermVersionConfiguration
@@ -137,10 +140,12 @@ IUnitOfWorkFactory <|.. UnitOfWorkFactory
 IUnitOfWork --> IPersonRepository : exposes
 IUnitOfWork --> ITermRepository : exposes
 IUnitOfWork --> IPlaceRepository : exposes
+IUnitOfWork --> IPhotoAssetRepository : exposes
 IUnitOfWork --> IPhotoRepository : exposes
 IPersonRepository <|.. PersonRepository
 ITermRepository <|.. TermRepository
 IPlaceRepository <|.. PlaceRepository
+IPhotoAssetRepository <|.. PhotoAssetRepository
 IPhotoRepository <|.. PhotoRepository
 IPersonRepository ..> DataScope : selects collections
 IPersonRepository ..> EncyclopediaRestore : accepts
@@ -162,10 +167,17 @@ EncyclopediaRestore ..> TermRelationVersion : history
 IPersonRepository ..> PersonVersion : manages timeline
 ITermRepository ..> TermVersion : manages versions
 IPlaceRepository ..> PlaceVersion : manages versions
+IPhotoAssetRepository ..> PhotoAsset : manages assets
+IPhotoAssetRepository ..> PhotoImportSource : records occurrences
 IPhotoRepository ..> PhotoVersion : manages versions
 PersonRepository ..> PersonVersion : manages timeline
 TermRepository ..> TermVersion : manages versions
 PlaceRepository ..> PlaceVersion : manages versions
+PhotoAssetRepository ..> PhotoAsset : reads and stages
+PhotoAssetRepository ..> PhotoImportSource : reads and stages
+PhotoAssetRepository ..> PhotoAssetConfiguration : normalizes hash
+PhotoAssetRepository --> DataContext : stages in
+PhotoRepository ..> PhotoAsset : loads linked asset
 PhotoRepository ..> PhotoVersion : manages versions
 PersonRepository --> DataContext : stages in
 TermRepository --> DataContext : stages in
@@ -221,6 +233,7 @@ DataContext .up.> PhotoVersion : entity set
 UnitOfWork --> PersonRepository : constructs
 UnitOfWork --> TermRepository : constructs
 UnitOfWork --> PlaceRepository : constructs
+UnitOfWork --> PhotoAssetRepository : constructs
 UnitOfWork --> PhotoRepository : constructs
 IUnitOfWork --> ISmurfRepository : exposes
 IUnitOfWorkFactory ..> IUnitOfWork : creates

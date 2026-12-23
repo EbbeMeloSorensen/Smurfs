@@ -35,6 +35,9 @@ public sealed class UnitOfWork : IUnitOfWork
     /// <inheritdoc />
     public IPhotoRepository Photos { get; }
 
+    /// <inheritdoc />
+    public IPhotoAssetRepository PhotoAssets { get; }
+
     /// <summary>
     /// Takes ownership of the context and creates repositories sharing it.
     /// </summary>
@@ -54,6 +57,7 @@ public sealed class UnitOfWork : IUnitOfWork
         Terms = new TermRepository(_context);
         Places = new PlaceRepository(_context);
         Photos = new PhotoRepository(_context);
+        PhotoAssets = new PhotoAssetRepository(_context);
     }
 
     /// <inheritdoc />

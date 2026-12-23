@@ -49,6 +49,14 @@ public interface IUnitOfWork : IAsyncDisposable
     IPhotoRepository Photos { get; }
 
     /// <summary>
+    /// Gets the managed photo asset and provenance repository for this session.
+    /// </summary>
+    /// <exception cref="NotSupportedException">
+    /// The adapter does not support the Encyclopedia model.
+    /// </exception>
+    IPhotoAssetRepository PhotoAssets { get; }
+
+    /// <summary>
     /// Persists changes staged in this session.
     /// </summary>
     /// <param name="cancellationToken">

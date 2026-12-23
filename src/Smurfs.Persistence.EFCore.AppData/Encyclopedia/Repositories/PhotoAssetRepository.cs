@@ -1,0 +1,100 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Smurfs.Domain.Encyclopedia;
+using Smurfs.Persistence.EFCore.AppData.Encyclopedia.EntityConfigurations;
+using Smurfs.Persistence.Encyclopedia.Repositories;
+
+namespace Smurfs.Persistence.EFCore.AppData.Encyclopedia.Repositories;
+
+internal sealed class PhotoAssetRepository(DataContext context) : IPhotoAssetRepository
+{
+    public async Task AddAsync(PhotoAsset asset, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await context.PhotoAssets.AddAsync(asset, cancellationToken);
+    }
+
+    public Task AddSourceAsync(PhotoImportSource source, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        // Only stage the occurrence. Its asset may have come from a detached lookup.
+        context.Entry(source).State = EntityState.Added;
+        return Task.CompletedTask;
+    }
+
+    public Task<PhotoAsset?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        context.PhotoAssets.AsNoTracking().SingleOrDefaultAsync(asset => asset.Id == id, cancellationToken);
+
+    public Task<PhotoAsset?> FindByHashAsync(string fileHash, CancellationToken cancellationToken)
+    {
+        var hash = PhotoAssetConfiguration.NormalizeHash(fileHash);
+        return context.PhotoAssets.AsNoTracking().SingleOrDefaultAsync(asset => asset.FileHash == hash, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<string, PhotoAsset>> FindByHashesAsync(IEnumerable<string> fileHashes,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = new Dictionary<string, PhotoAsset>(StringComparer.OrdinalIgnoreCase);
+        var hashes = fileHashes.Select(PhotoAssetConfiguration.NormalizeHash).Distinct(StringComparer.Ordinal);
+        foreach (var batch in hashes.Chunk(500))
+        {
+            var matches = await context.PhotoAssets.AsNoTracking().Where(asset => batch.Contains(asset.FileHash))
+                .ToListAsync(cancellationToken);
+            foreach (var asset in matches)
+            {
+                result.Add(asset.FileHash, asset);
+            }
+        }
+
+        return result;
+    }
+
+    public Task<PhotoAsset?> FindByRelativePathAsync(string relativePath, CancellationToken cancellationToken)
+    {
+        var key = DataContext.ManagedPathKey(relativePath);
+        return context.PhotoAssets.AsNoTracking().SingleOrDefaultAsync(asset =>
+            EF.Property<string>(asset, "NormalizedRelativePath") == key, cancellationToken);
+    }
+
+    public Task<PhotoImportSource?> FindSourceAsync(Guid sourceId, string originalRelativePath, Guid photoAssetId,
+        CancellationToken cancellationToken)
+    {
+        var key = DataContext.NormalizePath(originalRelativePath);
+        return context.PhotoImportSources.AsNoTracking().Include(source => source.PhotoAsset)
+            .SingleOrDefaultAsync(source => source.SourceId == sourceId && source.PhotoAssetId == photoAssetId &&
+                EF.Property<string>(source, "NormalizedOriginalRelativePath") == key, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PhotoImportSource>> GetSourcesAsync(Guid photoAssetId,
+        CancellationToken cancellationToken)
+    {
+        return await context.PhotoImportSources.AsNoTrackingWithIdentityResolution().Include(source => source.PhotoAsset)
+            .Where(source => source.PhotoAssetId == photoAssetId).OrderBy(source => source.OriginalRelativePath)
+            .ThenBy(source => source.Id).ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> TryUpdateRelativePathAsync(Guid id, string expectedRelativePath, string relativePath,
+        CancellationToken cancellationToken)
+    {
+        var key = DataContext.ManagedPathKey(relativePath);
+        try
+        {
+            // ExecuteUpdate bypasses SaveChanges, so update the comparison key in the same statement.
+            return await context.PhotoAssets.Where(asset => asset.Id == id && asset.RelativePath == expectedRelativePath)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(asset => asset.RelativePath, relativePath)
+                    .SetProperty(asset => EF.Property<string>(asset, "NormalizedRelativePath"), key), cancellationToken) == 1;
+        }
+        catch (SqliteException exception) when (exception.SqliteExtendedErrorCode == 2067)
+        {
+            return false;
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation &&
+            exception.ConstraintName == "IX_PhotoAssets_NormalizedRelativePath")
+        {
+            return false;
+        }
+    }
+}

@@ -8,7 +8,16 @@ internal sealed class PhotoRepository(DataContext context) : IPhotoRepository
 {
     public async Task AddAsync(PhotoVersion initialVersion, CancellationToken cancellationToken = default)
     {
-        await context.PhotoVersions.AddAsync(initialVersion, cancellationToken);
+        if (initialVersion.PhotoAssetId == null)
+        {
+            await context.PhotoVersions.AddAsync(initialVersion, cancellationToken);
+            return;
+        }
+
+        // Assets are staged separately or already stored. Do not mark the entire navigation graph as new.
+        cancellationToken.ThrowIfCancellationRequested();
+        context.Entry(initialVersion.Photo).State = EntityState.Added;
+        context.Entry(initialVersion).State = EntityState.Added;
     }
 
     public Task<bool> IsActiveAsync(Guid id, CancellationToken cancellationToken)
@@ -18,7 +27,7 @@ internal sealed class PhotoRepository(DataContext context) : IPhotoRepository
 
     public Task<PhotoVersion?> FindLatestVersionAsync(Guid id, CancellationToken cancellationToken)
     {
-        return context.PhotoVersions.AsNoTracking().Include(version => version.Photo)
+        return context.PhotoVersions.AsNoTracking().Include(version => version.Photo).Include(version => version.PhotoAsset)
             .SingleOrDefaultAsync(version => version.PhotoId == id && version.Photo.DeletedAt == null &&
                 version.SupersededAt == DateTimeOffset.MaxValue, cancellationToken);
     }

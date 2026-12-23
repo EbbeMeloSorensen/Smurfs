@@ -18,9 +18,9 @@ internal sealed class PhotoAssetConfiguration : IEntityTypeConfiguration<PhotoAs
         builder.HasIndex("NormalizedRelativePath").IsUnique();
     }
 
-    private static string NormalizeHash(string hash)
+    internal static string NormalizeHash(string hash)
     {
-        if (hash.Length != 64 || !hash.All(Uri.IsHexDigit))
+        if (hash is null || hash.Length != 64 || !hash.All(Uri.IsHexDigit))
         {
             throw new ArgumentException("Expected a hexadecimal SHA-256 digest.", nameof(hash));
         }

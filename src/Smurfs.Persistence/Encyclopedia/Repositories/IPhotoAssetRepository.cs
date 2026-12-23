@@ -1,0 +1,62 @@
+using Smurfs.Domain.Encyclopedia;
+
+namespace Smurfs.Persistence.Encyclopedia.Repositories;
+
+/// <summary>
+/// Manages image assets and source occurrences without accessing the physical image repository.
+/// </summary>
+/// <remarks>
+/// Reads return committed data. Stage new records in one session and commit with CompleteAsync.
+/// The database enforces checksum, destination and source uniqueness at commit time.
+/// </remarks>
+public interface IPhotoAssetRepository
+{
+    /// <summary>
+    /// Stages an asset for the next unit of work commit.
+    /// </summary>
+    Task AddAsync(PhotoAsset asset, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stages one source occurrence for an asset already stored or staged in this session.
+    /// </summary>
+    Task AddSourceAsync(PhotoImportSource source, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the asset with this stable identity, or null if absent.
+    /// </summary>
+    Task<PhotoAsset?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns the asset matching the full hexadecimal SHA-256 digest, or null if absent.
+    /// </summary>
+    Task<PhotoAsset?> FindByHashAsync(string fileHash, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns matching assets keyed by digest, ignoring case and omitting missing hashes.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, PhotoAsset>> FindByHashesAsync(IEnumerable<string> fileHashes,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Looks up a managed destination using the same case and separator rules as registration.
+    /// </summary>
+    Task<PhotoAsset?> FindByRelativePathAsync(string relativePath, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns the occurrence for a source collection, case-sensitive relative path and asset, or null.
+    /// </summary>
+    Task<PhotoImportSource?> FindSourceAsync(Guid sourceId, string originalRelativePath, Guid photoAssetId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists the recorded source occurrences and their asset for a managed image.
+    /// </summary>
+    Task<IReadOnlyList<PhotoImportSource>> GetSourcesAsync(Guid photoAssetId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Immediately updates the registered location if the asset still has the exact expected path.
+    /// Returns false for a missing asset, stale path or occupied destination. Does not move files or commit staged changes.
+    /// </summary>
+    Task<bool> TryUpdateRelativePathAsync(Guid id, string expectedRelativePath, string relativePath,
+        CancellationToken cancellationToken);
+}

@@ -173,7 +173,7 @@ public abstract class DataContext : DbContext
             switch (entry.Entity)
             {
                 case PhotoAsset asset:
-                    entry.Property("NormalizedRelativePath").CurrentValue = NormalizePath(asset.RelativePath).ToUpperInvariant();
+                    entry.Property("NormalizedRelativePath").CurrentValue = ManagedPathKey(asset.RelativePath);
                     break;
                 case PhotoImportSource source:
                     entry.Property("NormalizedOriginalRelativePath").CurrentValue = NormalizePath(source.OriginalRelativePath);
@@ -182,8 +182,11 @@ public abstract class DataContext : DbContext
         }
     }
 
-    private static string NormalizePath(string path)
+    internal static string ManagedPathKey(string path) => NormalizePath(path).ToUpperInvariant();
+
+    internal static string NormalizePath(string path)
     {
+        ArgumentNullException.ThrowIfNull(path);
         var normalized = path.Replace('\\', '/');
         if (string.IsNullOrWhiteSpace(normalized) || normalized.Contains(':') ||
             normalized.Split('/').Any(part => part is "" or "." or ".."))

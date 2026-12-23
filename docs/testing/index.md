@@ -53,3 +53,5 @@ LinuxTokenStoreTests exercises owner-only directory/file creation, saved tokens 
 - Add unit fixtures for missing metadata, local year boundaries, scans, checksum groups and collisions. Test providers against temporary repositories.
 - Exercise authenticated API registration with isolated persistence, retries and failure injection. Compare re-exported history after recovery. Keep existing format 6 and older restore fixtures as regression checks.
 - Verify offline handover on a separate machine and access control against private test storage when those features exist. Human acceptance is pending.
+
+Managed photo repository tests use migrated in-memory SQLite sessions to verify atomic registration, detached reuse, uniqueness failures, hash batching, provenance lookups and conditional path changes. These tests do not move images or exercise a live PostgreSQL server.
