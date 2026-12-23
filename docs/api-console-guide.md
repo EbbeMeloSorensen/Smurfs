@@ -87,21 +87,43 @@ You can stop here or run the same read-only command on a small folder of your ow
 
 ## 3. Start a disposable API
 
-**Use a separate test database for this exercise.** Starting the API applies migrations automatically. Steps 4 and 6 write sample records. Do not point these commands at a real catalog.
+**Use a separate test database for this exercise.** Starting the API applies migrations automatically. Steps 4 and 6 write sample records. If you are resuming a previous exercise, use [Session recovery](#session-recovery) to reopen its database instead.
 
-Open **Terminal B** at the same repository root. This command uses a new SQLite filename, enables the Development sample accounts and listens only on this computer. The HTTP address is for this local exercise. Use trusted HTTPS for a remote API.
+Open **Terminal B** at the repository root. Leave Terminal A open. Build the API and choose a new temporary SQLite filename. Copy the full path printed by `$db` somewhere you can find it after closing the terminal.
 
 ```powershell
 dotnet build src/Smurfs.API
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $db = Join-Path ([IO.Path]::GetTempPath()) ("smurfs-{0}.db" -f [guid]::NewGuid())
 $db
-dotnet run --no-build --no-launch-profile --project src/Smurfs.API -- `
-    --urls http://127.0.0.1:52741 --Database:Provider Sqlite `
-    --ConnectionStrings:Sqlite "Data Source=$db"
 ```
 
-Record the printed `$db` path so you can reopen the same database. Leave Terminal B running. Check that the server reports `Now listening on: http://127.0.0.1:52741` before proceeding. If the port is occupied, choose a free port in **both** terminals and restart the test API. Do not continue against the process already using that port.
+Once the build succeeds, paste the following command into **Terminal B as one line**. It may wrap visually. Keep the `--` before `--urls` so the API receives the port, database and logging options together. The HTTP address is for this local exercise only. Use trusted HTTPS for a remote API.
+
+```powershell
+dotnet run --no-build --no-launch-profile --project src/Smurfs.API -- --urls http://127.0.0.1:52741 --Database:Provider Sqlite --ConnectionStrings:Sqlite "Data Source=$db" --Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Connection Debug
+```
+
+### Verify the port and database before signing in
+
+1. **Check the listening address in Terminal B.** Wait for `Now listening on: http://127.0.0.1:52741`. If you see `http://localhost:5000` or another unexpected address, stop this run with Ctrl+C. Check that `$db` still holds your test path and paste the complete launch command again.
+2. **Check the database path in Terminal B.** The final logging option prints connection details. Scroll up or search for `Opened connection to database`. Compare the full path after `on server` with the path printed by `$db`. They must match. In SQLite, `main` is the database alias. The path identifies the file. If you see `Smurfs_API.db`, another file or no matching connection message, stop before making any changes.
+3. **Check the API from Terminal A.** Leave Terminal B running. Run the read-only request below in Terminal A. It checks that the service on this port advertises the photo registration endpoint. It sends no credentials and creates no records.
+
+```powershell
+$base = 'http://127.0.0.1:52741/'
+$api = Invoke-RestMethod -Uri "${base}swagger/v1/swagger.json" -TimeoutSec 5 -ErrorAction Stop
+$api.paths.PSObject.Properties.Name -contains '/api/photoregistrations'
+```
+
+Expect **True**. The following example shows the two messages to look for in Terminal B. Your username and generated filename will differ, and other log lines may appear between them.
+
+```text
+Opened connection to database 'main' on server 'C:\Users\Alex\AppData\Local\Temp\smurfs-d307200e-38c1-4188-a7ec-93799b6830f9.db'.
+Now listening on: http://127.0.0.1:52741
+```
+
+If the request fails or returns False, do not send the login request yet. Check that Terminal B is still running and that both URLs match. If port 52741 is occupied, choose a free port and use it in the launch command, the check above and step 4. A successful request alone cannot tell you which database is open.
 
 ## 4. Sign in and try the catalog
 
@@ -288,15 +310,13 @@ Match the path to the one printed in step 3. Only open a database you recognize 
 $db = Read-Host 'Full path to your existing tutorial .db file'
 if (Test-Path -LiteralPath $db -PathType Leaf) {
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
-    dotnet run --no-build --no-launch-profile --project src/Smurfs.API -- `
-        --urls http://127.0.0.1:52741 --Database:Provider Sqlite `
-        --ConnectionStrings:Sqlite "Data Source=$db;Mode=ReadWrite"
+    dotnet run --no-build --no-launch-profile --project src/Smurfs.API -- --urls http://127.0.0.1:52741 --Database:Provider Sqlite --ConnectionStrings:Sqlite "Data Source=$db;Mode=ReadWrite" --Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Connection Debug
 } else {
     Write-Error 'Database not found. Check the original path.'
 }
 ```
 
-`Mode=ReadWrite` prevents SQLite from creating a blank database if the file disappears. If you chose a different port, use it here and in step 4. Wait for the listening message.
+`Mode=ReadWrite` prevents SQLite from creating a blank database if the file disappears. If you chose a different port, use it here and in step 4. Repeat the [port and database checks](#verify-the-port-and-database-before-signing-in) before signing in.
 
 ### Reconnect and resume
 
@@ -359,7 +379,7 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 | Exit code 2 | Run the verb with `--help`. Check quoting, the required source path and the GUID. A source ID requires `--repository`. |
 | Exit code 1 with a report | Read the diagnostics and the summary's `failures` and `sizeMismatches`. Some source files may have been inaccessible. |
 | Exit code 1 with no report | Check the API address, availability, login and token. A failed catalog request suppresses the incomplete plan. |
-| Connection refused or certificate failure | Compare the listening URL in Terminal B with `Api__BaseUrl`. For HTTPS, use a trusted development certificate. |
+| Connection refused or certificate failure | Repeat the [port and database checks](#verify-the-port-and-database-before-signing-in) and compare the listening URL with `Api__BaseUrl`. For HTTPS, use a trusted development certificate. |
 | 401 after restarting the Development API | Sign in again. A new temporary signing key can invalidate earlier tokens. Check whether an environment token overrides your saved login. |
 | No matches after registration | Check the API address and database. A new Terminal B setup creates a fresh database. Legacy registrations with only a path or hash are outside managed asset lookup. |
 | The scan appears slow | Every readable file is hashed. Repository mode buffers rows until the API checks complete. Start with a small local folder. |
