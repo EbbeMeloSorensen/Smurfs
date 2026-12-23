@@ -1,0 +1,162 @@
+using Smurfs.Application.Encyclopedia.Inventory;
+
+namespace Smurfs.Infrastructure.Photos;
+
+/// <summary>
+/// Inspects an existing local repository. These read-only checks must be repeated at publication time.
+/// </summary>
+public sealed class LocalPhotoRepository : IPhotoRepositoryStorage
+{
+    private readonly string _root;
+
+    private readonly IPhotoChecksumCalculator _checksums;
+
+    /// <summary>
+    /// Opens an absolute, existing repository directory without creating any part of it.
+    /// </summary>
+    public LocalPhotoRepository(string root, IPhotoChecksumCalculator checksums)
+    {
+        if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root) || root.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            throw new ArgumentException("PhotoRepository:Root must be an absolute local directory.");
+        }
+
+        _root = CheckDirectory(root);
+        _checksums = checksums;
+    }
+
+    /// <inheritdoc />
+    public void ValidateSource(string source)
+    {
+        var input = CheckDirectory(source);
+        if (Contains(input, _root) || Contains(_root, input))
+        {
+            throw new ArgumentException("The photo source and repository must be separate, non-overlapping directories.");
+        }
+    }
+
+    /// <inheritdoc />
+    public bool IsOccupied(string relativePath) => Resolve(relativePath) != null;
+
+    /// <inheritdoc />
+    public OriginalStatus Verify(string relativePath, long size, string sha256)
+    {
+        var file = Resolve(relativePath);
+        if (file == null)
+        {
+            return OriginalStatus.Missing;
+        }
+
+        using var stream = File.OpenRead(file);
+        return stream.Length == size && string.Equals(_checksums.ComputeSha256(stream), sha256, StringComparison.OrdinalIgnoreCase)
+            && stream.Length == size ? OriginalStatus.Verified : OriginalStatus.Mismatch;
+    }
+
+    private string? Resolve(string relativePath)
+    {
+        var parts = relativePath.Replace('\\', '/').Split('/');
+        if (parts.Length != 3 || !parts[0].Equals("Originals", StringComparison.OrdinalIgnoreCase) ||
+            !(parts[1].Equals("UnknownYear", StringComparison.OrdinalIgnoreCase) ||
+              (parts[1].Length == 4 && parts[1] != "0000" && parts[1].All(char.IsAsciiDigit))) ||
+            !ValidName(parts[2]))
+        {
+            throw new ArgumentException("Expected a safe Originals/<year or UnknownYear>/<filename> destination.");
+        }
+
+        var current = CheckDirectory(_root);
+        for (var index = 0; index < parts.Length; index++)
+        {
+            var next = Path.GetFullPath(Path.Combine(current, parts[index]));
+            if (!Contains(_root, next))
+            {
+                throw new ArgumentException("The destination escapes the photo repository.");
+            }
+
+            // The catalog compares paths without case distinctions, including on case-sensitive disks.
+            if (!OperatingSystem.IsWindows())
+            {
+                var matches = Directory.EnumerateFileSystemEntries(current)
+                    .Where(entry => string.Equals(Path.GetFileName(entry), parts[index], StringComparison.OrdinalIgnoreCase))
+                    .Take(2).ToArray();
+                if (matches.Length > 1 || (matches.Length == 1 && matches[0] != next && index < parts.Length - 1))
+                {
+                    throw new IOException("Ambiguous casing in the physical repository. Reconcile the destination.");
+                }
+
+                if (matches.Length == 1)
+                {
+                    next = matches[0];
+                }
+            }
+
+            FileAttributes attributes;
+            try
+            {
+                attributes = File.GetAttributes(next);
+            }
+            catch (FileNotFoundException)
+            {
+                return null;
+            }
+
+            RejectLink(attributes);
+            if (attributes.HasFlag(FileAttributes.Directory) != (index < parts.Length - 1))
+            {
+                throw new IOException("A file or directory blocks the expected repository layout.");
+            }
+
+            current = next;
+        }
+
+        return current;
+    }
+
+    private static bool ValidName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.EndsWith('.') || name.EndsWith(' ') ||
+            name.Any(c => char.IsControl(c) || "<>:\"|?*".Contains(c)))
+        {
+            return false;
+        }
+
+        var stem = name.Split('.')[0].TrimEnd().ToUpperInvariant();
+        return stem is not ("CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$") &&
+            !(stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) ||
+                stem.StartsWith("LPT", StringComparison.Ordinal)) && "0123456789\u00b9\u00b2\u00b3".Contains(stem[3]));
+    }
+
+    private static string CheckDirectory(string path)
+    {
+        var directory = new DirectoryInfo(Path.GetFullPath(path));
+        var ancestors = new Stack<DirectoryInfo>();
+        for (var node = directory; node != null; node = node.Parent)
+        {
+            ancestors.Push(node);
+        }
+
+        while (ancestors.TryPop(out var folder))
+        {
+            var attributes = File.GetAttributes(folder.FullName);
+            RejectLink(attributes);
+            if (!attributes.HasFlag(FileAttributes.Directory))
+            {
+                throw new IOException("Expected an existing directory for the photo source or repository.");
+            }
+        }
+
+        return Path.TrimEndingDirectorySeparator(directory.FullName);
+    }
+
+    private static void RejectLink(FileAttributes attributes)
+    {
+        if (attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            throw new IOException("Photo repository paths cannot cross symbolic links, junctions or other reparse points.");
+        }
+    }
+
+    private static bool Contains(string parent, string path) =>
+        string.Equals(parent, path, StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith(Path.EndsInDirectorySeparator(parent) ? parent : parent + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase);
+}

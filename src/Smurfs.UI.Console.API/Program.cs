@@ -30,9 +30,23 @@ internal static class Program
             return Task.FromResult(2);
         }
 
+        try
+        {
+            using var settings = new ConfigurationManager();
+            settings.SetBasePath(AppContext.BaseDirectory)
+                .AddJsonFile("appsettings.json", optional: true)
+                .AddEnvironmentVariables();
+            options.RepositoryRoot ??= settings["PhotoRepository:Root"];
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            System.Console.Error.WriteLine(exception.Message);
+            return Task.FromResult(1);
+        }
+
         return options.Repository
             ? RunAsync(console => console.InventoryAsync(options))
-            : Task.FromResult(PhotoInventoryCommand.Run(options.Source, System.Console.Out, System.Console.Error));
+            : Task.FromResult(PhotoInventoryCommand.Run(options.Source, System.Console.Out, System.Console.Error, options.RepositoryRoot));
     }
 
     private static async Task<int> RunAsync(Func<ApiConsole, Task<int>> operation)

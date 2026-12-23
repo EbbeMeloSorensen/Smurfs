@@ -21,6 +21,12 @@ public sealed class InventoryPhotos
     public bool Repository { get; set; }
 
     /// <summary>
+    /// Gets or sets the existing local repository directory for physical destination checks.
+    /// </summary>
+    [Option("repository-root", HelpText = "Check local destinations under an existing absolute repository path. No files are written.")]
+    public string? RepositoryRoot { get; set; }
+
+    /// <summary>
     /// Gets or sets the stable source collection ID for optional provenance checks.
     /// </summary>
     [Option("source-id", HelpText = "With --repository, check each matching original's source occurrence using this GUID.")]

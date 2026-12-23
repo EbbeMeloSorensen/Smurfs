@@ -237,6 +237,20 @@ $after[-1].repository
 
 Expect **1 registered asset, 2 matching files, 1 proposed asset, 1 recorded source, 1 new source and 1 collision**. The preview has added no records. Repeat it to see the same counts. For a useful comparison, run `dotnet $app inventory-photos --source $source --repository` without the source ID. Matching assets remain visible but the source checks are blank.
 
+### Optional exercise with a local repository
+
+In Terminal A, create an empty sibling of the inbox. Use the same `$source` and `@preview` as before. If you have configured `PhotoRepository__Root` or `PhotoRepository:Root` in appsettings.json, that setting also affects earlier steps. Run the main exercise without a configured root for the expected results.
+
+```powershell
+$root = Join-Path $lab 'Repository'
+[IO.Directory]::CreateDirectory($root) | Out-Null
+dotnet $app inventory-photos --source $source --repository-root $root
+dotnet $app @preview --repository-root $root
+$LASTEXITCODE
+```
+
+The offline command reports `localStatus` of `available` for proposed files. The authenticated preview reports `missing` for both copies of the registered image and exits **1**. This is expected because step 6 recorded the original in SQLite without copying its bytes. The folder stays empty. See [local repository checks](behavioral/api-console.md#local-photo-repository) for the other results.
+
 ## 8. Finish the exercise
 
 Stop the test API in Terminal B with Ctrl+C. Use `$db` there and `$lab` in Terminal A to locate the disposable database and the folder containing the GIFs, reports and source ID. After checking those paths, you can remove the test files in File Explorer. Close the two dedicated terminals to discard the session variables. This exercise did not save a login, so no logout is needed.

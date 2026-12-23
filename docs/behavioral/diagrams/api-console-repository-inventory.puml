@@ -5,6 +5,7 @@ participant Program
 participant ApiConsole as CLI
 participant PhotoInventoryCommand as Command
 participant RepositoryInventory as Preview
+participant LocalPhotoRepository as Disk
 participant PhotoInventory as Scan
 participant SmurfsApiClient as Client
 participant PhotoAssetsController as API
@@ -17,6 +18,9 @@ else credentials available
   CLI -> Client : UseAccessToken
   CLI -> Command : RunRepositoryAsync
   Command -> Preview : RunAsync with optional source ID
+  opt local root configured
+    Preview -> Disk : Validate source separation
+  end
   Preview -> Scan : Inspect source files, group equal hashes
   Scan --> Preview : Entries and local counts
   Preview -> Client : Find originals by distinct digest
@@ -28,7 +32,11 @@ else credentials available
     alt matching digest with inconsistent size
       Preview -> Command : Report mismatch, suppress destination
     else matching original
-      Preview -> Preview : Reuse registered relative path
+      opt local root configured
+        Preview -> Disk : Verify size and SHA-256 once per asset
+        Disk --> Preview : Verified, missing or mismatch
+      end
+      Preview -> Preview : Suppress missing or mismatched destinations
       opt source ID specified
         Preview -> Client : Check exact occurrence
         Client -> API : POST sources/exists
@@ -37,7 +45,10 @@ else credentials available
     else first eligible new digest
       loop Until a free candidate is found
         Preview -> Preview : Skip paths already reserved in this run
-        Preview -> Client : Check candidate
+        opt local root configured
+          Preview -> Disk : Reject unsafe paths and skip occupied names
+        end
+        Preview -> Client : Check free candidate
         Client -> API : POST by-path
         API --> Client : Registered asset or 404
       end

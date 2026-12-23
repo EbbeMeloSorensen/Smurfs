@@ -5,6 +5,8 @@ skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
 title Offline and repository-aware photo inventory (implemented)
 component "Smurfs.Application" as App {
+  interface IPhotoRepositoryStorage
+  enum OriginalStatus
   interface IPhotoInventorySource
   interface IPhotoChecksumCalculator
   interface IPhotoInventoryCatalog
@@ -21,6 +23,7 @@ component "Smurfs.Application" as App {
   class InventorySummary
 }
 component "Smurfs.Infrastructure.Photos" as Infra {
+  class LocalPhotoRepository
   class "FileSystemPhotoInventorySource" as FS
   class "Sha256PhotoChecksumCalculator" as Hash
   class "PhotoMetadataReader" as Reader
@@ -76,4 +79,9 @@ Command ..> InventoryEntry : serializes
 Command ..> InventorySummary : serializes
 Command ..> FS : creates
 Command ..> Reader : creates
+Command ..> LocalPhotoRepository : creates when configured
+LocalPhotoRepository ..|> IPhotoRepositoryStorage
+LocalPhotoRepository --> IPhotoChecksumCalculator
+IPhotoRepositoryStorage ..> OriginalStatus
+RepositoryInventory --> IPhotoRepositoryStorage
 @enduml

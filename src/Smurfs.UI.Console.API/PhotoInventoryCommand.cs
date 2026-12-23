@@ -6,14 +6,14 @@ namespace Smurfs.UI.Console.API;
 
 internal static class PhotoInventoryCommand
 {
-    internal static int Run(string source, TextWriter output, TextWriter error) =>
-        RunAsync(source, null, null, output, error).GetAwaiter().GetResult();
+    internal static int Run(string source, TextWriter output, TextWriter error, string? root = null) =>
+        RunAsync(source, null, null, output, error, root).GetAwaiter().GetResult();
 
     internal static Task<int> RunRepositoryAsync(string source, Guid? sourceId, IPhotoInventoryCatalog catalog,
-        TextWriter output, TextWriter error) => RunAsync(source, sourceId, catalog, output, error);
+        TextWriter output, TextWriter error, string? root = null) => RunAsync(source, sourceId, catalog, output, error, root);
 
     private static async Task<int> RunAsync(string source, Guid? sourceId, IPhotoInventoryCatalog? catalog,
-        TextWriter output, TextWriter error)
+        TextWriter output, TextWriter error, string? root)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -23,18 +23,19 @@ internal static class PhotoInventoryCommand
 
         try
         {
-            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(),
-                new Sha256PhotoChecksumCalculator());
+            var checksums = new Sha256PhotoChecksumCalculator();
+            var storage = root == null ? null : new LocalPhotoRepository(root, checksums);
+            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(), checksums);
             void Emit(InventoryEntry entry) => output.WriteLine(JsonSerializer.Serialize(entry, JsonSerializerOptions.Web));
             void Report(string path, string message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}");
 
-            var summary = catalog == null
+            var summary = catalog == null && storage == null
                 ? inventory.Run(source, Emit, Report)
-                : await new RepositoryInventory(inventory, catalog).RunAsync(source, sourceId, Emit, Report);
+                : await new RepositoryInventory(inventory, catalog, storage).RunAsync(source, sourceId, Emit, Report);
             output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
             return summary.Failures == 0 ? 0 : 1;
         }
-        catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
             error.WriteLine(exception.Message);
             return 1;

@@ -102,6 +102,65 @@ public sealed partial class PhotoAssetApiTests
     }
 
     /// <summary>
+    /// Verifies actual bytes for a catalog match and withholds suggestions on missing or damaged originals.
+    /// </summary>
+    [Fact]
+    public async Task InventoryChecksPhysicalOriginals()
+    {
+        var lab = Directory.CreateTempSubdirectory();
+        try
+        {
+            var source = lab.CreateSubdirectory("Inbox");
+            var root = lab.CreateSubdirectory("Repository");
+            var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
+            File.WriteAllBytes(Path.Combine(source.FullName, "copy.tif"), bytes);
+            var registered = await _client.RegisterPhotoAsync(new RegisterPhoto.Command
+            {
+                OperationId = Guid.NewGuid(),
+                SourceId = _sourceId,
+                OriginalRelativePath = "copy.tif",
+                FilePath = "Originals/2020/Scan.tif",
+                FileHash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
+                FileType = "TIFF",
+                FileSize = bytes.Length
+            });
+
+            async Task CheckAsync(string status, int exit)
+            {
+                var output = new StringWriter();
+                var error = new StringWriter();
+                var result = await PhotoInventoryCommand.RunRepositoryAsync(source.FullName, _sourceId, _client,
+                    output, error, root.FullName);
+                Assert.Equal(exit, result);
+                var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+                var row = JsonSerializer.Deserialize<InventoryEntry>(lines[0], JsonSerializerOptions.Web)!;
+                Assert.Equal(status, row.LocalStatus);
+                Assert.Equal(registered.PhotoAssetId, row.Repository?.PhotoAssetId);
+                Assert.Equal(exit == 0 ? "Originals/2020/Scan.tif" : null, row.SuggestedDestination);
+                Assert.Equal(exit, JsonSerializer.Deserialize<InventorySummary>(lines[1], JsonSerializerOptions.Web)!.Failures);
+                Assert.Equal(exit == 0, error.ToString().Length == 0);
+            }
+
+            await CheckAsync("missing", 1);
+            Assert.Empty(root.GetFileSystemInfos());
+            var file = Path.Combine(root.CreateSubdirectory("Originals/2020").FullName, "Scan.tif");
+            File.WriteAllBytes(file, bytes);
+            await CheckAsync("verified", 0);
+            bytes[98] ^= 1;
+            File.WriteAllBytes(file, bytes);
+            await CheckAsync("mismatch", 1);
+            Assert.Equal(bytes, File.ReadAllBytes(file));
+            File.WriteAllBytes(file, [1]);
+            await CheckAsync("mismatch", 1);
+            Assert.Single(await _client.GetPhotoImportSourcesAsync(registered.PhotoAssetId));
+        }
+        finally
+        {
+            lab.Delete(true);
+        }
+    }
+
+    /// <summary>
     /// Prevents reuse when the registered size disagrees with a matching digest.
     /// </summary>
     [Fact]

@@ -1,5 +1,5 @@
 @startuml
-title API console - offline photo inventory
+title API console - offline photo inventory without a local repository root
 actor Operator
 participant PhotoInventoryCommand as CLI
 participant PhotoInventory as Inventory

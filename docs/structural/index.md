@@ -101,6 +101,8 @@ Source: [api-client.puml](diagrams/api-client.puml). Components denote assemblie
 
 The [authenticated preview](../behavioral/api-console.md#repository-inventory) reuses the scanner below. `RepositoryInventory` collects local metadata and digest groups without assigning offline destinations. It uses the application-owned `IPhotoInventoryCatalog` implemented by `SmurfsApiClient`. Its three methods expose only digest, destination and occurrence lookups. The planner reserves existing paths and chooses among the same filename candidates as offline mode. It buffers metadata and result rows, never image contents, while awaiting API responses.
 
+The application defines `IPhotoRepositoryStorage`. When a root is configured, the console supplies `LocalPhotoRepository` from Smurfs.Infrastructure.Photos. `RepositoryInventory` checks source separation, consults storage for candidate names and verifies each matching registered original once per preview. The catalog dependency is optional for local checks. The absolute root stays on the client.
+
 ## Offline photo inventory
 
 ![Implemented inventory dependencies](../_generated/diagrams/structural/diagrams/photo-inventory.svg)

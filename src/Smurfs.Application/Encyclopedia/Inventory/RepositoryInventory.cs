@@ -37,7 +37,8 @@ public sealed record RepositoryTotals(Guid? SourceId, int RegisteredAssets, int 
 /// <summary>
 /// Plans a read-only inventory against registered assets. No rows are emitted until all API reads succeed.
 /// </summary>
-public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventoryCatalog catalog)
+public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventoryCatalog? catalog,
+    IPhotoRepositoryStorage? storage = null)
 {
     /// <summary>
     /// Preserves source traversal and duplicate ordering, using the registered destination for matching bytes.
@@ -50,15 +51,25 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
             throw new ArgumentException("Supply a nonempty source ID.", nameof(sourceId));
         }
 
+        if (catalog == null && (storage == null || sourceId != null))
+        {
+            throw new ArgumentException("Local preview requires a repository root and no source ID.");
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
+        storage?.ValidateSource(root);
         var rows = new List<InventoryEntry>();
         var summary = inventory.Scan(root, entry =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             rows.Add(entry);
         }, report, planDestinations: false);
-        var hashes = rows.Select(row => row.Sha256).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
-        var matches = await catalog.FindPhotoAssetsByHashesAsync(hashes, cancellationToken);
+        var hashes = rows.Select(row => row.Sha256).OfType<string>().Distinct(StringComparer.Ordinal);
+        var matches = catalog == null
+            ? new Dictionary<string, PhotoAssetDto>()
+            : await catalog.FindPhotoAssetsByHashesAsync(hashes, cancellationToken);
+        var verified = new Dictionary<Guid, OriginalStatus>();
+        var localFailures = 0;
         var reserved = new HashSet<string>(matches.Values.Select(a => a.RelativePath.Replace('\\', '/')),
             StringComparer.OrdinalIgnoreCase);
         var plans = new Dictionary<string, (string? Destination, bool Collision)>(StringComparer.Ordinal);
@@ -76,6 +87,7 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
             var row = rows[index];
             RepositoryMatch match;
             string? destination = null;
+            string? localStatus = null;
             if (row.Sha256 is not { } hash)
             {
                 match = new("notChecked", null, null, false);
@@ -94,7 +106,31 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
                     registeredFiles++;
                     destination = asset.RelativePath;
                     bool? recorded = null;
-                    if (sourceId is { } collection)
+                    if (storage != null)
+                    {
+                        if (!verified.TryGetValue(asset.Id, out var status))
+                        {
+                            status = storage.Verify(asset.RelativePath, asset.FileSize, hash);
+                            verified.Add(asset.Id, status);
+                        }
+
+                        localStatus = status switch
+                        {
+                            OriginalStatus.Verified => "verified",
+                            OriginalStatus.Missing => "missing",
+                            _ => "mismatch"
+                        };
+                        if (status != OriginalStatus.Verified)
+                        {
+                            destination = null;
+                            localFailures++;
+                            report(row.Path, status == OriginalStatus.Missing
+                                ? "The registered original is missing from the local repository."
+                                : "The local original does not match the registered size or SHA-256.");
+                        }
+                    }
+
+                    if (catalog != null && sourceId is { } collection)
                     {
                         recorded = await catalog.PhotoImportSourceExistsAsync(collection, row.Path, asset.Id, cancellationToken);
                         if (recorded.Value)
@@ -128,10 +164,19 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
                 }
 
                 destination = plan.Destination;
+                if (storage != null && destination != null)
+                {
+                    localStatus = "available";
+                }
                 match = new(destination == null ? "unrecognized" : "new", null, null, plan.Collision);
             }
 
-            rows[index] = row with { SuggestedDestination = destination, Repository = match };
+            rows[index] = row with
+            {
+                SuggestedDestination = destination,
+                Repository = catalog == null ? null : match,
+                LocalStatus = localStatus
+            };
         }
 
         foreach (var row in rows)
@@ -141,8 +186,8 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
 
         return summary with
         {
-            Failures = summary.Failures + mismatches,
-            Repository = new RepositoryTotals(sourceId, registered.Count, registeredFiles, proposed, recordedSources,
+            Failures = summary.Failures + mismatches + localFailures,
+            Repository = catalog == null ? null : new RepositoryTotals(sourceId, registered.Count, registeredFiles, proposed, recordedSources,
                 newSources, collisions, mismatches)
         };
     }
@@ -154,7 +199,8 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
         foreach (var candidate in InventoryPreview.Candidates(row.FileName, row.Metadata.CaptureYear, hash))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (reserved.Add(candidate) && await catalog.FindPhotoAssetByPathAsync(candidate, cancellationToken) == null)
+            if (reserved.Add(candidate) && storage?.IsOccupied(candidate) != true &&
+                (catalog == null || await catalog.FindPhotoAssetByPathAsync(candidate, cancellationToken) == null))
             {
                 return (candidate, collision);
             }

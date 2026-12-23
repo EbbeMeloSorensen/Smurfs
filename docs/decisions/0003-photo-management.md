@@ -68,7 +68,7 @@ The [requirements](../requirements/index.md#managed-family-photos), [use cases](
 | 5. Verified local import | Exercise copying, registration, interruption and retries on fixtures. Add integrity checking before relocation. |
 | Later increments | Add corrections and relocation, associations, portable family export and private delivery independently. Defer visual similarity review and optional cloud originals. |
 
-Review each increment with its own tests and client-specific behavior diagrams before expanding scope. The default inventory implements increments 1 through 3 against an empty destination. Increment 4h adds an opt-in [repository preview](../behavioral/api-console.md#repository-inventory) using authenticated lookups. The local import command and physical repository checks remain planned.
+Review each increment with its own tests and client-specific behavior diagrams before expanding scope. The default inventory implements increments 1 through 3 against an empty destination. Increment 4h adds an opt-in [repository preview](../behavioral/api-console.md#repository-inventory) using authenticated lookups. Increment 5a adds [read-only local checks](../behavioral/api-console.md#local-photo-repository) for configured destinations and registered originals. Verified copying and import remain planned.
 
 ## Review
 

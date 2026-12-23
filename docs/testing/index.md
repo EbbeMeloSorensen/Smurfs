@@ -20,6 +20,10 @@ The plan covers console and desktop workflows, JWT API access, WebClient create/
 - **Defects and deviations** — Record the requirement and case IDs, version, environment, expected and observed results, and reproduction steps. Link the defect or approval for a deviation. Rerun the affected checks after a fix.
 - **Reporting** — Use the [execution record template](execution-record.md) for manual runs. Automated results are separate evidence. No manual result is implied by the build.
 
+## Local photo repository
+
+`LocalPhotoRepositoryTests` runs the console with temporary sibling folders and exercises configuration precedence, suffix selection, source separation, unsafe paths, blocked directories and junctions or symbolic links. `InventoryChecksPhysicalOriginals` combines the SQLite API fixture with local files to distinguish missing, verified, truncated and same-length altered originals.
+
 ## Existing automated suite
 
 The tests in `tests/Smurf.Persistence.EFCore.AppData.UnitTest` exercise repository predicates, tracking, staged writes, disposal, cancellation, fresh-schema migration, snapshot agreement, Village and Pet round trips, and tracked and untracked Pet deletion. Relevant methods are indexed in the matrix. The SQLite tests use `SqliteDataContext` and its matching migration set. Provider migration tests check isolated discovery and snapshot agreement for both SQLite and PostgreSQL without opening a PostgreSQL connection. Identity provider tests verify its migration discovery and snapshots, account creation and password checks through the shared context registration, and repeatable migration of Identity and AppData in one SQLite database. Live PostgreSQL migration application remains a separate integration check. Initializer reruns are covered on SQLite. These tests do not exercise console parsing, WPF dialogs/navigation, live PostgreSQL migration application, or formal user acceptance. The create-handler integration test checks catalog rejection at name boundaries, an additional draft rule, and a successful SQLite write. A referenced integration test can establish only part of a product requirement.

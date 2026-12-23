@@ -196,6 +196,7 @@ Start with the [API Console user guide](docs/api-console-guide.md) to create a d
 
 ```powershell
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images"
+dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images" --repository-root "D:\Photos"
 ```
 
 Append `--repository` after signing in to compare with registered assets. Optionally add `--source-id` and a stable collection GUID to check import provenance. Neither mode copies or registers files.

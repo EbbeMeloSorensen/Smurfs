@@ -82,6 +82,12 @@ public sealed record InventoryEntry(string Path, string FileName, long SizeBytes
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RepositoryMatch? Repository { get; init; }
+
+    /// <summary>
+    /// Gets the local destination check when a physical repository was consulted.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LocalStatus { get; init; }
 }
 
 /// <summary>

@@ -25,7 +25,7 @@ Standard output contains one JSON object per line, followed by a summary. Paths 
 
 **Summary.** `uniqueFiles` counts distinct successful hashes. `duplicateGroups` counts hashes seen at least twice. `duplicateFiles` and `duplicateBytes` count only occurrences after the first. Three identical 10-byte files contribute one unique file, one group, two extra files and 20 duplicate bytes. No files are removed.
 
-**Path preview.** For `read` and `partial` images, `suggestedDestination` uses forward slashes and starts with `Originals/`, followed by the candidate capture year or `UnknownYear`. The first image retains its filename. For different bytes at the same case-insensitive path, append an underscore and eight checksum characters before the extension. Extend by four characters on further conflicts, then use a numeric suffix if necessary. Unrecognized or unreadable files receive no suggestion. This preview assumes an empty destination. It neither probes a managed repository nor checks existing API registrations. Import must recheck actual destinations and accepted dates.
+**Path preview.** For `read` and `partial` images, `suggestedDestination` uses forward slashes and starts with `Originals/`, followed by the candidate capture year or `UnknownYear`. The first image retains its filename. For different bytes at the same case-insensitive path, append an underscore and eight checksum characters before the extension. Extend by four characters on further conflicts, then use a numeric suffix if necessary. Unrecognized or unreadable files receive no suggestion. Without repository options or configuration, the preview assumes an empty destination. It neither probes a managed repository nor checks existing API registrations. Import must recheck actual destinations and accepted dates.
 
 Dimensions describe stored pixels before applying EXIF orientation. GPS uses signed decimal degrees and altitude in metres. EXIF capture and digitization timestamps remain local with the original capture offset separate. A partial original date can supply a candidate year while `dateTaken` remains null. Neither the digitization date, folder nor file timestamp substitutes for capture evidence. The report does not determine final placement.
 
@@ -78,6 +78,24 @@ The command buffers scan records in memory until all catalog reads succeed. A fa
 ![Repository inventory](../_generated/diagrams/behavioral/diagrams/api-console-repository-inventory.svg)
 
 [Diagram source](diagrams/api-console-repository-inventory.puml)
+
+## Local photo repository
+
+Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Omit all three to skip physical checks.
+
+```powershell
+dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Inbox" --repository-root "D:\Photos"
+```
+
+The root alone works offline. Add `--repository` for authenticated catalog checks. Source and repository must be separate in both directions. The console rejects links and junctions in the configured paths and destination components, unsafe filenames and unexpected layouts. It checks files under `Originals/<year or UnknownYear>/<filename>`. Occupied filenames trigger the same checksum suffix rules as scan collisions, even when the file is absent from the catalog.
+
+| Entry field `localStatus` | Meaning |
+| --- | --- |
+| `available` | The proposed name was free during preview. |
+| `verified` | A registered original matched the expected size and SHA-256. |
+| `missing` or `mismatch` | The registered file was absent or its contents differed. Investigate before importing. |
+
+Entries without a physical check omit this field. Missing or mismatched originals lose their suggestion and count as failures per occurrence, with exit code 1. Unsafe paths or failed filesystem access can stop the preview before output. The console creates no folders, reserves no filenames and does not test write permissions. A future importer must revalidate before copying.
 
 ## Setup and lifetime
 
