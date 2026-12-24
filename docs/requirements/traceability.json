@@ -25,9 +25,9 @@
       "status": "Proposed",
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Offline duplicate groups, managed assets and authenticated source occurrence preview",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108"],
-      "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Import orchestration remains planned."
+      "design": ["named-photo-sources", "photo-collections", "photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138"],
+      "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Managed import supports named collections and saved defaults."
     },
     "FR-050": {
       "classification": "Functionality",
@@ -517,7 +517,7 @@
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-read-photo", "webclient-photos", "webclient-managed-details", "api-photo-asset-lookup"],
-      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085"]
+      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085", "WT-086"]
     },
     "FR-042": {
       "classification": "Functionality",
@@ -1376,6 +1376,16 @@
       "path": "behavioral/http-api.md",
       "anchor": "inspect-a-managed-photo"
     },
+    "named-photo-sources": {
+      "title": "Named photo sources",
+      "path": "behavioral/api-console.md",
+      "anchor": "named-photo-sources"
+    },
+    "photo-collections": {
+      "title": "Photo collections",
+      "path": "behavioral/http-api.md",
+      "anchor": "photo-collections"
+    },
     "webclient-photos": {
       "title": "WebClient Photos page",
       "path": "behavioral/http-api.md",
@@ -2052,6 +2062,31 @@
       "title": "Read a managed photo and multiple occurrences",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Inspection.cs",
       "symbol": "InspectsManagedPhotoDetails"
+    },
+    "IT-135": {
+      "title": "Name an existing source",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Collections.cs",
+      "symbol": "PhotoCollectionsAdoptExistingSources"
+    },
+    "IT-136": {
+      "title": "Resolve saved defaults across processes",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Collections.cs",
+      "symbol": "PhotoCollectionsDriveConsoleDefaults"
+    },
+    "IT-137": {
+      "title": "Reject a replacement catalog",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Collections.cs",
+      "symbol": "PhotoCollectionsRejectMismatchedCatalog"
+    },
+    "IT-138": {
+      "title": "Preserve occurrences through schema changes",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetPersistenceTests.cs",
+      "symbol": "PhotoCollectionsMigrationPreservesOccurrences"
+    },
+    "WT-086": {
+      "title": "Inspect named and unnamed sources",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "shows named collections and preserves unnamed source identities"
     },
     "IT-134": {
       "title": "Keep legacy registrations unlinked",

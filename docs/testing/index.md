@@ -77,3 +77,7 @@ LinuxTokenStoreTests exercises owner-only directory/file creation, saved tokens 
 - Verify offline handover on a separate machine and access control against private test storage when those features exist. Human acceptance is pending.
 
 Managed photo repository tests use migrated in-memory SQLite sessions to verify atomic registration, detached reuse, uniqueness failures, hash batching, provenance lookups and conditional path changes. These tests do not move images or exercise a live PostgreSQL server.
+
+## Named photo sources
+
+`PhotoAssetApiTests.Collections.cs` exercises source naming, previous IDs, separate console processes, defaults and catalog replacement. `PhotoCollectionsMigrationPreservesOccurrences` checks SQLite migration and rollback. `Photos.test.tsx` covers named and unnamed provenance.

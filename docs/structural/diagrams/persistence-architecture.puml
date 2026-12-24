@@ -25,6 +25,7 @@ component "Smurfs.Persistence" as SmurfContracts {
   interface IPersonRepository
   interface ITermRepository
   interface IPlaceRepository
+  class PhotoSourceCollection
   class PhotoRegistrationReceipt
   class PhotoRegistrationConflictException
   interface IPhotoAssetRepository
@@ -274,4 +275,7 @@ legend bottom left
   Framework types may still appear in member signatures.
   Domain members and internal relationships: see domain model.
 endlegend
+IPhotoAssetRepository ..> PhotoSourceCollection : lists and stages
+PhotoAssetRepository ..> PhotoSourceCollection
+DataContext ..> PhotoSourceCollection : maps
 @enduml

@@ -6,11 +6,57 @@ Use `Smurfs.UI.Console.API` to browse and create Smurfs or preview and copy a ph
 
 | I want to… | Start here |
 | --- | --- |
+| Import my own photos with saved folders | [Import photos by name](#import-photos-by-name) |
 | Reopen a terminal or recover missing variables | [Session recovery](#session-recovery) |
 | Try a read-only scan | [Build the console](#1-build-the-console) |
 | Sign in to my existing API | [Use your own environment](#use-your-own-environment) |
 | Practice with a private test database | [Start a disposable API](#3-start-a-disposable-api) |
 | Understand a report or fix an error | [Read the results](#read-the-results) or [Troubleshooting](#troubleshooting) |
+
+## Import photos by name
+
+Use this workflow for your own collection. The numbered exercise below uses disposable files and shows the underlying IDs separately. Start the updated API with the database you intend to keep. Check the listening address and database as in [step 3](#3-start-a-disposable-api). Use the same address each time.
+
+Open PowerShell in `src\Smurfs.UI.Console.API\bin\Debug\net10.0` after building the console. Adjust the URL and paths. Both folders must exist and neither may contain the other.
+
+```powershell
+$env:Api__BaseUrl = 'http://127.0.0.1:52741/'
+.\Smurfs.UI.Console.API.exe login
+.\Smurfs.UI.Console.API.exe configure-repository --root 'C:\PhotoTest\Repository'
+```
+
+**Choose one setup command.** For a new collection, run this once.
+
+```powershell
+.\Smurfs.UI.Console.API.exe add-source --name Inbox --folder 'C:\PhotoTest\Inbox'
+```
+
+**Already imported these files using a GUID?** Use the following command instead, supplying the original ID from your saved file or the import provenance in the WebClient. Adjust the file path first. A new ID would record a separate origin for the same files.
+
+```powershell
+$oldId = [guid]((Get-Content -LiteralPath 'C:\PhotoTest\source-id.txt' -Raw -ErrorAction Stop).Trim())
+.\Smurfs.UI.Console.API.exe add-source --name Inbox --folder 'C:\PhotoTest\Inbox' --source-id $oldId
+```
+
+The first local source is the default. Check the folder and preview the proposed destinations before copying anything.
+
+```powershell
+.\Smurfs.UI.Console.API.exe list-sources
+.\Smurfs.UI.Console.API.exe inventory-photos
+```
+
+Look for `localStatus` in the preview. A free destination shows `available`. After import, preview again to see `verified` for a matching original. When the preview looks right, import and check the originals.
+
+```powershell
+.\Smurfs.UI.Console.API.exe import-photos
+.\Smurfs.UI.Console.API.exe check-photos
+```
+
+Open **Photos** in the WebClient and select a managed photo. Compare its repository path with the file under your repository root. Under **Import provenance**, look for **Inbox** and the source-relative path. Expand **Collection ID** if you need the underlying ID.
+
+In a new shell, set the same API URL and repeat the preview and import. Sign in again if the login expired. For another folder, add a second name and select it with `inventory-photos --source Camera` or `import-photos --source Camera`. To switch defaults, repeat the corresponding `add-source` command with `--default`. If you moved Inbox, supply its new folder with `--update-folder`. Changing settings does not move files.
+
+See [Named photo sources](behavioral/api-console.md#named-photo-sources) for configuration scope and backup limits.
 
 ## 1. Build the console
 
@@ -512,7 +558,7 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 | Symptom | What to check |
 | --- | --- |
 | HTTP 415 followed by `-ContentType` being unrecognized | PowerShell sent the request before reading the JSON parameters. For login, paste the complete block from [step 4](#4-sign-in-and-try-the-catalog) again. For registration, check the operation ID before retrying with the existing `$body`. |
-| Exit code 2 | Run the verb with `--help`. Check quoting, the required source path and the GUID. A source ID requires `--repository`. |
+| Exit code 2 | Run the verb with `--help`. Check quoting and `list-sources`. In an explicit folder preview, `--source-id` requires `--repository`. |
 | Exit code 1 with a report | Read the diagnostics and the summary's `failures` and `sizeMismatches`. Some source files may have been inaccessible. |
 | Exit code 1 with no report | Check the API address, availability, login and token. A failed catalog request suppresses the incomplete plan. |
 | Connection refused or certificate failure | Repeat the [port and database checks](#verify-the-port-and-database-before-signing-in) and compare the listening URL with `Api__BaseUrl`. For HTTPS, use a trusted development certificate. |

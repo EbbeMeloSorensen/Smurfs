@@ -9,7 +9,11 @@ participant LocalPhotoRepository as Disk
 participant PhotoInventory as Scan
 participant SmurfsApiClient as Client
 participant PhotoAssetsController as API
-Operator -> Program : inventory-photos --source folder --repository
+Operator -> Program : inventory-photos
+opt Named source or saved default
+  Program -> PhotoProfile : Resolve local folder and repository
+  Program -> Catalog : Verify name and ID
+end
 Program -> CLI : Run with configured API
 CLI -> CLI : Resolve environment or stored token
 alt missing credentials

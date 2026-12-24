@@ -311,6 +311,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Actor and goal** — An authenticated operator inspects a registered photo.
 - **Scenario** — Supply the photo ID and optional knowledge instant. The API returns the file path and metadata for the visible version. For linked originals, [inspect the current managed location and import occurrences](../behavioral/http-api.md#inspect-a-managed-photo) in the WebClient.
 - **Exceptions** — An unknown or unavailable photo returns 404. An invalid instant returns 400.
+- Inspect a named collection or the ID of an unnamed import in photo provenance.
 - **Requirements** — See the [UC-040 mapping](../_generated/traceability.md#uc-040).
 
 ## UC-041 Update a photo
@@ -339,6 +340,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Actor and goal** — Catalog operator. Preview a collection before migration.
 - **Scenario** — Run [inventory-photos](../behavioral/api-console.md#offline-photo-inventory) on nested folders or the inbox. Review relative paths, file sizes and failures. Review available image dimensions, camera, capture and GPS evidence. Compare SHA-256 values, duplicate references and provisional paths within this scan. Configure a [local repository](../behavioral/api-console.md#local-photo-repository) to check disk collisions and verify matched originals. Optionally compare [registered assets and source occurrences](../behavioral/api-console.md#repository-inventory) before deciding which originals need copying.
 - **Exceptions** — Report inaccessible or unsupported inputs and unresolved dates separately. Leave the source untouched.
+- Select a named source or accept the saved default to include repository checks.
 - **Requirements** — See the [UC-044 mapping](../_generated/traceability.md#uc-044).
 
 ## UC-045 Import local originals
@@ -346,6 +348,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Actor and goal** — Catalog operator. Bring existing files or new contributions into managed storage.
 - **Scenario** — Review a dry run and run [managed photo import](../behavioral/api-console.md#managed-photo-import) with a stable source ID. The console verifies local copies before registering each occurrence. Review the import report. The API registration step now accepts a stable operation ID and lets the caller recover a committed result after an interruption.
 - **Exceptions** — Resolve collisions without overwrite. Rerun the same command to [resume interrupted imports](../behavioral/api-console.md#recover-an-interrupted-import). Preserve unresolved checkpoints for reconciliation.
+- Reuse the saved repository and collection ID across imports and folder moves.
 - **Requirements** — See the [UC-045 mapping](../_generated/traceability.md#uc-045).
 
 ## UC-046 Reconcile a managed photograph

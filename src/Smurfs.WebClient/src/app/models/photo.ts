@@ -48,6 +48,7 @@ export interface PhotoImportSource {
     id: string;
     photoAssetId: string;
     sourceId: string;
+    sourceName?: string | null;
     originalFileName: string;
     originalRelativePath: string;
     importedAt: string;

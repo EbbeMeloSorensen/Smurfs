@@ -262,7 +262,7 @@ public sealed partial class PhotoAssetApiTests
             {
                 "exec", "--runtimeconfig", Path.ChangeExtension(typeof(PhotoAssetApiTests).Assembly.Location, ".runtimeconfig.json"),
                 typeof(PhotoInventoryCommand).Assembly.Location, "import-photos", "--source", options.Source,
-                "--repository-root", options.RepositoryRoot!, "--source-id", options.SourceId.ToString()
+                "--repository-root", options.RepositoryRoot!, "--source-id", options.SourceId!.Value.ToString()
             }
         };
         info.Environment["Api__BaseUrl"] = _http.BaseAddress!.AbsoluteUri;

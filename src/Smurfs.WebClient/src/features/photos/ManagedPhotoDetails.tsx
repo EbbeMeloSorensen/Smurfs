@@ -42,7 +42,12 @@ function Provenance({ sources }: { sources: PhotoImportSource[] }) {
                 <strong>{source.originalFileName}</strong>
                 <dl className="photo-properties">
                     <dt>Original path</dt><dd>{source.originalRelativePath}</dd>
-                    <dt>Source collection ID</dt><dd><code>{source.sourceId}</code></dd>
+                    <dt>Source collection</dt>
+                    <dd>{source.sourceName
+                        ? <><strong>{source.sourceName}</strong>
+                            <details><summary>Collection ID</summary><code>{source.sourceId}</code></details></>
+                        : <code>{source.sourceId}</code>}
+                    </dd>
                     <dt>Imported</dt><dd><time dateTime={source.importedAt}>{source.importedAt}</time></dd>
                 </dl>
                 {source.extractedMetadata

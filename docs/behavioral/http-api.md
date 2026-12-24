@@ -657,7 +657,17 @@ Under **Current knowledge**, choose **Create photo**. Only the file path is requ
 
 The client uses the Photos API for [creation](#create-a-photo), [paging](#list-photos), [details](#read-a-photo), [updates](#update-a-photo) and [deletion](#delete-a-photo).
 
+### Photo collections
+
+Authenticated `GET /api/photosources` lists catalog IDs and names. Authenticated `POST /api/photosources` accepts `{"name":"Inbox"}` with an optional `sourceId` to adopt an existing identity. Names are case-insensitive and limited to 100 characters. Leading or trailing whitespace, control characters, colons and path separators are invalid. Repeating a matching request reuses the ID. Conflicting name and ID mappings return HTTP 409. Folder paths stay on the importing computer.
+
+![Resolve a photo collection](../_generated/diagrams/behavioral/diagrams/api-photo-sources.svg)
+
+[Diagram source](diagrams/api-photo-sources.puml)
+
 ### Inspect a managed photo
+
+Source rows include nullable `sourceName`. The WebClient shows the name with an expandable collection ID or the ID alone for unnamed collections.
 
 Open **Photos**, filter by part of the recorded file path or title, and select the file path. **Managed original** identifies the asset by GUID and shows the path recorded with the photo version alongside the current repository-relative path. The file type, dimensions, size in bytes and SHA-256 come from the registered asset. The recorded photo fields below can differ from current asset data.
 

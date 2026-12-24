@@ -36,3 +36,7 @@ See the [WebClient and HTTP API workflows](../../docs/behavioral/http-api.md) fo
 Open **Map** to see places in blue and photos in green. Select a marker to see all records at that point. Follow a link and use **Back to Map** to restore the view. **Name contains** matches place names and photo titles, falling back to the file path for untitled photos. Enter **Known at** in local time and choose **Search** for a historical snapshot. **Reset** returns to current data and clears the name filter. **Zoom to fit** frames the visible layers.
 
 The background requires access to tile.openstreetmap.org. Tile requests reveal the viewed area to the provider. Marker labels and file paths stay in the application. Review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) before deployment.
+
+## Named photo sources
+
+Managed photo provenance shows the catalog source name with an expandable ID. Unnamed sources retain their original ID. Configure names in the [API Console](../../docs/api-console-guide.md#import-photos-by-name).

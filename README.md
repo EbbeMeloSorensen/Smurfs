@@ -273,3 +273,7 @@ The existing PostgreSQL migration ID is preserved. Generating or switching migra
 The Smurf model includes a required CreatedUtc value. AddedCreatedTimestampToSmurf migrations are included for PostgreSQL and SQLite. Both currently use the generated year-0001 default for existing rows. Seed data uses fixed UTC times starting at 2026-01-01T00:00:00Z, and new Smurfs receive their creation time from the application.
 
 Apply the appropriate provider migration before running the updated clients against an existing database.
+
+## Named photo sources
+
+For repeated imports, [configure a named source](docs/api-console-guide.md#import-photos-by-name) once and run `inventory-photos` and `import-photos` using the saved default.

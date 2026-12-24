@@ -186,6 +186,21 @@ test("shows managed placement and multiple import occurrences without rendering 
     expect(screen.getByLabelText("Title")).not.toHaveAttribute("readonly");
 });
 
+test("shows named collections and preserves unnamed source identities", async () => {
+    photos.details.mockResolvedValue(managed);
+    photos.asset.mockResolvedValue(asset);
+    photos.sources.mockResolvedValue([{ ...occurrence, sourceName: "Family inbox" },
+        { ...occurrence, id: "another", sourceId: "older-source", sourceName: null }]);
+    openPhotos("/photos/1");
+    expect(await screen.findByText("Family inbox")).toBeInTheDocument();
+    const id = screen.getByText("collection1");
+    expect(id.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByText("Collection ID"));
+    expect(id.closest("details")).toHaveAttribute("open");
+    expect(screen.getByText("older-source")).toBeVisible();
+    expect(screen.getByText("2 occurrences of this original in 2 source collections.")).toBeInTheDocument();
+});
+
 test("handles unknown years and empty provenance", async () => {
     photos.details.mockResolvedValue({ ...managed, dateTaken: null });
     photos.asset.mockResolvedValue({ ...asset, relativePath: "Originals\\UnknownYear\\Scan.tif" });

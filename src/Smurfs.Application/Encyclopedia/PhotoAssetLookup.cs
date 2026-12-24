@@ -14,7 +14,7 @@ public sealed record PhotoAssetDto(Guid Id, DateTimeOffset CreatedAt, string Rel
 /// Describes one occurrence of an original in a source collection.
 /// </summary>
 public sealed record PhotoImportSourceDto(Guid Id, Guid PhotoAssetId, Guid SourceId, string OriginalFileName,
-    string OriginalRelativePath, DateTimeOffset ImportedAt, string? ExtractedMetadata);
+    string OriginalRelativePath, DateTimeOffset ImportedAt, string? ExtractedMetadata, string? SourceName = null);
 
 /// <summary>
 /// Looks up one managed original by stable identity.
@@ -113,8 +113,9 @@ public sealed class PhotoAssetLookup(IUnitOfWorkFactory factory) :
     {
         await using var unit = factory.CreateUnitOfWork();
         var sources = await unit.PhotoAssets.GetSourcesAsync(request.PhotoAssetId, cancellationToken);
+        var names = (await unit.PhotoAssets.ListCollectionsAsync(cancellationToken)).ToDictionary(row => row.Id, row => row.Name);
         return sources.Select(s => new PhotoImportSourceDto(s.Id, s.PhotoAssetId, s.SourceId, s.OriginalFileName,
-            s.OriginalRelativePath, s.ImportedAt, s.ExtractedMetadata)).ToArray();
+            s.OriginalRelativePath, s.ImportedAt, s.ExtractedMetadata, names.GetValueOrDefault(s.SourceId))).ToArray();
     }
 
     /// <inheritdoc />

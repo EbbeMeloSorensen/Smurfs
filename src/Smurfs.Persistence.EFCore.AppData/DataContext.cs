@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Domain.VillageLife;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 using Smurfs.Persistence.EFCore.AppData.Encyclopedia.EntityConfigurations;
 using Smurfs.Persistence.EFCore.AppData.VillageLife.EntityConfigurations;
 
@@ -127,6 +128,15 @@ public abstract class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new TermVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PlaceVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoRegistrationReceiptConfiguration());
+        modelBuilder.Entity<PhotoSourceCollection>(collection =>
+        {
+            collection.ToTable("PhotoSourceCollections");
+            collection.HasKey(row => row.Id);
+            collection.Property(row => row.Id).ValueGeneratedNever();
+            collection.Property(row => row.Name).HasMaxLength(100);
+            collection.Property(row => row.NormalizedName).HasMaxLength(100);
+            collection.HasIndex(row => row.NormalizedName).IsUnique();
+        });
         modelBuilder.ApplyConfiguration(new PhotoAssetConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoImportSourceConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoVersionConfiguration());

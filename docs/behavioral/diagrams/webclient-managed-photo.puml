@@ -20,6 +20,7 @@ else managed registration
     Assets --> Panel : Current path and file characteristics
   else Import provenance
     Panel -> Client : sources(assetId)
+    note right of Panel : Display sourceName with expandable ID\nor the original ID when unnamed
     Client -> Assets : Authenticated GET /api/photoassets/{id}/sources
     Assets --> Panel : Current occurrences and extracted metadata
   end

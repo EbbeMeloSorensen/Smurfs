@@ -202,4 +202,10 @@ entity "TermRelationVersions" as TermRelationVersionsTable {
 TermRelationVersionsTable "0..*" --> "1" TermRelationsTable : RelationId (Restrict)
 TermRelationVersionsTable "0..*" --> "1" TermsTable : SubjectTermId (Restrict)
 TermRelationVersionsTable "0..*" --> "1" TermsTable : ObjectTermId (Restrict)
+entity "PhotoSourceCollections" as PhotoSourceCollectionsTable {
+  * Id : Guid <<PK>>
+  Name : string
+  NormalizedName : string <<unique>>
+}
+note right of PhotoSourceCollectionsTable : Optional directory for existing source IDs
 @enduml

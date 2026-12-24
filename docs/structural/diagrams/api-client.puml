@@ -14,6 +14,8 @@ component "Smurfs.Application" as Application {
   class "List.Query" as Query
   class "RegisterPhoto.Command" as RegistrationCommand
   class PhotoRegistration
+  class NamePhotoCollection
+  class PhotoCollection
   class PhotoAssetDto
   class PhotoImportSourceDto
   class PhotoAssetByHash
@@ -33,6 +35,8 @@ component "Smurfs.Persistence.API" as Adapter {
   class ApiException
 }
 component "Smurfs.UI.Console.API" as Console {
+  class PhotoProfile
+  class SourceFolder
   class Program
   class ApiConsole
   interface ITokenStore
@@ -86,4 +90,8 @@ legend bottom
   Linux uses owner-only, unencrypted files without a desktop keyring.
   Unimplemented repository/unit-of-work skeletons are outside this view.
 endlegend
+Program ..> PhotoProfile
+PhotoProfile *-- SourceFolder
+SmurfsApiClient ..> NamePhotoCollection
+SmurfsApiClient ..> PhotoCollection
 @enduml

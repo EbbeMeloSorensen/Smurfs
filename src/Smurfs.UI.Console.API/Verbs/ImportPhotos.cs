@@ -11,7 +11,7 @@ public sealed class ImportPhotos
     /// <summary>
     /// Gets or sets the separate source tree to inventory.
     /// </summary>
-    [Option('s', "source", Required = true, HelpText = "Collection or inbox to copy from.")]
+    [Option('s', "source", HelpText = "Named collection or local folder. Omit for the configured default.")]
     public string Source { get; set; } = string.Empty;
 
     /// <summary>
@@ -23,6 +23,6 @@ public sealed class ImportPhotos
     /// <summary>
     /// Gets or sets the persistent identifier of this source collection.
     /// </summary>
-    [Option("source-id", Required = true, HelpText = "Stable nonempty collection GUID. Reuse it for retries.")]
-    public Guid SourceId { get; set; }
+    [Option("source-id", HelpText = "Required with an explicit folder. Named sources supply their own ID.")]
+    public Guid? SourceId { get; set; }
 }

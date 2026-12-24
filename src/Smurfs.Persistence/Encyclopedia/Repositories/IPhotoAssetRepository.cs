@@ -12,6 +12,16 @@ namespace Smurfs.Persistence.Encyclopedia.Repositories;
 public interface IPhotoAssetRepository
 {
     /// <summary>
+    /// Lists named source collections independently of recorded occurrences.
+    /// </summary>
+    Task<IReadOnlyList<PhotoSourceCollection>> ListCollectionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stages a unique name and collection identity for the next commit.
+    /// </summary>
+    void AddCollection(PhotoSourceCollection collection);
+
+    /// <summary>
     /// Reads all registered originals, including assets without a current photo version.
     /// </summary>
     Task<IReadOnlyList<PhotoAsset>> ListOriginalsAsync(CancellationToken cancellationToken);

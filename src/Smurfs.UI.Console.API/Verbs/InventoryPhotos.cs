@@ -11,7 +11,7 @@ public sealed class InventoryPhotos
     /// <summary>
     /// Gets or sets the root directory to inspect.
     /// </summary>
-    [Option('s', "source", Required = true, HelpText = "Local directory containing the collection or inbox.")]
+    [Option('s', "source", HelpText = "Local directory or named collection. Omit for the configured default.")]
     public string Source { get; set; } = string.Empty;
 
     /// <summary>
@@ -31,4 +31,6 @@ public sealed class InventoryPhotos
     /// </summary>
     [Option("source-id", HelpText = "With --repository, check each matching original's source occurrence using this GUID.")]
     public Guid? SourceId { get; set; }
+
+    internal string? CollectionName { get; set; }
 }

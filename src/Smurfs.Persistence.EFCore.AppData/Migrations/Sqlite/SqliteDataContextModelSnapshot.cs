@@ -650,6 +650,29 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                     b.ToTable("PhotoRegistrationReceipts", (string)null);
                 });
 
+            modelBuilder.Entity("Smurfs.Persistence.Encyclopedia.Repositories.PhotoSourceCollection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("PhotoSourceCollections", (string)null);
+                });
+
             modelBuilder.Entity("Smurfs.Domain.Encyclopedia.PersonRelationVersion", b =>
                 {
                     b.HasOne("Smurfs.Domain.Encyclopedia.Person", "ObjectPerson")

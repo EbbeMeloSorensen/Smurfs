@@ -4,6 +4,18 @@ Start with the [API Console user guide](../api-console-guide.md) for a hands-on 
 
 `Smurfs.UI.Console.API` realizes [UC-007 authentication](../requirements/use-cases.md#uc-007-authenticate-api-access), [UC-002 creation](../requirements/use-cases.md#uc-002-create-a-smurf), and [UC-003 listing](../requirements/use-cases.md#uc-003-list-smurfs). Like the direct-persistence console, it executes one command and exits. Login is retained between separate processes, rather than by a menu. Catalog commands never request credentials or other input. The server owns Identity, validation, and persistence.
 
+## Named photo sources
+
+`configure-repository --root PATH` saves an existing local directory. With a valid login, `add-source --name NAME --folder PATH` resolves or creates a catalog name and binds the returned ID to a disjoint source directory. Use `--source-id GUID` once to name an older collection. The first local binding becomes the default. Repeat with `--default` to select another or `--update-folder` to explicitly rebind a moved source. Use `list-sources` to review local bindings.
+
+`inventory-photos` and `import-photos` use the default or accept `--source NAME`. Both check the name and ID with the authenticated catalog. Named inventory includes repository and provenance checks automatically. If the database changed, check the API URL and restore the correct catalog before retrying. An explicit folder still supports offline inventory and the explicit ID workflow below.
+
+The console stores paths, names and IDs per API URL under `%LOCALAPPDATA%\Smurfs\Photos` on Windows. Set `SMURFS_PHOTO_CONFIG_DIR` to isolate a practice session. Credentials are stored separately. Native backups omit these settings and the catalog name directory. Keep a record of source names and IDs for restoring bindings on another catalog.
+
+![Configure a source](../_generated/diagrams/behavioral/diagrams/api-console-photo-sources.svg)
+
+[Diagram source](diagrams/api-console-photo-sources.puml)
+
 ## Offline photo inventory
 
 The [inventory use case](../structural/index.md#offline-photo-inventory) implements the offline portion of [UC-044](../requirements/use-cases.md#uc-044-inventory-a-photo-collection) and enumerates a local directory tree. Run it from the repository root without starting the API or signing in.
@@ -81,7 +93,7 @@ The command buffers scan records in memory until all catalog reads succeed. A fa
 
 ## Local photo repository
 
-Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Omit all three to skip physical checks.
+Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable, the saved repository root for named previews and managed operations, or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Explicit folder previews and `copy-photos` use the command, environment and app settings only. Omit those values for an explicit folder preview without physical checks.
 
 ```powershell
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Inbox" --repository-root "D:\Photos"
@@ -95,7 +107,7 @@ The root alone works offline. Add `--repository` for authenticated catalog check
 | `verified` | A registered original matched the expected size and SHA-256. |
 | `missing` or `mismatch` | The registered file was absent or its contents differed. Investigate before importing. |
 
-Entries without a physical check omit this field. Missing or mismatched originals lose their suggestion and count as failures per occurrence, with exit code 1. Unsafe paths or failed filesystem access can stop the preview before output. The preview creates no folders, reserves no filenames and does not test write permissions. A future importer must revalidate before copying.
+Entries without a physical check omit this field. Missing or mismatched originals lose their suggestion and count as failures per occurrence, with exit code 1. Unsafe paths or failed filesystem access can stop the preview before output. The preview creates no folders, reserves no filenames and does not test write permissions. Managed import revalidates before copying.
 
 ## Verified local copying
 

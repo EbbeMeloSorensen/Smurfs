@@ -1,0 +1,14 @@
+@startuml
+actor Client
+Client -> API : Authenticated POST /api/photosources
+API -> PhotoCollections : Validate name and optional ID
+PhotoCollections -> Repository : Find existing mappings
+alt Identity conflict
+  API --> Client : 409 Conflict
+else Existing mapping
+  API --> Client : Return name and ID
+else New mapping
+  PhotoCollections -> Repository : Save unique normalized name and ID
+  API --> Client : Return name and ID
+end
+@enduml

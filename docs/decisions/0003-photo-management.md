@@ -75,3 +75,7 @@ Review each increment with its own tests and client-specific behavior diagrams b
 Owner direction recorded on 2026-12-22 in the photo planning conversation. The owner requested small steps, original filenames, a local repository, API console ingestion and deferred storage provider integration. This records direction without claiming formal acceptance of the full proposal.
 
 Before schema work, decide how to represent date precision, source identity, case and path normalization, edited variants, existing registrations with no accessible file, and re-import after soft deletion. Increment 4e keeps both the historical registration path and optional asset ID in native format 7. Photos and Entire each contain the full asset and source collections. Prefer cross-scope links in Entire Encyclopedia and resolved names in the portable family export. CSV, sidecars and offline HTML are candidates. Provider, preview sizes and repository identifiers remain open. Managed imports take an exclusive local repository lock. The journal binds recovery to the configured endpoint and local directories.
+
+## Named photo sources
+
+Keep collection identity stable across folder moves. The catalog owns case-insensitive names. Each importing computer chooses its own paths. Verify the saved name and ID before named preview or import so switching catalogs cannot silently change provenance. Naming an existing ID leaves all occurrences intact.

@@ -1,0 +1,12 @@
+@startuml
+actor Operator
+Operator -> Console : configure-repository --root PATH
+Console -> PhotoProfile : Save validated root for API URL
+Operator -> Console : add-source --name Inbox --folder PATH
+Console -> Console : Check folder overlap and existing binding
+Console -> API : Resolve Inbox with optional previous ID
+API --> Console : Name and stable ID
+Console -> PhotoProfile : Save folder and select first default
+Operator -> Console : list-sources
+Console --> Operator : Local bindings and default
+@enduml

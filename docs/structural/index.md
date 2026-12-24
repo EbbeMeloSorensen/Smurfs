@@ -222,3 +222,7 @@ Smurf.CreatedUtc is a non-nullable DateTime initialized from UTC time when a new
 Seed rows have fixed creation times starting at 2026-01-01T00:00:00Z, increasing by one minute per row. Their names may remain random. Both list sort modes execute before paging: name ascending then identifier, or CreatedUtc descending then identifier. The identifier resolves equal timestamps consistently. The WebClient retains the server order.
 
 AddedCreatedTimestampToSmurf migrations and updated snapshots are included for both providers. The migrations currently use the generated year-0001 default for historical rows. Rows sharing a timestamp use the identifier tie-breaker. Historical creation dates cannot be reconstructed from these defaults. Apply the appropriate migration before running against an existing database.
+
+## Named photo sources
+
+`PhotoSourceCollections` stores an ID, display name and unique normalized name. Lookup by source ID leaves older `PhotoImportSource` rows valid without a foreign key. `PhotoProfile` stores repository root, default and source folders per user and API address. Neither settings store participates in native photo backup.

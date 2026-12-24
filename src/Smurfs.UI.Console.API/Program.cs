@@ -13,7 +13,8 @@ namespace Smurfs.UI.Console.API;
 internal static class Program
 {
     private static Task<int> Main(string[] args) =>
-        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos, ImportPhotos, CheckPhotos, RelocatePhoto>(args)
+        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos, ImportPhotos, CheckPhotos,
+                RelocatePhoto, ConfigureRepository, AddPhotoSource, ListPhotoSources>(args)
             .MapResult(
                 (Login options) => RunAsync(console => console.LoginAsync(options)),
                 (Logout _) => RunAsync(console => console.LogoutAsync()),
@@ -24,6 +25,9 @@ internal static class Program
                 (ImportPhotos options) => RunAsync(console => console.ImportAsync(options)),
                 (CheckPhotos options) => RunAsync(console => console.CheckAsync(options)),
                 (RelocatePhoto options) => RunAsync(console => console.RelocateAsync(options)),
+                (ConfigureRepository options) => RunAsync(console => console.ConfigureRepositoryAsync(options)),
+                (AddPhotoSource options) => RunAsync(console => console.AddSourceAsync(options)),
+                (ListPhotoSources _) => RunAsync(console => console.ListSourcesAsync()),
                 errors => Task.FromResult(errors.All(error => error.StopsProcessing) ? 0 : 2));
 
     private static Task<int> CopyAsync(CopyPhotos options)
@@ -46,13 +50,24 @@ internal static class Program
         }
     }
 
-    internal static string? ResolveRoot(string? root)
+    internal static string? ResolveRoot(string? root, Uri? endpoint = null)
     {
+        if (root != null)
+        {
+            return root;
+        }
+
         using var settings = new ConfigurationManager();
         settings.SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: true)
             .AddEnvironmentVariables();
-        return root ?? settings["PhotoRepository:Root"];
+        if (endpoint == null)
+        {
+            Uri.TryCreate(settings["Api:BaseUrl"], UriKind.Absolute, out endpoint);
+        }
+
+        return Environment.GetEnvironmentVariable("PhotoRepository__Root") ??
+            (endpoint == null ? null : PhotoProfile.Load(endpoint).Root) ?? settings["PhotoRepository:Root"];
     }
 
     private static Task<int> InventoryAsync(InventoryPhotos options)
@@ -65,9 +80,30 @@ internal static class Program
 
         try
         {
-            options.RepositoryRoot = ResolveRoot(options.RepositoryRoot);
+            Uri? profileAddress = null;
+            if (!options.SourceId.HasValue && !Path.IsPathRooted(options.Source))
+            {
+                using var settings = new ConfigurationManager();
+                settings.SetBasePath(AppContext.BaseDirectory).AddJsonFile("appsettings.json", optional: true).AddEnvironmentVariables();
+                if (Uri.TryCreate(settings["Api:BaseUrl"], UriKind.Absolute, out var address) &&
+                    PhotoProfile.Load(address).Resolve(options.Source) is { } binding)
+                {
+                    profileAddress = address;
+                    options.CollectionName = binding.Name;
+                    options.Repository = true;
+                    options.SourceId = binding.Id;
+                    options.Source = binding.Folder;
+                }
+            }
+
+            options.RepositoryRoot = ResolveRoot(options.RepositoryRoot, profileAddress);
+            if (string.IsNullOrWhiteSpace(options.Source))
+            {
+                System.Console.Error.WriteLine("Specify --source or configure a default collection with add-source.");
+                return Task.FromResult(2);
+            }
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {
             System.Console.Error.WriteLine(exception.Message);
             return Task.FromResult(1);

@@ -270,6 +270,32 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IP
     }
 
     /// <summary>
+    /// Lists the source identities registered at this endpoint.
+    /// </summary>
+    public async Task<IReadOnlyList<PhotoCollection>> ListPhotoSourcesAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await SendPhotoRequestAsync("api/photosources", null, cancellationToken);
+        return await ReadJsonAsync<PhotoCollection[]>(response, cancellationToken);
+    }
+
+    /// <summary>
+    /// Names a collection without disclosing the local folder.
+    /// </summary>
+    public async Task<PhotoCollection> NamePhotoSourceAsync(NamePhotoCollection command,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await SendPhotoRequestAsync("api/photosources", command, cancellationToken);
+        var result = await ReadJsonAsync<PhotoCollection>(response, cancellationToken);
+        if (result.Id == Guid.Empty || !string.Equals(result.Name, command.Name, StringComparison.OrdinalIgnoreCase) ||
+            (command.SourceId != null && command.SourceId != result.Id))
+        {
+            throw new InvalidDataException("The API returned an inconsistent collection identity.");
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Gets the complete authenticated manifest before the console reads any local files.
     /// </summary>
     public async Task<IReadOnlyList<PhotoIntegrityAsset>> GetPhotoManifestAsync(CancellationToken cancellationToken = default)

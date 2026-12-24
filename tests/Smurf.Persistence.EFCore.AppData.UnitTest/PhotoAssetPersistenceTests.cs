@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence.EFCore.AppData;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 
 namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 
@@ -177,6 +178,38 @@ public sealed class PhotoAssetPersistenceTests
     }
 
     /// <summary>
+    /// Checks that adopting an old collection and rolling back only drops its display name.
+    /// </summary>
+    [Fact]
+    public async Task PhotoCollectionsMigrationPreservesOccurrences()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SqliteDataContext>().UseSqlite(connection).Options;
+        await using var context = new SqliteDataContext(options);
+        var migrator = context.GetService<IMigrator>();
+        await migrator.MigrateAsync("AddPhotoRegistrationReceipts");
+        var id = Guid.NewGuid();
+        var source = Source(Asset("Originals/1973/Scan.tif", 'e'), id, "Scan.tif");
+        context.PhotoImportSources.Add(source);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+        await context.Database.MigrateAsync();
+        context.Add(new PhotoSourceCollection(id, "Inbox", "INBOX"));
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+        context.Add(new PhotoSourceCollection(Guid.NewGuid(), "inbox", "INBOX"));
+        await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+        context.ChangeTracker.Clear();
+        await migrator.MigrateAsync("AddPhotoRegistrationReceipts");
+        var preserved = await context.PhotoImportSources.SingleAsync();
+        Assert.Equal(id, preserved.SourceId);
+        Assert.Equal(source.Id, preserved.Id);
+        await context.Database.MigrateAsync();
+        Assert.Empty(await context.Set<PhotoSourceCollection>().ToListAsync());
+    }
+
+    /// <summary>
     /// Checks the PostgreSQL upgrade and rollback scripts without connecting to a deployed catalog.
     /// </summary>
     [Fact]
@@ -184,6 +217,11 @@ public sealed class PhotoAssetPersistenceTests
     {
         using var context = new PostgresDataContextFactory().CreateDbContext([]);
         var migrator = context.GetService<IMigrator>();
+        var collections = migrator.GenerateScript("AddPhotoRegistrationReceipts", "AddPhotoSourceCollections");
+        Assert.Contains("CREATE TABLE \"PhotoSourceCollections\"", collections);
+        Assert.Contains("CREATE UNIQUE INDEX \"IX_PhotoSourceCollections_NormalizedName\"", collections);
+        Assert.Contains("DROP TABLE \"PhotoSourceCollections\"",
+            migrator.GenerateScript("AddPhotoSourceCollections", "AddPhotoRegistrationReceipts"));
         var receipts = migrator.GenerateScript("AddPhotoAssets", "AddPhotoRegistrationReceipts");
         Assert.Contains("CREATE TABLE \"PhotoRegistrationReceipts\"", receipts);
         Assert.Contains("ON DELETE CASCADE", receipts);

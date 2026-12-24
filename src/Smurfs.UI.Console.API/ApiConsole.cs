@@ -1,5 +1,7 @@
 using System.Net;
 using Smurfs.Application.Smurfs;
+using Smurfs.Application.Encyclopedia;
+using Smurfs.Infrastructure.Photos;
 using Smurfs.Persistence.API;
 using Smurfs.UI.Console.API.Authentication;
 using Smurfs.UI.Console.API.Verbs;
@@ -82,9 +84,90 @@ internal sealed class ApiConsole(
         return 0;
     }
 
+    public Task<int> ConfigureRepositoryAsync(ConfigureRepository options)
+    {
+        var storage = new LocalPhotoRepository(options.Root, new Sha256PhotoChecksumCalculator());
+        var profile = PhotoProfile.Load(address);
+        foreach (var binding in profile.Sources)
+        {
+            storage.ValidateSource(binding.Folder);
+        }
+
+        profile.Root = Path.GetFullPath(options.Root);
+        profile.Save(address);
+        output.WriteLine($"Repository saved for {address}  {profile.Root}");
+        return Task.FromResult(0);
+    }
+
+    public Task<int> ListSourcesAsync()
+    {
+        var profile = PhotoProfile.Load(address);
+        output.WriteLine($"API  {address}");
+        output.WriteLine($"Repository  {Program.ResolveRoot(null, address) ?? "(not configured)"}");
+        foreach (var source in profile.Sources)
+        {
+            var marker = source.Name == profile.DefaultSource ? " (default)" : "";
+            output.WriteLine($"{source.Name}{marker}  {source.Folder}");
+        }
+
+        return Task.FromResult(0);
+    }
+
+    public Task<int> AddSourceAsync(AddPhotoSource options) => RunAuthenticatedAsync(async () =>
+    {
+        var root = Program.ResolveRoot(null, address);
+        if (!PhotoCollections.ValidName(options.Name) || string.IsNullOrWhiteSpace(options.Folder) ||
+            options.SourceId == Guid.Empty || string.IsNullOrWhiteSpace(root))
+        {
+            error.WriteLine("Configure the repository first and supply a valid collection name and existing folder.");
+            return 2;
+        }
+
+        var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.Folder));
+        new LocalPhotoRepository(root, new Sha256PhotoChecksumCalculator()).ValidateSource(folder);
+        var profile = PhotoProfile.Load(address);
+        var existing = profile.Find(options.Name);
+        if (existing != null && ((existing.Folder != folder && !options.UpdateFolder) ||
+            (options.SourceId.HasValue && existing.Id != options.SourceId)))
+        {
+            error.WriteLine("Collection already configured. Use --update-folder to move it without changing its identity.");
+            return 2;
+        }
+
+        if (options.UpdateFolder && existing == null)
+        {
+            error.WriteLine("Cannot update an unknown local collection. Check list-sources.");
+            return 2;
+        }
+
+        var result = await api.NamePhotoSourceAsync(new NamePhotoCollection(options.Name, existing?.Id ?? options.SourceId));
+        if (existing != null)
+        {
+            profile.Sources.Remove(existing);
+        }
+
+        profile.Sources.Add(new SourceFolder(result.Name, result.Id, folder));
+        if (profile.DefaultSource == null || options.MakeDefault)
+        {
+            profile.DefaultSource = result.Name;
+        }
+
+        profile.Save(address);
+        return await ListSourcesAsync();
+    });
+
+    private async Task ValidateCollectionAsync(string name, Guid id)
+    {
+        var collections = await api.ListPhotoSourcesAsync();
+        if (!collections.Any(c => c.Id == id && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidDataException("This API does not recognize the configured collection. Check the database and run add-source again.");
+        }
+    }
+
     public Task<int> RelocateAsync(RelocatePhoto options)
     {
-        var root = Program.ResolveRoot(options.RepositoryRoot);
+        var root = Program.ResolveRoot(options.RepositoryRoot, address);
         if (string.IsNullOrWhiteSpace(root) || options.AssetId == Guid.Empty)
         {
             error.WriteLine("Specify a nonempty --asset-id and a local repository root.");
@@ -97,7 +180,7 @@ internal sealed class ApiConsole(
 
     public Task<int> CheckAsync(CheckPhotos options)
     {
-        var root = Program.ResolveRoot(options.RepositoryRoot);
+        var root = Program.ResolveRoot(options.RepositoryRoot, address);
         if (string.IsNullOrWhiteSpace(root))
         {
             error.WriteLine("Specify --repository-root or configure PhotoRepository:Root.");
@@ -110,19 +193,36 @@ internal sealed class ApiConsole(
 
     public Task<int> ImportAsync(ImportPhotos options)
     {
-        var root = Program.ResolveRoot(options.RepositoryRoot);
-        if (options.SourceId == Guid.Empty || string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(options.Source))
+        var root = Program.ResolveRoot(options.RepositoryRoot, address);
+        var binding = options.SourceId.HasValue ? null : PhotoProfile.Load(address).Resolve(options.Source);
+        var source = binding?.Folder ?? options.Source;
+        var id = binding?.Id ?? options.SourceId;
+        if (!id.HasValue || id == Guid.Empty || string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(source))
         {
-            error.WriteLine("Specify --source, a nonempty --source-id and a local repository root.");
+            error.WriteLine("Choose a configured source with add-source or supply a folder, --source-id and a repository root.");
             return Task.FromResult(2);
         }
 
-        return RunAuthenticatedAsync(() =>
-            PhotoInventoryCommand.ImportAsync(options.Source, options.SourceId, root, address, api, output, error));
+        return RunAuthenticatedAsync(async () =>
+        {
+            if (binding != null)
+            {
+                await ValidateCollectionAsync(binding.Name, binding.Id);
+            }
+
+            return await PhotoInventoryCommand.ImportAsync(source, id.Value, root, address, api, output, error);
+        });
     }
 
-    public Task<int> InventoryAsync(InventoryPhotos options) => RunAuthenticatedAsync(() =>
-        PhotoInventoryCommand.RunRepositoryAsync(options.Source, options.SourceId, api, output, error, options.RepositoryRoot));
+    public Task<int> InventoryAsync(InventoryPhotos options) => RunAuthenticatedAsync(async () =>
+    {
+        if (options.CollectionName != null && options.SourceId is { } id)
+        {
+            await ValidateCollectionAsync(options.CollectionName, id);
+        }
+
+        return await PhotoInventoryCommand.RunRepositoryAsync(options.Source, options.SourceId, api, output, error, options.RepositoryRoot);
+    });
 
     public Task<int> ListAsync(ListOptions options) => RunAuthenticatedAsync(async () =>
     {

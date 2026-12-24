@@ -9,7 +9,11 @@ participant RepositoryInventory as Plan
 participant LocalPhotoRepository as Disk
 participant SmurfsApiClient as Client
 participant "Smurfs API" as API
-Operator -> CLI : import-photos with source, collection ID and root
+Operator -> CLI : import-photos
+opt Named source or saved default
+  CLI -> PhotoProfile : Resolve local folder and repository
+  CLI -> Catalog : Verify name and ID
+end
 CLI -> Client : UseAccessToken
 CLI -> Command : ImportAsync
 Command -> Disk : OpenJournal
