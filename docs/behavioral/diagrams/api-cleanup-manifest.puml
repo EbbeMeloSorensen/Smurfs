@@ -1,0 +1,13 @@
+@startuml
+actor Client
+Client -> PhotoSourcesController : GET /api/photosources/{sourceId}/manifest
+alt Authenticated and nonempty source ID
+ PhotoSourcesController -> CleanupManifestHandler : CleanupManifest via MediatR
+ CleanupManifestHandler -> PhotoAssetRepository : GetCollectionSourcesAsync
+ PhotoAssetRepository -> Database : Read occurrences with current assets
+ CleanupManifestHandler --> PhotoSourcesController : Project path, asset, location, size and digest
+ PhotoSourcesController --> Client : 200 JSON array, no-store
+else Invalid or unauthorized
+ PhotoSourcesController --> Client : 400 or 401
+end
+@enduml

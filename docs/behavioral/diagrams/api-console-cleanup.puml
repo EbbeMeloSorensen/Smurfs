@@ -1,0 +1,21 @@
+@startuml
+actor Operator
+Operator -> ApiConsole : cleanup-photos
+ApiConsole -> PhotoProfile : Resolve collection and root
+ApiConsole -> SmurfsApiClient : Check binding and fetch manifest
+ApiConsole -> PhotoInventoryCommand : Assess
+PhotoInventoryCommand -> LocalPhotoCleanup : Validate disjoint roots and check writer markers
+loop Each regular single-link source file
+ LocalPhotoCleanup -> PhotoCleanup : Match path and source bytes
+ opt Matching occurrence and uncached asset
+  PhotoCleanup -> LocalPhotoRepository : Verify current size and SHA-256
+ end
+end
+LocalPhotoCleanup -> LocalPhotoCleanup : Recheck writer markers
+alt Repository idle
+ PhotoInventoryCommand -> PhotoCleanup : Sum eligible logical bytes
+ PhotoInventoryCommand --> Operator : JSON findings and totals
+else Pending work
+ PhotoInventoryCommand --> Operator : Stop without estimate
+end
+@enduml

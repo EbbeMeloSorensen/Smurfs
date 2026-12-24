@@ -145,6 +145,16 @@ Receipts belong to the live database. Soft deletion preserves them. Clearing Pho
 
 [PlantUML source](diagrams/api-register-original.puml)
 
+## Source cleanup manifest
+
+Authenticated `GET /api/photosources/{sourceId}/manifest` returns the recorded occurrences for one nonempty collection GUID, including older unnamed collections. Each row contains `path`, `assetId`, `destination`, `size` and `sha256`. The destination follows the current registered asset after relocation. The same source path may have multiple historical versions. An unknown ID returns an empty list. An empty GUID returns 400. Anonymous requests return 401.
+
+The response disables caching. Workstation paths and local assessment results stay on the importing computer.
+
+![Read source manifest](../_generated/diagrams/behavioral/diagrams/api-cleanup-manifest.svg)
+
+[Diagram source](diagrams/api-cleanup-manifest.puml)
+
 ## Switch a managed photo location
 
 Authenticated `GET /api/photoassets/{id}/placement` returns the asset ID, photo ID, active archive ID, current relative path, digest, size and capture year. An asset without a unique active photograph returns 404.

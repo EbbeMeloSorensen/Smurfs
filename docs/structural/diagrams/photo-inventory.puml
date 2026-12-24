@@ -5,6 +5,12 @@ skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
 title Photo inventory, copying, managed import and integrity checking
 component "Smurfs.Application" as App {
+  class PhotoCleanup
+  class CleanupOriginal
+  class CleanupFinding
+  class CleanupSummary
+  class CleanupManifest
+  class CleanupManifestHandler
   class PhotoPlacement
   class SwitchPhotoPath
   class PhotoRelocation
@@ -47,6 +53,7 @@ component "Smurfs.Application" as App {
   class InventorySummary
 }
 component "Smurfs.Infrastructure.Photos" as Infra {
+  class LocalPhotoCleanup
   class LocalPhotoImportJournal
   class LocalPhotoRepository
   class "FileSystemPhotoInventorySource" as FS
@@ -57,10 +64,36 @@ component "Smurfs.Persistence.API" as Adapter {
   class SmurfsApiClient
 }
 component "Smurfs.UI.Console.API" as CLI {
+  class PhotoSourceOptions
+  class ImportPhotos
+  class CleanupPhotos
   class ApiConsole
   class Program
   class "PhotoInventoryCommand" as Command
 }
+CleanupPhotos --|> PhotoSourceOptions
+ImportPhotos --|> PhotoSourceOptions
+ApiConsole ..> CleanupPhotos
+ApiConsole ..> PhotoSourceOptions
+Program ..> CleanupPhotos
+Command ..> LocalPhotoCleanup
+Command ..> PhotoCleanup
+Command ..> CleanupOriginal
+LocalPhotoCleanup ..> PhotoCleanup
+LocalPhotoCleanup ..> FS
+LocalPhotoCleanup ..> Hash
+LocalPhotoCleanup ..> LocalPhotoRepository
+LocalPhotoCleanup ..> LocalPhotoImportJournal
+LocalPhotoCleanup ..> CleanupFinding
+PhotoCleanup --> IPhotoRepositoryStorage
+PhotoCleanup --> IPhotoChecksumCalculator
+PhotoCleanup ..> InventoryFile
+PhotoCleanup ..> CleanupFinding
+PhotoCleanup ..> CleanupSummary
+PhotoCleanup ..> CleanupOriginal
+CleanupManifestHandler ..> CleanupManifest
+CleanupManifestHandler ..> CleanupOriginal
+SmurfsApiClient ..> CleanupOriginal
 Command ..> PhotoRelocation
 Command ..> IPhotoRelocationCatalog
 PhotoRelocation --> IPhotoRelocationCatalog

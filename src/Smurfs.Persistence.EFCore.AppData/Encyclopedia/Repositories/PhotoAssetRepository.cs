@@ -90,6 +90,11 @@ internal sealed class PhotoAssetRepository(DataContext context) : IPhotoAssetRep
                 EF.Property<string>(source, "NormalizedOriginalRelativePath") == key, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<PhotoImportSource>> GetCollectionSourcesAsync(Guid sourceId, CancellationToken cancellationToken) =>
+        await context.PhotoImportSources.AsNoTracking().Include(source => source.PhotoAsset)
+            .Where(source => source.SourceId == sourceId).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<PhotoImportSource>> GetSourcesAsync(Guid photoAssetId,
         CancellationToken cancellationToken)
     {

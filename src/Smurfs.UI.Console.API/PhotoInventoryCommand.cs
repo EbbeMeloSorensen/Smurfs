@@ -17,6 +17,21 @@ internal static class PhotoInventoryCommand
         return 0;
     }
 
+    internal static int Assess(string source, string root, IReadOnlyList<CleanupOriginal> manifest,
+        TextWriter output, TextWriter error)
+    {
+        var findings = LocalPhotoCleanup.Scan(source, root, manifest,
+            (path, message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}"));
+        foreach (var finding in findings)
+        {
+            output.WriteLine(JsonSerializer.Serialize(finding, JsonSerializerOptions.Web));
+        }
+
+        var summary = PhotoCleanup.Summarize(findings);
+        output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
+        return summary.Failures == 0 ? 0 : 1;
+    }
+
     internal static int Check(string root, IReadOnlyList<PhotoIntegrityAsset> manifest, TextWriter output)
     {
         var checksums = new Sha256PhotoChecksumCalculator();

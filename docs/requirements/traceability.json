@@ -25,8 +25,8 @@
       "status": "Proposed",
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Offline duplicate groups, managed assets and authenticated source occurrence preview",
-      "design": ["named-photo-sources", "photo-collections", "photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138"],
+      "design": ["source-cleanup-manifest", "assess-source-cleanup", "named-photo-sources", "photo-collections", "photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138", "IT-139", "IT-140"],
       "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Managed import supports named collections and saved defaults."
     },
     "FR-050": {
@@ -94,8 +94,8 @@
       "status": "Proposed",
       "method": "Authenticated SQLite API and local filesystem integration tests",
       "implementation": "Read-only local repository integrity check against the complete asset manifest",
-      "design": ["photo-management", "api-photo-asset-lookup", "inventory-architecture", "repository-integrity"],
-      "automated": ["IT-110", "IT-124", "IT-125", "IT-126", "IT-127"],
+      "design": ["photo-management", "api-photo-asset-lookup", "inventory-architecture", "repository-integrity", "assess-source-cleanup", "source-cleanup-manifest"],
+      "automated": ["IT-110", "IT-124", "IT-125", "IT-126", "IT-127", "IT-140", "IT-141", "IT-142"],
       "note": "Paired archive recovery and portable family access remain separate work."
     },
     "CR-003": {
@@ -1085,6 +1085,16 @@
       "title": "Switch a managed photo location",
       "path": "behavioral/http-api.md",
       "anchor": "switch-a-managed-photo-location"
+    },
+    "assess-source-cleanup": {
+      "title": "Assess source cleanup",
+      "path": "behavioral/api-console.md",
+      "anchor": "assess-source-cleanup"
+    },
+    "source-cleanup-manifest": {
+      "title": "Source cleanup manifest",
+      "path": "behavioral/http-api.md",
+      "anchor": "source-cleanup-manifest"
     },
     "repository-integrity": {
       "title": "Check photo repository integrity",
@@ -2077,6 +2087,26 @@
       "title": "Reject a replacement catalog",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Collections.cs",
       "symbol": "PhotoCollectionsRejectMismatchedCatalog"
+    },
+    "IT-139": {
+      "title": "Scope the authenticated source manifest",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Cleanup.cs",
+      "symbol": "CleanupManifestIsScoped"
+    },
+    "IT-140": {
+      "title": "Estimate savings without changing provenance",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Cleanup.cs",
+      "symbol": "CleanupCountsVerifiedOccurrences"
+    },
+    "IT-141": {
+      "title": "Block missing, damaged and pending originals",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Cleanup.cs",
+      "symbol": "CleanupRejectsUnverifiedOriginals"
+    },
+    "IT-142": {
+      "title": "Exclude hard-linked sources",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Cleanup.cs",
+      "symbol": "CleanupExcludesHardLinks"
     },
     "IT-138": {
       "title": "Preserve occurrences through schema changes",

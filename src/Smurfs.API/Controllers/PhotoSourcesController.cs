@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Smurfs.Application.Encyclopedia;
+using Smurfs.Application.Encyclopedia.Inventory;
 
 namespace Smurfs.API.Controllers;
 
@@ -11,6 +12,20 @@ namespace Smurfs.API.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PhotoSourcesController : BaseApiController
 {
+    /// <summary>
+    /// Returns recorded paths and current managed originals for read-only cleanup assessment.
+    /// </summary>
+    [HttpGet("{sourceId:guid}/manifest")]
+    public async Task<ActionResult<IReadOnlyList<CleanupOriginal>>> Manifest(Guid sourceId, CancellationToken cancellationToken)
+    {
+        if (sourceId == Guid.Empty)
+        {
+            return BadRequest();
+        }
+
+        return Ok(await Mediator.Send(new CleanupManifest(sourceId), cancellationToken));
+    }
+
     /// <summary>
     /// Lists named source collections.
     /// </summary>

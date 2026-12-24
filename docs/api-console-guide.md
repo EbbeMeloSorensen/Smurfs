@@ -54,6 +54,14 @@ Look for `localStatus` in the preview. A free destination shows `available`. Aft
 
 Open **Photos** in the WebClient and select a managed photo. Compare its repository path with the file under your repository root. Under **Import provenance**, look for **Inbox** and the source-relative path. Expand **Collection ID** if you need the underlying ID.
 
+To estimate how much space the source copies occupy, run the following command. It leaves every file and provenance record in place.
+
+```powershell
+.\Smurfs.UI.Console.API.exe cleanup-photos
+```
+
+Read `potentialSavingsBytes` on the last line. Check [the status definitions](behavioral/api-console.md#assess-source-cleanup) before interpreting the total. The estimate does not check for a separate backup.
+
 In a new shell, set the same API URL and repeat the preview and import. Sign in again if the login expired. For another folder, add a second name and select it with `inventory-photos --source Camera` or `import-photos --source Camera`. To switch defaults, repeat the corresponding `add-source` command with `--default`. If you moved Inbox, supply its new folder with `--update-folder`. Changing settings does not move files.
 
 See [Named photo sources](behavioral/api-console.md#named-photo-sources) for configuration scope and backup limits.
@@ -74,6 +82,7 @@ Keep Terminal A open. If you close it, follow [Session recovery](#session-recove
 | Command | What it does | Needs the API? |
 | --- | --- | --- |
 | `dotnet $app --help` | Lists commands. Add `--help` after any verb for its options. | No |
+| `dotnet $app cleanup-photos` | Estimates potential savings for the default collection without deleting files. | Yes |
 | `dotnet $app inventory-photos --source $source` | Inspects a directory recursively and suggests destinations. | No |
 | `dotnet $app inventory-photos --source $source --repository` | Compares the scan with managed originals. | Yes |
 | `dotnet $app login` | Saves a login for the selected API address. | Yes |
@@ -337,6 +346,27 @@ dotnet $app @preview --repository-root $root
 | Repeat | 0 | 0 | 3 | 0 |
 
 Both exit codes should be 0. The first run records the renamed occurrence and registers the second distinct GIF. Both files already exist on disk. The final preview should show three verified, recorded occurrences for two assets. Keep the same collection ID on retries. See [managed photo import](behavioral/api-console.md#managed-photo-import) for metadata sent to the server and recovery after a failed request.
+
+### Estimate space savings after import
+
+Keep Terminal A open after importing all three sample files. Run this read-only assessment against the same source, catalog and repository.
+
+```powershell
+dotnet $app cleanup-photos --source $source --source-id $collection --repository-root $root
+$LASTEXITCODE
+(Get-ChildItem -LiteralPath $source -File -Recurse | Measure-Object -Property Length -Sum).Sum
+```
+
+Look at the last JSON line. Expect `eligible = 3`, `eligibleDuplicates = 1` and `failures = 0`. The two identical images occupy separate source paths. Both contribute to `potentialSavingsBytes`, which should equal the sum printed by PowerShell. All three source files remain in place.
+
+To see why provenance matters, make one extra copy **in this disposable inbox only** and repeat the assessment.
+
+```powershell
+Copy-Item -LiteralPath (Join-Path $source 'A\Photo.gif') -Destination (Join-Path $source 'Extra.gif') -ErrorAction Stop
+dotnet $app cleanup-photos --source $source --source-id $collection --repository-root $root
+```
+
+Expect `Extra.gif` to show `notImported`. Its bytes match a managed photo, but the catalog has no occurrence for that path. The estimate stays the same. Leave the extra file for disposal with the lab. If you repeat earlier exercises, use a fresh lab to restore the three-file example.
 
 ### Inspect the imported records in the WebClient
 

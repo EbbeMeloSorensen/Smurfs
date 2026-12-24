@@ -13,7 +13,7 @@ namespace Smurfs.UI.Console.API;
 internal static class Program
 {
     private static Task<int> Main(string[] args) =>
-        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos, ImportPhotos, CheckPhotos,
+        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos, ImportPhotos, CleanupPhotos, CheckPhotos,
                 RelocatePhoto, ConfigureRepository, AddPhotoSource, ListPhotoSources>(args)
             .MapResult(
                 (Login options) => RunAsync(console => console.LoginAsync(options)),
@@ -23,6 +23,7 @@ internal static class Program
                 (InventoryPhotos options) => InventoryAsync(options),
                 (CopyPhotos options) => CopyAsync(options),
                 (ImportPhotos options) => RunAsync(console => console.ImportAsync(options)),
+                (CleanupPhotos options) => RunAsync(console => console.CleanupAsync(options)),
                 (CheckPhotos options) => RunAsync(console => console.CheckAsync(options)),
                 (RelocatePhoto options) => RunAsync(console => console.RelocateAsync(options)),
                 (ConfigureRepository options) => RunAsync(console => console.ConfigureRepositoryAsync(options)),

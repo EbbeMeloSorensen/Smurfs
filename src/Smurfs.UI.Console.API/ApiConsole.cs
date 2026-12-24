@@ -191,7 +191,13 @@ internal sealed class ApiConsole(
             PhotoInventoryCommand.Check(root, await api.GetPhotoManifestAsync(), output));
     }
 
-    public Task<int> ImportAsync(ImportPhotos options)
+    public Task<int> ImportAsync(ImportPhotos options) => WithSourceAsync(options, (source, id, root) =>
+        PhotoInventoryCommand.ImportAsync(source, id, root, address, api, output, error));
+
+    public Task<int> CleanupAsync(CleanupPhotos options) => WithSourceAsync(options, async (source, id, root) =>
+        PhotoInventoryCommand.Assess(source, root, await api.GetCleanupManifestAsync(id), output, error));
+
+    private Task<int> WithSourceAsync(PhotoSourceOptions options, Func<string, Guid, string, Task<int>> run)
     {
         var root = Program.ResolveRoot(options.RepositoryRoot, address);
         var binding = options.SourceId.HasValue ? null : PhotoProfile.Load(address).Resolve(options.Source);
@@ -210,7 +216,7 @@ internal sealed class ApiConsole(
                 await ValidateCollectionAsync(binding.Name, binding.Id);
             }
 
-            return await PhotoInventoryCommand.ImportAsync(source, id.Value, root, address, api, output, error);
+            return await run(source, id.Value, root);
         });
     }
 

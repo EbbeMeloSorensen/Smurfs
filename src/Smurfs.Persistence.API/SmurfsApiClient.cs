@@ -279,6 +279,15 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IP
     }
 
     /// <summary>
+    /// Fetches the authenticated source manifest without submitting local paths.
+    /// </summary>
+    public async Task<IReadOnlyList<CleanupOriginal>> GetCleanupManifestAsync(Guid sourceId, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendPhotoRequestAsync($"api/photosources/{sourceId:D}/manifest", null, cancellationToken);
+        return await ReadJsonAsync<CleanupOriginal[]>(response, cancellationToken);
+    }
+
+    /// <summary>
     /// Names a collection without disclosing the local folder.
     /// </summary>
     public async Task<PhotoCollection> NamePhotoSourceAsync(NamePhotoCollection command,

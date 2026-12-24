@@ -81,3 +81,7 @@ Managed photo repository tests use migrated in-memory SQLite sessions to verify 
 ## Named photo sources
 
 `PhotoAssetApiTests.Collections.cs` exercises source naming, previous IDs, separate console processes, defaults and catalog replacement. `PhotoCollectionsMigrationPreservesOccurrences` checks SQLite migration and rollback. `Photos.test.tsx` covers named and unnamed provenance.
+
+## Source cleanup assessment
+
+`PhotoAssetApiTests.Cleanup.cs` tests authenticated collection isolation, logical savings across duplicates, unchanged provenance, changed files, missing and corrupt originals, writer markers, hard links and rejection of `--apply`.

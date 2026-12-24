@@ -226,3 +226,7 @@ AddedCreatedTimestampToSmurf migrations and updated snapshots are included for b
 ## Named photo sources
 
 `PhotoSourceCollections` stores an ID, display name and unique normalized name. Lookup by source ID leaves older `PhotoImportSource` rows valid without a foreign key. `PhotoProfile` stores repository root, default and source folders per user and API address. Neither settings store participates in native photo backup.
+
+## Source cleanup assessment
+
+The authenticated collection manifest joins existing occurrences to current assets. `LocalPhotoCleanup` checks repository activity and link counts. `PhotoCleanup` matches occurrences, caches verification per asset and totals logical bytes per source path. The assessment requires no new persistent state or backup format.

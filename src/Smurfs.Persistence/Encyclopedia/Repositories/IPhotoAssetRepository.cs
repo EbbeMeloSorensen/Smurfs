@@ -12,6 +12,11 @@ namespace Smurfs.Persistence.Encyclopedia.Repositories;
 public interface IPhotoAssetRepository
 {
     /// <summary>
+    /// Reads all recorded paths and their assets for a single source collection.
+    /// </summary>
+    Task<IReadOnlyList<PhotoImportSource>> GetCollectionSourcesAsync(Guid sourceId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lists named source collections independently of recorded occurrences.
     /// </summary>
     Task<IReadOnlyList<PhotoSourceCollection>> ListCollectionsAsync(CancellationToken cancellationToken);

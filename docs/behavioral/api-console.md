@@ -164,6 +164,28 @@ After confirmation the journal is removed. A resumed result has status `recovere
 
 If the command reports another writer, wait for that process to exit. If a scope, digest, path or receipt disagrees, keep the journal, source and destination intact. Restore the original settings or verified files and inspect the operation ID in the [registration API](http-api.md#register-a-managed-original). Preserve a corrupt journal for manual reconciliation. Never clear a database or remove a journal just to force a retry. Abrupt termination can leave temporary staging files. They are excluded from registration and require manual review.
 
+## Assess source cleanup
+
+Run `cleanup-photos` after import with the saved default, `--source Inbox`, or an explicit folder, source ID and repository root. Authentication and a configured repository are required. The console checks the named binding and reads the [collection manifest](http-api.md#source-cleanup-manifest). It scans existing source paths only. A missing source folder cannot establish whether a collection was removed.
+
+| Finding | Interpretation |
+| --- | --- |
+| `eligible` | Exact collection and relative path, source size and SHA-256 match a recorded occurrence. The current repository original independently passed size and checksum verification. |
+| `notImported` | No occurrence at this path, even if another file has identical bytes. |
+| `changed` | The path is known but its current bytes or size do not match any recorded version. |
+| `missingOriginal` or `mismatchedOriginal` | Investigate the registered location and run `check-photos`. |
+| `unsafeLink` or `unreadable` | Multiple hard links, unverifiable link count, skipped links or a filesystem error prevent assessment. |
+
+The final JSON line counts findings in `files`, including reported traversal errors. `eligibleDuplicates` is the subset of eligible paths beyond the first per managed destination. `potentialSavingsBytes` sums each eligible path once. Compression, shared blocks and allocation units can change actual disk savings. Single-link checks use Windows file handles or Linux statx. Unverified link counts contribute zero bytes.
+
+Exit 0 means assessment completed, including any changed or new files. Exit 1 indicates verification or operational failures. Inspect stderr and `failures` before using a partial estimate. A detected writer lock or pending import checkpoint blocks the report. Exit 2 indicates invalid arguments, including `--apply`.
+
+This command never deletes files, creates a writer lock or records a disposition. A scan is a point-in-time estimate. Keep the repository idle during assessment and verify an independent backup before considering removal. The report cannot establish backup coverage or authorize later deletion.
+
+![Assess source cleanup](../_generated/diagrams/behavioral/diagrams/api-console-cleanup.svg)
+
+[Diagram source](diagrams/api-console-cleanup.puml)
+
 ## Check photo repository integrity
 
 Run `check-photos` against a quiet, dedicated repository and its matching API. Sign in first. Select an existing [local root](#local-photo-repository) through configuration or pass it explicitly.

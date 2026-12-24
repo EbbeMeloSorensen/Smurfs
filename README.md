@@ -277,3 +277,7 @@ Apply the appropriate provider migration before running the updated clients agai
 ## Named photo sources
 
 For repeated imports, [configure a named source](docs/api-console-guide.md#import-photos-by-name) once and run `inventory-photos` and `import-photos` using the saved default.
+
+## Source cleanup assessment
+
+Run `cleanup-photos` to [estimate source space savings](docs/api-console-guide.md#estimate-space-savings-after-import) after import. It leaves files and provenance unchanged.

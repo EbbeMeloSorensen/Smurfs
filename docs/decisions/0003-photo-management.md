@@ -79,3 +79,7 @@ Before schema work, decide how to represent date precision, source identity, cas
 ## Named photo sources
 
 Keep collection identity stable across folder moves. The catalog owns case-insensitive names. Each importing computer chooses its own paths. Verify the saved name and ID before named preview or import so switching catalogs cannot silently change provenance. Naming an existing ID leaves all occurrences intact.
+
+## Source cleanup assessment
+
+Preserve import provenance independently of current source availability. Increment 5i estimates savings only for recorded source occurrences with verified managed originals. No disposition is inferred from absence. No deletion command or cleanup history is introduced.
