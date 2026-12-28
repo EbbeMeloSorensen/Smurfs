@@ -113,6 +113,7 @@ component "Smurfs.Domain" as Domain {
   class PhotoAsset
   class PhotoImportSource
   class PhotoVersion
+  enum DatePrecision
   class PersonRelation
   class TermRelation
   class PersonRelationVersion
@@ -209,7 +210,8 @@ PhotoAssetConfiguration ..> PhotoAsset : configures
 PhotoImportSourceConfiguration ..> PhotoImportSource : configures
 PhotoImportSourceConfiguration ..> PhotoAsset : configures principal
 PhotoVersionConfiguration ..> PhotoAsset : configures principal
-PhotoVersionConfiguration ..> PhotoVersion : configures
+PhotoVersionConfiguration ..> PhotoVersion : maps calendar fields
+PhotoVersionConfiguration ..> DatePrecision : stores name
 PersonVersionConfiguration ..> Person : configures principal
 TermVersionConfiguration ..> Term : configures principal
 PlaceVersionConfiguration ..> Place : configures principal

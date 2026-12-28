@@ -8,7 +8,7 @@ Date: 2026-12-22
 
 The family needs to preserve original photographs and their meaning even after Smurfs is retired. The existing Images tree and its synchronized copy may contain duplicates, misfiled photographs and useful event names. Neither copy is a migration target.
 
-**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 7 preserves registrations, history, managed asset links and import provenance. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console now also supports [offline inventory](../behavioral/api-console.md#offline-photo-inventory). Verified copying and managed import are available through separate commands.
+**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 8 preserves registrations, historical capture dates and evidence, managed asset links and import provenance. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console now also supports [offline inventory](../behavioral/api-console.md#offline-photo-inventory). Verified copying and managed import are available through separate commands.
 
 ## Options
 
@@ -86,4 +86,4 @@ Preserve import provenance independently of current source availability. Increme
 
 ## Calendar uncertainty
 
-Increment 6a introduces [UncertainDate](../structural/index.md#uncertain-calendar-dates) for calendar evidence. A supplied period and an estimate with the same possible days remain distinguishable. Operators may specify plausible limits without a system-defined tolerance. Photo integration will need to preserve local time, offset, evidence and existing historical versions separately. No placement rule changes in this increment.
+Increment 6a introduces [UncertainDate](../structural/index.md#uncertain-calendar-dates) for calendar evidence. A supplied period and an estimate with the same possible days remain distinguishable. Operators may specify plausible limits without a system-defined tolerance. Increment 6b [persists the calendar value](../structural/index.md#photo-capture-date-storage) with each photo version and preserves local time, offset, evidence and history in format 8. Physical placement and photo editing contracts remain unchanged.

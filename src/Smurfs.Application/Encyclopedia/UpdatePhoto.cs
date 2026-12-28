@@ -82,7 +82,14 @@ public static class UpdatePhoto
                 return new Outcome(Error: "Keep the managed original unchanged. Use verified relocation to change its location.");
             }
 
-            var replacement = content.CreateVersion(current.Photo, DateTimeOffset.UtcNow, asset: current.PhotoAsset);
+            var calendar = current.DateTaken == null ? current.CaptureDate : null;
+            if ((calendar != null || current.DateTakenEvidence != null) && content.DateTaken != current.DateTaken)
+            {
+                return new Outcome(Error: "Preserve the accepted capture date and its evidence when editing metadata.");
+            }
+
+            var replacement = content.CreateVersion(current.Photo, DateTimeOffset.UtcNow, asset: current.PhotoAsset,
+                captureDate: calendar, dateTakenEvidence: current.DateTakenEvidence);
             if (!await unit.Photos.ReplaceVersionAsync(current.ArchiveId, replacement, cancellationToken))
             {
                 return new Outcome(Error: conflict, Conflict: true);

@@ -16,9 +16,9 @@
       "status": "Approved (owner request for increment 2 metadata extraction)",
       "method": "Synthetic image fixtures, offline console smoke checks and calendar value unit tests",
       "implementation": "Offline metadata extraction and candidate year in Smurfs.UI.Console.API",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates"],
-      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150"],
-      "note": "UncertainDate supports partial and approximate dates independently of PhotoVersion."
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates", "photo-capture-date-storage", "calendar-dates-in-native-backups"],
+      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150", "IT-151", "IT-152", "IT-153", "IT-154"],
+      "note": "PhotoVersion preserves partial and approximate dates. Photo editor support is deferred."
     },
     "FR-049": {
       "classification": "Functionality",
@@ -608,16 +608,16 @@
       "status": "Approved (request to export the Encyclopedia dataset)",
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
-      "design": ["api-export-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-041", "WT-042", "IT-058", "IT-076", "IT-097"]
+      "design": ["api-export-encyclopedia", "webclient-encyclopedia-data", "calendar-dates-in-native-backups"],
+      "automated": ["IT-041", "WT-042", "IT-058", "IT-076", "IT-097", "IT-151", "IT-152"]
     },
     "FR-024": {
       "classification": "Functionality",
       "status": "Approved (request to restore a native Encyclopedia export)",
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
-      "design": ["api-import-native-encyclopedia", "webclient-encyclopedia-data"],
-      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "WT-077"]
+      "design": ["api-import-native-encyclopedia", "webclient-encyclopedia-data", "calendar-dates-in-native-backups"],
+      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "WT-077", "IT-151", "IT-152"]
     },
     "FR-025": {
       "classification": "Functionality",
@@ -1080,6 +1080,16 @@
       "title": "Comparing uncertain dates",
       "path": "behavioral/index.md",
       "anchor": "comparing-uncertain-dates"
+    },
+    "photo-capture-date-storage": {
+      "title": "Photo capture date storage",
+      "path": "structural/index.md",
+      "anchor": "photo-capture-date-storage"
+    },
+    "calendar-dates-in-native-backups": {
+      "title": "Calendar dates in native backups",
+      "path": "behavioral/http-api.md",
+      "anchor": "calendar-dates-in-native-backups"
     },
     "inventory-architecture": {
       "title": "Offline inventory adapters",
@@ -2147,6 +2157,26 @@
       "title": "Compare date values including their original precision and estimates",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
       "symbol": "EqualityPreservesEvidence"
+    },
+    "IT-151": {
+      "title": "Restore calendar history and preserve evidence on edit",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoCaptureDateTests.cs",
+      "symbol": "RoundTripsCaptureHistory"
+    },
+    "IT-152": {
+      "title": "Preserve camera time and offset through migration and format 7 restore",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoCaptureDateTests.cs",
+      "symbol": "PreservesLegacyCameraTime"
+    },
+    "IT-153": {
+      "title": "Verify PostgreSQL capture date migration scripts",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoCaptureDateTests.cs",
+      "symbol": "PostgresAddsCalendarStorage"
+    },
+    "IT-154": {
+      "title": "Distinguish unknown clock time from midnight",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoCaptureDateTests.cs",
+      "symbol": "SeparatesCalendarDaysFromTimestamps"
     },
     "IT-150": {
       "title": "Reject absent comparison operands",

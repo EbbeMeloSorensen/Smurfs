@@ -73,7 +73,7 @@ LinuxTokenStoreTests exercises owner-only directory/file creation, saved tokens 
 - Repository inventory tests compare disposable TIFF trees with the authenticated catalog, including renamed copies, already recorded and new occurrences, extended collision suffixes, size discrepancies and rejected requests. Check local bytes and database counts before and after the preview.
 - Registration tests discard the first response, replay requests, check changed payloads, race two clients, reuse provenance and force receipt insertion to fail after earlier writes. SQLite migration tests downgrade and upgrade with existing source rows. PostgreSQL tests generate both migration directions offline.
 - `PhotoAssetApiTests` hosts the API on a loopback port with a temporary JWT key and migrated in-memory SQLite. It exercises six read-only routes, client batching, authentication failures and malformed requests without touching image files.
-- `ScopedDataTests.RoundTripsManagedOriginals` exercises Photos and Entire on migrated SQLite. It compares format 7 JSON before and after restore, covers shared and unlinked assets, checks duplicate keys and broken references, and forces a source insert failure to verify rollback.
+- `ScopedDataTests.RoundTripsManagedOriginals` exercises Photos and Entire on migrated SQLite. It compares format 8 JSON before and after restore and verifies format 7 compatibility, covers shared and unlinked assets, checks duplicate keys and broken references, and forces a source insert failure to verify rollback.
 - Verify offline handover on a separate machine and access control against private test storage when those features exist. Human acceptance is pending.
 
 Managed photo repository tests use migrated in-memory SQLite sessions to verify atomic registration, detached reuse, uniqueness failures, hash batching, provenance lookups and conditional path changes. These tests do not move images or exercise a live PostgreSQL server.
@@ -85,6 +85,10 @@ Managed photo repository tests use migrated in-memory SQLite sessions to verify 
 ## Source cleanup assessment
 
 `PhotoAssetApiTests.Cleanup.cs` tests authenticated collection isolation, logical savings across duplicates, unchanged provenance, changed files, missing and corrupt originals, writer markers, hard links and rejection of `--apply`.
+
+## Photo date persistence
+
+`PhotoCaptureDateTests` checks the [calendar schema](../structural/index.md#photo-capture-date-storage), timestamp and offset compatibility, metadata edits, SQLite upgrade and rollback, PostgreSQL migration SQL and [format 8](../behavioral/http-api.md#calendar-dates-in-native-backups) validation. Both Photos and Entire pass through JSON serialization, a dry run, failed restores, successful restore and re-export.
 
 ## Calendar uncertainty
 

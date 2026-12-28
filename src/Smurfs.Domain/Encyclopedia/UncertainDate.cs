@@ -39,6 +39,21 @@ public sealed record UncertainDate
     /// </summary>
     public int? ConfirmedYear => EarliestDate?.Year == LatestDate?.Year ? EarliestDate?.Year : null;
 
+    /// <summary>
+    /// Gets the estimated year without assigning an unstated month or day.
+    /// </summary>
+    public int? NominalYear => NominalDate?.EarliestDate?.Year;
+
+    /// <summary>
+    /// Gets the estimated month when the nominal precision includes it.
+    /// </summary>
+    public int? NominalMonth => Precision is DatePrecision.Month or DatePrecision.Day ? NominalDate?.EarliestDate?.Month : null;
+
+    /// <summary>
+    /// Gets the estimated day of the month only for a nominal day.
+    /// </summary>
+    public int? NominalDay => Precision == DatePrecision.Day ? NominalDate?.EarliestDate?.Day : null;
+
     private UncertainDate(DatePrecision precision, DateOnly? earliest, DateOnly? latest, UncertainDate? nominal = null)
     {
         if (earliest > latest)
@@ -111,6 +126,42 @@ public sealed record UncertainDate
         }
 
         return new(nominal.Precision, earliest, latest, nominal);
+    }
+
+    /// <summary>
+    /// Reconstructs stored bounds and optional nominal calendar components through the validated factories.
+    /// </summary>
+    public static UncertainDate FromParts(DatePrecision precision, DateOnly? earliest, DateOnly? latest,
+        int? nominalYear, int? nominalMonth, int? nominalDay)
+    {
+        if (nominalYear != null || nominalMonth != null || nominalDay != null)
+        {
+            var nominal = (precision, nominalYear, nominalMonth, nominalDay) switch
+            {
+                (DatePrecision.Year, int year, null, null) => FromYear(year),
+                (DatePrecision.Month, int year, int month, null) => FromMonth(year, month),
+                (DatePrecision.Day, int year, int month, int day) => FromDate(new DateOnly(year, month, day)),
+                _ => throw new ArgumentException("Nominal components must match the stated precision.")
+            };
+            return Approximate(nominal, earliest, latest);
+        }
+
+        var value = (precision, earliest, latest) switch
+        {
+            (DatePrecision.Year, DateOnly start, _) => FromYear(start.Year),
+            (DatePrecision.Month, DateOnly start, _) => FromMonth(start.Year, start.Month),
+            (DatePrecision.Day, DateOnly start, _) => FromDate(start),
+            (DatePrecision.Range, DateOnly start, DateOnly end) => Between(start, end),
+            (DatePrecision.Range, DateOnly start, null) => OnOrAfter(start),
+            (DatePrecision.Range, null, DateOnly end) => OnOrBefore(end),
+            _ => throw new ArgumentException("Supply valid bounds for the stated precision.")
+        };
+        if (value.EarliestDate != earliest || value.LatestDate != latest)
+        {
+            throw new ArgumentException("The bounds do not match the stated precision.");
+        }
+
+        return value;
     }
 
     /// <summary>

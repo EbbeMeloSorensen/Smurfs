@@ -101,6 +101,9 @@ class UncertainDate <<value object>> {
   +LatestDate : DateOnly?
   +IsApproximate : bool
   +ConfirmedYear : int?
+  +NominalYear : int?
+  +NominalMonth : int?
+  +NominalDay : int?
   +CouldBe(day : DateOnly) : bool
   +Overlaps(other : UncertainDate) : bool
   +IsDefinitelyWithin(interval : UncertainDate) : bool
@@ -120,6 +123,9 @@ class PhotoVersion {
   +Photographer : string?
   +Copyright : string?
   +DateTaken : DateTime?
+  +CaptureDate : UncertainDate?
+  +TimeTaken : TimeOnly?
+  +DateTakenEvidence : string?
   +UtcOffset : TimeSpan?
   +Latitude : double?
   +Longitude : double?
@@ -133,6 +139,7 @@ class PhotoVersion {
   +CameraModel : string?
   +FileHash : string?
 }
+PhotoVersion ..> UncertainDate : accepted calendar date
 PhotoVersion "0..*" --> "1" Photo : Photo
 PhotoVersion "0..*" --> "0..1" PhotoAsset : PhotoAsset
 class Place {

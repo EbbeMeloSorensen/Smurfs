@@ -173,7 +173,7 @@ The SQLite and PostgreSQL `AddPhotoAssets` migrations add `PhotoAssets`, `PhotoI
 
 EF writes full SHA-256 values as lowercase hexadecimal text after checking the 64 digits. A unique index protects the digest. The context records separate comparison keys for tracked inserts and updates while retaining original path spelling. It converts backslashes to forward slashes and rejects blank paths, colons, empty segments and dot or parent segments. The unique managed key uses invariant uppercase. The source key preserves case and is unique together with the source collection ID and asset ID. These rules apply to normal EF saves. Direct SQL must supply equivalent keys.
 
-Downgrading drops asset and provenance data and clears asset links while preserving photo registrations. SQLite explicitly clears links before rebuilding the versions table. Increment 4e adds native format 7 backup, restore and clear for Photos and Entire. Format 6 cannot recover asset rows or links. Managed import and metadata editing remain separate work.
+Downgrading drops asset and provenance data and clears asset links while preserving photo registrations. SQLite explicitly clears links before rebuilding the versions table. Native formats 7 and 8 preserve assets and provenance for Photos and Entire. Format 6 cannot recover asset rows or links. Managed import and metadata editing remain separate work.
 
 The export reads all assets and source occurrences in the same transaction as version history. Restore builds one asset per ID and reuses it across sources and versions, preserving each version's original path. Clear removes versions and sources before their referenced assets. Back up the managed files separately.
 
@@ -207,6 +207,35 @@ Delete.Command identifies an existing Smurf by Id. The handler loads the entity 
 
 The authenticated API exposes DELETE /api/smurfs/{id} with no request body. The controller uses the existing result mapping, returning 200 on success and 400 if the Smurf is missing. DeleteSmurfTests verifies persisted removal, preservation of another Smurf and a shared pet, missing identifiers, and cancellation.
 
+## Photo capture date storage
+
+Each `PhotoVersion` owns its interpretation of when the image was taken and the optional `DateTakenEvidence` explaining that interpretation. These describe the subject of the photo. The recording interval still describes when the catalog held that interpretation.
+
+| Input | CaptureDate | TimeTaken |
+| --- | --- | --- |
+| Local timestamp with or without a UTC offset | Exact local day | Original clock time, including midnight |
+| Calendar day, partial date, interval or estimate | Supplied `UncertainDate` | Unknown |
+| No dating information | Unknown | Unknown |
+
+```csharp
+var version = new PhotoVersion(photo)
+{
+    RecordedAt = DateTimeOffset.UtcNow,
+    FilePath = "Scans/holiday.tif",
+    CaptureDate = UncertainDate.Approximate(
+        UncertainDate.FromYear(1965),
+        new DateOnly(1963, 1, 1),
+        new DateOnly(1967, 12, 31)),
+    DateTakenEvidence = "The album covers the years 1963 through 1967."
+};
+```
+
+Set either `DateTaken` for a local timestamp or `CaptureDate` for calendar-only information. The domain rejects competing inputs. Existing timestamps derive their local day without conversion to UTC. The separate `UtcOffset` stays unchanged.
+
+The SQLite and PostgreSQL migration `AddPhotoCaptureDates` adds seven nullable columns to `PhotoVersions`. EF Core maps calendar-only information to `CapturePrecision`, `EarliestCaptureDate`, `LatestCaptureDate` and the optional `NominalYear`, `NominalMonth` and `NominalDay`. The seventh column stores evidence. An approximate year needs no invented month or day. A calendar day with unknown time leaves the timestamp column empty. Existing timestamps remain in place, so calendar searches must also consider the local day of `DateTaken`.
+
+**Before downgrading**, save a [format 8 native backup](../behavioral/http-api.md#calendar-dates-in-native-backups). Rolling back this migration drops the seven columns and loses their contents. An older reader cannot restore format 8. Keep the matching application version available for recovery.
+
 ## Uncertain calendar dates
 
 `Smurfs.Domain.Encyclopedia.UncertainDate` is an immutable calendar value. Use a nullable reference for a completely unknown date. The value carries no time of day, offset, evidence text or recording time. Those belong to the owning record.
@@ -228,7 +257,7 @@ An estimate retains its original year, month or day in `NominalDate`. Any stated
 
 `ConfirmedYear` requires two known bounds in the same year. An estimated day bounded by the surrounding week can still establish a year. A nominal year alone cannot establish one for an approximate date.
 
-Increment 6a introduces the domain value only. `PhotoVersion.DateTaken` remains a nullable local timestamp. Persistence, native backup, API contracts, editing and physical placement continue to use existing values. See [comparing uncertain dates](../behavioral/index.md#comparing-uncertain-dates).
+Increment 6b adds [photo version storage](#photo-capture-date-storage) and native backup. The photo editor and placement logic still use the existing timestamp contract. See [comparing uncertain dates](../behavioral/index.md#comparing-uncertain-dates).
 
 ## Optional domain values
 

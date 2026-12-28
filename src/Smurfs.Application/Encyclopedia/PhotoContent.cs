@@ -173,7 +173,8 @@ public abstract class PhotoContent
     }
 
     internal PhotoVersion CreateVersion(Photo photo, DateTimeOffset recordedAt, Guid? archiveId = null,
-        DateTimeOffset? supersededAt = null, PhotoAsset? asset = null)
+        DateTimeOffset? supersededAt = null, PhotoAsset? asset = null,
+        UncertainDate? captureDate = null, string? dateTakenEvidence = null)
     {
         return new PhotoVersion(photo, archiveId ?? Guid.NewGuid(), supersededAt ?? DateTimeOffset.MaxValue, asset)
         {
@@ -186,6 +187,8 @@ public abstract class PhotoContent
             Photographer = Photographer,
             Copyright = Copyright,
             DateTaken = DateTaken,
+            CaptureDate = captureDate,
+            DateTakenEvidence = dateTakenEvidence,
             UtcOffset = UtcOffset,
             Latitude = Latitude,
             Longitude = Longitude,

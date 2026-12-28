@@ -1,0 +1,27 @@
+@startuml
+title Native photo date backup and restore
+actor Operator
+participant "Smurfs API" as API
+participant PersonReadService as Export
+participant ImportEncyclopedia as Restore
+participant UncertainDate as Calendar
+database Catalog
+Operator -> API : Export Photos or Entire
+API -> Export : Read consistent snapshot
+Export -> Catalog : Include historical PhotoVersions
+Export --> API : Local timestamps or calendar rows, plus evidence
+API --> Operator : Format 8 JSON
+Operator -> API : Validate or restore snapshot
+API -> Restore : Check scope, format and history
+loop Each photo version with calendar data
+ Restore -> Calendar : Reconstruct through validated factories
+ Calendar --> Restore : Value or validation error
+end
+alt Validation error or dry run
+ Restore --> API : Report without writes
+else Valid snapshot and empty target
+ Restore -> Catalog : Restore all versions and links atomically
+ Restore --> API : Report restored counts
+end
+API --> Operator : Restore report
+@enduml

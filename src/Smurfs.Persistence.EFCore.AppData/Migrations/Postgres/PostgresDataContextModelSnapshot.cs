@@ -308,6 +308,9 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.Property<DateTime?>("DateTaken")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<string>("DateTakenEvidence")
+                        .HasColumnType("text");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
@@ -362,6 +365,30 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
 
                     b.Property<int?>("Width")
                         .HasColumnType("integer");
+
+                    b.Property<string>("_capturePrecision")
+                        .HasColumnType("text")
+                        .HasColumnName("CapturePrecision");
+
+                    b.Property<DateOnly?>("_earliestCaptureDate")
+                        .HasColumnType("date")
+                        .HasColumnName("EarliestCaptureDate");
+
+                    b.Property<DateOnly?>("_latestCaptureDate")
+                        .HasColumnType("date")
+                        .HasColumnName("LatestCaptureDate");
+
+                    b.Property<int?>("_nominalDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("NominalDay");
+
+                    b.Property<int?>("_nominalMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("NominalMonth");
+
+                    b.Property<int?>("_nominalYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("NominalYear");
 
                     b.HasKey("ArchiveId");
 

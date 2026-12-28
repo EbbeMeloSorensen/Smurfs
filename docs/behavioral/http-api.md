@@ -362,7 +362,7 @@ The server sets `DeletedAt` in UTC and preserves every version. Current lists ex
 
 Send an authenticated `GET /api/encyclopedia/export?scope=Entire` for one consistent JSON snapshot. The export, check and native import routes accept the same `scope` query parameter. Omitting it retains the original People behavior.
 
-Every new export uses `formatVersion` 7 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
+Every new export uses `formatVersion` 8 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
 
 | Scope | File | Contents |
 | --- | --- | --- |
@@ -382,17 +382,46 @@ Send an authenticated `GET /api/encyclopedia/check` for counts and findings from
 
 Findings include missing versions, invalid or overlapping intervals, gaps in lifelines, inconsistent or out-of-range lifespan bounds, identical adjacent profiles, and invalid relation assertions. Each finding includes a rule code, record identifiers, and any relevant interval dates and archive IDs. The check applies rules that can be evaluated from stored data.
 
+### Calendar dates in native backups
+
+Format 8 preserves [capture dates and supporting evidence](../structural/index.md#photo-capture-date-storage) for each current and historical photo version in Photos and Entire. A version can carry a local `dateTaken` timestamp or a `captureDate` object. When both are absent or null the date is unknown. A timestamp retains its original local time and separate `utcOffset`.
+
+This fragment represents a photograph estimated to be from 1965 with possible dates from 1963 through 1967.
+
+```json
+{
+  "dateTaken": null,
+  "captureDate": {
+    "precision": "Year",
+    "earliestDate": "1963-01-01",
+    "latestDate": "1967-12-31",
+    "nominalYear": 1965,
+    "nominalMonth": null,
+    "nominalDay": null
+  },
+  "dateTakenEvidence": "The album covers the years 1963 through 1967."
+}
+```
+
+Use `Year`, `Month`, `Day` or `Range`. For a known year or month use its full calendar bounds. A known day has equal bounds. A range includes both endpoints and may have one open end. An estimate has nominal components matching its precision. Its optional bounds must contain the entire nominal period. A nominal year alone with no bounds means “circa” with no assumed tolerance.
+
+Validation and restore reject inconsistent bounds, competing date representations and new calendar data or evidence labelled as a pre-8 backup. Invalid rows block the whole restore. Format 7 retains its existing timestamp and asset semantics. A legacy photo metadata edit carries calendar information and evidence forward. Changing a protected timestamp through that editor is rejected until the editor supports date evidence.
+
+![Photo capture date round trip](../_generated/diagrams/behavioral/diagrams/photo-date-backup.svg)
+
+[Diagram source](diagrams/photo-date-backup.puml)
+
 ## Restore a native Encyclopedia export
 
 Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term and place histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
 
-The importer accepts format 6 for every matching scope. It also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
+The importer accepts formats 6, 7 and 8 for every matching scope. It also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
 
 Glossary and Entire Encyclopedia backups preserve `category` and `source` on each term version, including earlier versions. Null values are omitted from JSON. Missing fields in older backups restore as null.
 
 Each place version records its name, nullable latitude and nullable longitude. Coordinates must satisfy the same bounds as [place creation](#create-a-place). Older format 2 `Entire` files remain supported. The report sets `legacyEntire` to true for these files and the WebClient warns that they contain no Places. Combined files in formats 2, 3 and 4 set `missingPhotos` to true. The WebClient warns that these backups cannot restore photo registrations. All four collections must be empty before any combined restore.
 
-Format 7 includes unlinked assets. Each non-null `photoAssetId` on a version and every source occurrence must reference an included asset. Asset and source arrays are ordered by ID. Validation checks SHA-256 uniqueness, file sizes, UTC timestamps, relative paths and source occurrences. Managed paths ignore case and separator differences. Original paths preserve case. A source collection, normalized original path and asset identify one occurrence.
+Formats 7 and 8 include unlinked assets. Each non-null `photoAssetId` on a version and every source occurrence must reference an included asset. Asset and source arrays are ordered by ID. Validation checks SHA-256 uniqueness, file sizes, UTC timestamps, relative paths and source occurrences. Managed paths ignore case and separator differences. Original paths preserve case. A source collection, normalized original path and asset identify one occurrence.
 
 Photos and Entire files from formats 5 and 6 set `missingPhotoAssets` in the restore report. They restore registrations without managed links. Older formats cannot include asset or source arrays or non-null asset links. Existing assets alone block restore. Clearing Photos or Entire removes source occurrences and assets in the same transaction as registrations.
 

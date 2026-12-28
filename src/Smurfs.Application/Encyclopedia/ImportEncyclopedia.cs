@@ -52,7 +52,7 @@ public static class ImportEncyclopedia
                 snapshot.PhotoAssets?.Count ?? 0, snapshot.PhotoImportSources?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
             var version = snapshot.FormatVersion;
-            var allScopesSupported = version is 6 or EncyclopediaExport.CurrentFormatVersion;
+            var allScopesSupported = version is 6 or 7 or EncyclopediaExport.CurrentFormatVersion;
             var supported = allScopesSupported || (request.Scope switch
             {
                 DataScope.People => version == 1,
@@ -123,7 +123,7 @@ public static class ImportEncyclopedia
                 row => row.ArchiveId, issues, cancellationToken);
             ValidateHistory("photo", photos, photoVersions.Values.Select(entry =>
                 (entry.Position, entry.Row.PhotoId, entry.Row.RecordedAt, entry.Row.SupersededAt,
-                    entry.Row.Validate())), issues, cancellationToken);
+                    entry.Row.ValidateVersion(version))), issues, cancellationToken);
 
             var assets = ReadRows(withAssets ? snapshot.PhotoAssets : [], "photoAssets", row => row.Id, issues, cancellationToken);
             var sources = ReadRows(withAssets ? snapshot.PhotoImportSources : [], "photoImportSources",
@@ -250,7 +250,8 @@ public static class ImportEncyclopedia
             var restoredPhotoVersions = photoVersions.Values.Select(entry =>
                 entry.Row.CreateVersion(restoredPhotos[entry.Row.PhotoId], entry.Row.RecordedAt,
                     entry.Row.ArchiveId, entry.Row.SupersededAt,
-                    entry.Row.PhotoAssetId is { } id ? restoredAssets[id] : null)).ToArray();
+                    entry.Row.PhotoAssetId is { } id ? restoredAssets[id] : null,
+                    entry.Row.CaptureDate?.ToDate(), entry.Row.DateTakenEvidence)).ToArray();
 
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
             var empty = await unit.People.TryRestoreAsync(new EncyclopediaRestore(restoredPeople.Values,

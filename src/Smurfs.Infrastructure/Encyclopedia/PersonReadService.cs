@@ -126,6 +126,8 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
                 Photographer = version.Photographer,
                 Copyright = version.Copyright,
                 DateTaken = version.DateTaken,
+                CaptureDate = EncyclopediaExport.CaptureDateRow.FromVersion(version),
+                DateTakenEvidence = version.DateTakenEvidence,
                 UtcOffset = version.UtcOffset,
                 Latitude = version.Latitude,
                 Longitude = version.Longitude,

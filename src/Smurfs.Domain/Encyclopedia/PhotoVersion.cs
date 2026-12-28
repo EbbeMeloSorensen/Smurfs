@@ -5,6 +5,20 @@ namespace Smurfs.Domain.Encyclopedia;
 /// </summary>
 public class PhotoVersion
 {
+    private DateTime? _dateTaken;
+
+    private DatePrecision? _capturePrecision;
+
+    private DateOnly? _earliestCaptureDate;
+
+    private DateOnly? _latestCaptureDate;
+
+    private int? _nominalYear;
+
+    private int? _nominalMonth;
+
+    private int? _nominalDay;
+
     private PhotoVersion()
     {
     }
@@ -120,7 +134,54 @@ public class PhotoVersion
     /// <summary>
     /// Gets the local date and time of capture, with the UTC offset stored separately.
     /// </summary>
-    public DateTime? DateTaken { get; init; }
+    public DateTime? DateTaken
+    {
+        get => _dateTaken;
+        init
+        {
+            if (value != null && _capturePrecision != null)
+            {
+                throw new ArgumentException("Supply either a local timestamp or a calendar date.");
+            }
+
+            _dateTaken = value;
+        }
+    }
+
+    /// <summary>
+    /// Gets the accepted calendar date, deriving an exact day from a local camera timestamp when available.
+    /// Set this instead of DateTaken when no time of day is known.
+    /// </summary>
+    public UncertainDate? CaptureDate
+    {
+        get => _capturePrecision is { } precision
+            ? UncertainDate.FromParts(precision, _earliestCaptureDate, _latestCaptureDate, _nominalYear, _nominalMonth, _nominalDay)
+            : DateTaken is { } timestamp ? UncertainDate.FromDate(DateOnly.FromDateTime(timestamp)) : null;
+        init
+        {
+            if (value != null && DateTaken != null)
+            {
+                throw new ArgumentException("Supply either a local timestamp or a calendar date.");
+            }
+
+            _capturePrecision = value?.Precision;
+            _earliestCaptureDate = value?.EarliestDate;
+            _latestCaptureDate = value?.LatestDate;
+            _nominalYear = value?.NominalYear;
+            _nominalMonth = value?.NominalMonth;
+            _nominalDay = value?.NominalDay;
+        }
+    }
+
+    /// <summary>
+    /// Gets the local clock reading only when a timestamp was supplied.
+    /// </summary>
+    public TimeOnly? TimeTaken => DateTaken is { } timestamp ? TimeOnly.FromDateTime(timestamp) : null;
+
+    /// <summary>
+    /// Gets the evidence for the accepted date or the reason it is unknown.
+    /// </summary>
+    public string? DateTakenEvidence { get; init; }
 
     /// <summary>
     /// Gets the offset from UTC at capture, or null if unknown.

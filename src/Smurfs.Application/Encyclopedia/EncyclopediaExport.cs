@@ -27,7 +27,35 @@ public sealed record EncyclopediaExport(
     /// <summary>
     /// Identifies the native JSON format written for every export scope.
     /// </summary>
-    public const int CurrentFormatVersion = 7;
+    public const int CurrentFormatVersion = 8;
+
+    /// <summary>
+    /// Stores inclusive calendar bounds and only the nominal components actually supplied.
+    /// </summary>
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    public sealed record CaptureDateRow(string Precision, DateOnly? EarliestDate, DateOnly? LatestDate,
+        int? NominalYear = null, int? NominalMonth = null, int? NominalDay = null)
+    {
+        /// <summary>
+        /// Exports calendar-only evidence. Exact camera timestamps remain in DateTaken.
+        /// </summary>
+        public static CaptureDateRow? FromVersion(PhotoVersion version) =>
+            version.DateTaken == null && version.CaptureDate is { } date
+                ? new(date.Precision.ToString(), date.EarliestDate, date.LatestDate,
+                    date.NominalYear, date.NominalMonth, date.NominalDay)
+                : null;
+
+        internal UncertainDate ToDate()
+        {
+            if (Precision == null || !Enum.IsDefined(typeof(DatePrecision), Precision))
+            {
+                throw new ArgumentException("Supply Year, Month, Day or Range as the capture precision.");
+            }
+
+            return UncertainDate.FromParts(Enum.Parse<DatePrecision>(Precision), EarliestDate, LatestDate,
+                NominalYear, NominalMonth, NominalDay);
+        }
+    }
 
     /// <summary>
     /// Preserves a managed original's identity and metadata without embedding its bytes.
@@ -46,6 +74,18 @@ public sealed record EncyclopediaExport(
     /// </summary>
     public sealed class PhotoVersionRow : PhotoContent
     {
+        /// <summary>
+        /// Gets the calendar-only capture value when the clock time is unknown.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public CaptureDateRow? CaptureDate { get; init; }
+
+        /// <summary>
+        /// Gets the dating evidence preserved with this particular version.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? DateTakenEvidence { get; init; }
+
         /// <summary>
         /// Gets the original version identifier.
         /// </summary>
@@ -71,6 +111,30 @@ public sealed record EncyclopediaExport(
         /// Gets the exclusive end of this version in UTC.
         /// </summary>
         public required DateTimeOffset SupersededAt { get; init; }
+
+        internal string? ValidateVersion(int format)
+        {
+            if (format < 8 && (CaptureDate != null || DateTakenEvidence != null))
+            {
+                return "Calendar dates and dating evidence require format 8.";
+            }
+
+            if (CaptureDate != null && DateTaken != null)
+            {
+                return "Supply either a local timestamp or a calendar date.";
+            }
+
+            try
+            {
+                CaptureDate?.ToDate();
+            }
+            catch (ArgumentException exception)
+            {
+                return $"Invalid capture date. {exception.Message}";
+            }
+
+            return Validate();
+        }
     }
 
     /// <summary>

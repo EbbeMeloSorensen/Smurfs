@@ -78,7 +78,7 @@ public sealed class ScopedDataTests
         {
             var export = await reads.ExportAsync(ct, dataScope);
             var json = JsonSerializer.SerializeToElement(export, JsonSerializerOptions.Web);
-            Assert.Equal(7, json.GetProperty("formatVersion").GetInt32());
+            Assert.Equal(8, json.GetProperty("formatVersion").GetInt32());
             Assert.Equal(dataScope.ToString(), json.GetProperty("scope").GetString());
             var expected = new List<string> { "formatVersion", "scope" };
             if (dataScope is DataScope.People or DataScope.Entire)
@@ -106,8 +106,9 @@ public sealed class ScopedDataTests
             var input = json.Deserialize<EncyclopediaExport>(strict)!;
             Assert.Empty((await restore.Handle(new(input, true, dataScope), ct)).Issues);
             Assert.NotEmpty((await restore.Handle(new(input with { Scope = null }, true, dataScope), ct)).Issues);
-            Assert.NotEmpty((await restore.Handle(new(input with { FormatVersion = 8 }, true, dataScope), ct)).Issues);
+            Assert.NotEmpty((await restore.Handle(new(input with { FormatVersion = 9 }, true, dataScope), ct)).Issues);
 
+            Assert.Empty((await restore.Handle(new(input with { FormatVersion = 7 }, true, dataScope), ct)).Issues);
             var six = input with { FormatVersion = 6, PhotoAssets = null, PhotoImportSources = null };
             var sixPreview = await restore.Handle(new(six, true, dataScope), ct);
             Assert.Empty(sixPreview.Issues);
@@ -161,8 +162,8 @@ public sealed class ScopedDataTests
         var glossary = await ReadBackup(DataScope.Glossary);
         var all = await ReadBackup(DataScope.Entire);
         var places = await reads.ExportAsync(ct, DataScope.Places);
-        Assert.Equal(7, places.FormatVersion);
-        Assert.Equal(7, all.FormatVersion);
+        Assert.Equal(8, places.FormatVersion);
+        Assert.Equal(8, all.FormatVersion);
         Assert.Null(people.Places);
         Assert.Null(glossary.Places);
         Assert.Null(places.Terms);
@@ -279,7 +280,7 @@ public sealed class ScopedDataTests
     }
 
     /// <summary>
-    /// Verifies format 7 links, unreferenced assets, provenance, validation and atomic recovery.
+    /// Verifies current and format 7 links, unreferenced assets, provenance, validation and atomic recovery.
     /// </summary>
     [Theory]
     [InlineData(DataScope.Photos)]
@@ -390,6 +391,10 @@ public sealed class ScopedDataTests
         await context.Database.ExecuteSqlRawAsync("DROP TRIGGER reject_source;", ct);
         Assert.True((await restore.Handle(new(snapshot, false, selection), ct)).Restored);
         Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), options));
+        await clear.Handle(new(selection), ct);
+        var previous = snapshot with { FormatVersion = 7 };
+        Assert.True((await restore.Handle(new(previous, false, selection), ct)).Restored);
+        Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), options));
     }
 
     /// <summary>
@@ -454,7 +459,7 @@ public sealed class ScopedDataTests
         var json = JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Photos), options);
         var backup = JsonSerializer.Deserialize<EncyclopediaExport>(json, options)!;
         var all = await reads.ExportAsync(ct, DataScope.Entire);
-        Assert.Equal(7, backup.FormatVersion);
+        Assert.Equal(8, backup.FormatVersion);
         Assert.Equal(2, backup.Photos?.Count);
         Assert.NotNull(backup.PhotoVersions);
         Assert.Equal(3, backup.PhotoVersions.Count);

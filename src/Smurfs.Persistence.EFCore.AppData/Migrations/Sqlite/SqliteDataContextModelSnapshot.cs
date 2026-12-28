@@ -303,6 +303,9 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                     b.Property<DateTime?>("DateTaken")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DateTakenEvidence")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
@@ -357,6 +360,30 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
 
                     b.Property<int?>("Width")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("_capturePrecision")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("CapturePrecision");
+
+                    b.Property<DateOnly?>("_earliestCaptureDate")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("EarliestCaptureDate");
+
+                    b.Property<DateOnly?>("_latestCaptureDate")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("LatestCaptureDate");
+
+                    b.Property<int?>("_nominalDay")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("NominalDay");
+
+                    b.Property<int?>("_nominalMonth")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("NominalMonth");
+
+                    b.Property<int?>("_nominalYear")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("NominalYear");
 
                     b.HasKey("ArchiveId");
 
