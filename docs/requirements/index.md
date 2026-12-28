@@ -175,7 +175,7 @@ An authenticated operator can register a photo by file path with optional metada
 
 ### FR-042 List photos
 
-An authenticated operator can page through photos at a selected knowledge instant, filter by file path and title, and order by path or creation time. Page counts reflect the filtered result.
+An authenticated operator can page through photos at a selected knowledge instant, filter by file path, title, capture category and possible or definite capture period, and order by path or creation time. Page counts reflect the filtered result.
 
 ### FR-043 Read a photo
 

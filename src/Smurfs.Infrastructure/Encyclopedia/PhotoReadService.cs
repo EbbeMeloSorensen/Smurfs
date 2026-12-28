@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Smurfs.Application.Core;
 using Smurfs.Application.Encyclopedia;
+using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence.EFCore.AppData;
 
 namespace Smurfs.Infrastructure.Encyclopedia;
@@ -13,9 +14,10 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
 {
     /// <inheritdoc />
     public async Task<PagedList<PhotoDto>> GetAsOfPageAsync(DateTimeOffset knownAt, int pageNumber, int pageSize,
-        CancellationToken cancellationToken, string? filePath = null, string? title = null, bool newestFirst = false)
+        CancellationToken cancellationToken, string? filePath = null, string? title = null, bool newestFirst = false,
+        PhotoCaptureFilter? capture = null)
     {
-        var matches = PhotosKnownAt(knownAt);
+        var matches = PhotosKnownAt(knownAt, capture);
         if (!string.IsNullOrWhiteSpace(filePath))
         {
             var search = filePath.Trim().ToLowerInvariant();
@@ -55,7 +57,54 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
             .SingleOrDefaultAsync(photo => photo.Id == id, cancellationToken);
     }
 
-    private IQueryable<PhotoDto> PhotosKnownAt(DateTimeOffset knownAt)
+    private static IQueryable<PhotoVersion> FilterCapture(IQueryable<PhotoVersion> versions, PhotoCaptureFilter filter)
+    {
+        if (filter.Kind == "unknown")
+        {
+            return versions.Where(v => v.DateTaken == null && EF.Property<DatePrecision?>(v, "_capturePrecision") == null);
+        }
+
+        if (filter.Kind == "dated" || filter.From != null || filter.To != null)
+        {
+            versions = versions.Where(v => v.DateTaken != null || EF.Property<DatePrecision?>(v, "_capturePrecision") != null);
+        }
+
+        if (filter.Kind == "timestamp")
+        {
+            versions = versions.Where(v => v.DateTaken != null);
+        }
+        else if (filter.Kind == "approximate")
+        {
+            versions = versions.Where(v => EF.Property<int?>(v, "_nominalYear") != null);
+        }
+        else if (Enum.TryParse<DatePrecision>(filter.Kind, true, out var precision))
+        {
+            versions = versions.Where(v => EF.Property<DatePrecision?>(v, "_capturePrecision") == precision);
+        }
+
+        // Overlap compares opposite endpoints. Containment needs a known bound on each requested side.
+        if (filter.From is { } from)
+        {
+            versions = versions.Where(v => v.DateTaken != null
+                ? DateOnly.FromDateTime(v.DateTaken.Value) >= from
+                : filter.Definite
+                    ? EF.Property<DateOnly?>(v, "_earliestCaptureDate") >= from
+                    : EF.Property<DateOnly?>(v, "_latestCaptureDate") == null || EF.Property<DateOnly?>(v, "_latestCaptureDate") >= from);
+        }
+
+        if (filter.To is { } to)
+        {
+            versions = versions.Where(v => v.DateTaken != null
+                ? DateOnly.FromDateTime(v.DateTaken.Value) <= to
+                : filter.Definite
+                    ? EF.Property<DateOnly?>(v, "_latestCaptureDate") <= to
+                    : EF.Property<DateOnly?>(v, "_earliestCaptureDate") == null || EF.Property<DateOnly?>(v, "_earliestCaptureDate") <= to);
+        }
+
+        return versions;
+    }
+
+    private IQueryable<PhotoDto> PhotosKnownAt(DateTimeOffset knownAt, PhotoCaptureFilter? capture = null)
     {
         knownAt = knownAt.ToUniversalTime();
         var matches = context.PhotoVersions.AsNoTracking();
@@ -71,6 +120,11 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
         {
             matches = matches.Where(version => version.RecordedAt <= knownAt && knownAt < version.SupersededAt &&
                 (version.Photo.DeletedAt == null || knownAt < version.Photo.DeletedAt));
+        }
+
+        if (capture != null)
+        {
+            matches = FilterCapture(matches, capture);
         }
 
         return matches.Select(version => new PhotoDto

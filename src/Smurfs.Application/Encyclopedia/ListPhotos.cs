@@ -33,9 +33,19 @@ public static class ListPhotos
                 return Result<PagedList<PhotoDto>>.Failure("Sorting must be filePath or created.");
             }
 
+            var kind = parameters.CaptureKind?.Trim().ToLowerInvariant();
+            var match = parameters.CaptureMatch?.Trim().ToLowerInvariant();
+            if (kind is not ("any" or "dated" or "unknown" or "approximate" or "timestamp" or "year" or "month" or "day" or "range") ||
+                match is not ("possible" or "definite") || parameters.CaptureFrom > parameters.CaptureTo ||
+                (kind == "unknown" && (parameters.CaptureFrom != null || parameters.CaptureTo != null)))
+            {
+                return Result<PagedList<PhotoDto>>.Failure("Invalid capture category, match mode or date interval.");
+            }
+
+            var capture = new PhotoCaptureFilter(kind, parameters.CaptureFrom, parameters.CaptureTo, match == "definite");
             var page = await photos.GetAsOfPageAsync(parameters.KnownAt ?? DateTimeOffset.UtcNow,
                 parameters.PageNumber, parameters.PageSize, cancellationToken, parameters.FilePath,
-                parameters.Title, sorting == "created");
+                parameters.Title, sorting == "created", capture);
             return Result<PagedList<PhotoDto>>.Success(page);
         }
     }

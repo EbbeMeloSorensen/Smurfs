@@ -1,3 +1,4 @@
+import CaptureFilter, { captureQuery, readCapture } from "./photos/CaptureFilter";
 import { localDateTime } from "./localDateTime";
 import React, { useEffect, useState } from "react";
 import InfiniteScroll from "react-infinite-scroller";
@@ -30,6 +31,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
         const params = new URLSearchParams(searchParams);
         const sorting: Sorting = params.get("sorting") === "created" ? "created" : primaryField;
         return {
+            capture: readCapture(primaryField === "filePath" ? params : new URLSearchParams()),
             name: params.get(primaryField) ?? "",
             title: primaryField === "filePath" ? params.get("title") ?? "" : "",
             sorting,
@@ -37,6 +39,9 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
             page: 1
         };
     });
+    const [capture, setCapture] = useState(request.capture);
+    const draft = captureQuery(capture);
+    const invalidSearch = !!captureQuery(request.capture).error;
     const [name, setName] = useState(request.name);
     const [titleFilter, setTitleFilter] = useState(request.title);
     const [historical, setHistorical] = useState(!!request.knownAt);
@@ -46,11 +51,12 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
     const [sorting, setSorting] = useState(request.sorting);
     const [items, setItems] = useState<T[]>([]);
     const [pagination, setPagination] = useState<Pagination>();
-    const [showFilters, setShowFilters] = useState(false);
+    const [showFilters, setShowFilters] = useState(invalidSearch);
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
+        if (invalidSearch) return;
         let active = true;
         const paging = new PagingParams(request.page);
         const params = new URLSearchParams({
@@ -65,6 +71,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
 
         if (request.title) params.set("title", request.title);
 
+        captureQuery(request.capture).params.forEach((value, key) => params.set(key, value));
         list(params).then(result => {
             if (!active) return;
             setItems(previous => request.page === 1 ? result.data : [...previous, ...result.data]);
@@ -77,10 +84,10 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
         });
 
         return () => { active = false; };
-    }, [request, list, primaryField]);
+    }, [request, list, primaryField, invalidSearch]);
 
     function search() {
-        if (!validKnownAt) return;
+        if (!validKnownAt || draft.error) return;
         setShowFilters(false);
 
         const params = new URLSearchParams({ sorting });
@@ -94,6 +101,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
 
         if (titleFilter.trim()) params.set("title", titleFilter.trim());
 
+        draft.params.forEach((value, key) => params.set(key, value));
         const nextSearch = "?" + params.toString();
         if (nextSearch !== searchParams) {
             history.push({ pathname: path, search: nextSearch });
@@ -147,7 +155,8 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
                         ))}
                     </List>
                 </InfiniteScroll>
-                {loading && <Loader active inline="centered">Loading {noun}s</Loader>}
+                {invalidSearch && <Message negative content="Check the capture date filters and search again." />}
+                {loading && !invalidSearch && <Loader active inline="centered">Loading {noun}s</Loader>}
                 {failed && (
                     <Message negative>
                         <p>Unable to load {noun}s.</p>
@@ -182,6 +191,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
                         <input id="encyclopedia-title-filter" value={titleFilter}
                             onChange={event => setTitleFilter(event.target.value)} />
                     </Form.Field>}
+                    {primaryField === "filePath" && <CaptureFilter value={capture} change={setCapture} />}
                     <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
                         <legend>Sorting</legend>
                         <Form.Field>
@@ -197,7 +207,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
                             </label>
                         </Form.Field>
                     </fieldset>
-                    <Button type="submit" floated="right" disabled={!validKnownAt}>Search</Button>
+                    <Button type="submit" floated="right" disabled={!validKnownAt || !!draft.error}>Search</Button>
                 </Form>
             </Grid.Column>
         </Grid>

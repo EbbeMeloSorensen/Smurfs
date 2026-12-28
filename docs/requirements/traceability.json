@@ -524,8 +524,8 @@
       "status": "Approved (request for paged photo listing)",
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
-      "design": ["api-list-photos", "webclient-photos", "webclient-photo-dates"],
-      "automated": ["IT-072", "WT-073", "IT-155", "WT-088"]
+      "design": ["api-list-photos", "webclient-photos", "webclient-photo-dates", "webclient-photo-search"],
+      "automated": ["IT-072", "WT-073", "IT-155", "WT-088", "IT-162", "WT-095", "WT-096", "WT-097"]
     },
     "FR-041": {
       "classification": "Functionality",
@@ -1431,6 +1431,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "edit-capture-dates-in-the-webclient"
     },
+    "webclient-photo-search": {
+      "title": "Search photos by capture date",
+      "path": "behavioral/http-api.md",
+      "anchor": "search-photos-by-capture-date"
+    },
     "webclient-photos": {
       "title": "WebClient Photos page",
       "path": "behavioral/http-api.md",
@@ -2217,6 +2222,26 @@
       "title": "Require both bounds in one year for placement",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ConfirmedYear.cs",
       "symbol": "ConfirmedYearRequiresBothBounds"
+    },
+    "IT-162": {
+      "title": "Filter local capture intervals before paging",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.CaptureDates.cs",
+      "symbol": "CaptureDateSearchFiltersBeforePaging"
+    },
+    "WT-095": {
+      "title": "Combines definite capture periods with snapshot and title across pages",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "combines definite capture periods with snapshot and title across pages"
+    },
+    "WT-096": {
+      "title": "Rejects impossible and reversed capture dates before searching",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "rejects impossible and reversed capture dates before searching"
+    },
+    "WT-097": {
+      "title": "Finds undated photos and clears date filters without losing the path",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "finds undated photos and clears date filters without losing the path"
     },
     "WT-088": {
       "title": "Shows estimates and evidence in a read-only historical photo",

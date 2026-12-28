@@ -59,7 +59,7 @@ export function captureText(photo: PhotoContent) {
 
 export const formats = { Year: "YYYY", Month: "YYYY-MM", Day: "YYYY-MM-DD" };
 
-function limits(value: string, precision: keyof typeof formats) {
+export function limits(value: string, precision: keyof typeof formats) {
     if (!/^\d{4}(-\d{2}){0,2}$/.test(value) || value.length !== formats[precision].length) return null;
     const [year, month, day] = value.split("-").map(Number);
     if (!year) return null;

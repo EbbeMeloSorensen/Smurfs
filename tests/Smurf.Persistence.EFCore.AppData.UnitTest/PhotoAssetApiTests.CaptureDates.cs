@@ -10,6 +10,55 @@ namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 public sealed partial class PhotoAssetApiTests
 {
     /// <summary>
+    /// Verifies inclusive overlap and containment before paging, including unknown dates and local time.
+    /// </summary>
+    [Fact]
+    public async Task CaptureDateSearchFiltersBeforePaging()
+    {
+        _http.DefaultRequestHeaders.Authorization = new("Bearer", _client.GetAccessToken());
+        async Task Add(string name, CalendarRow? captureDate = null, DateTime? dateTaken = null)
+        {
+            using var response = await _http.PostAsJsonAsync("api/photos", new
+            {
+                filePath = $"search/{name}.jpg",
+                captureDate,
+                dateTaken,
+                utcOffset = dateTaken == null ? null : "-03:00:00"
+            });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        await Add("a");
+        await Add("b", new("Year", null, null, 1965));
+        await Add("c", new("Range", null, new(1965, 1, 1)));
+        await Add("d", new("Month", new(1965, 7, 1), new(1965, 7, 31)));
+        await Add("e", dateTaken: new DateTime(1965, 12, 31, 23, 59, 0));
+        await Add("f", new("Year", new(1966, 1, 1), new(1966, 12, 31)));
+
+        async Task<string> Names(string query)
+        {
+            var rows = await _http.GetFromJsonAsync<PhotoDto[]>("api/photos?filePath=search&" + query);
+            return string.Concat(rows!.Select(row => Path.GetFileNameWithoutExtension(row.FilePath)));
+        }
+
+        const string period = "captureFrom=1965-01-01&captureTo=1965-12-31";
+        Assert.Equal("bcde", await Names(period));
+        Assert.Equal("de", await Names(period + "&captureMatch=definite"));
+        Assert.Equal("e", await Names(period + "&captureMatch=definite&pageSize=1&pageNumber=2"));
+        Assert.Equal("a", await Names("captureKind=unknown"));
+        Assert.Equal("b", await Names("captureKind=approximate"));
+        Assert.Equal("d", await Names(period + "&captureKind=month"));
+        Assert.Equal("c", await Names("captureTo=1965-01-01&captureMatch=definite"));
+        Assert.Equal("ef", await Names("captureFrom=1965-12-31&captureMatch=definite"));
+        foreach (var invalid in new[] { "captureKind=bad", "captureMatch=bad", period + "&captureKind=unknown",
+            "captureTo=1964-01-01&captureFrom=1965-01-01" })
+        {
+            using var response = await _http.GetAsync("api/photos?" + invalid);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+    }
+
+    /// <summary>
     /// Checks the capture interpretation on both sides of a correction using list and detail requests.
     /// </summary>
     [Fact]

@@ -105,3 +105,5 @@ Run `dotnet test tests/Smurf.Persistence.EFCore.AppData.UnitTest --filter FullyQ
 ## Photo capture dates
 
 The [capture date editor](../behavioral/http-api.md#edit-capture-dates-in-the-webclient) tests cover historical display, estimates, inclusive bounds, evidence-only updates, clearing a managed date, timestamp conversion and conflict recovery.
+
+The [capture search](../behavioral/http-api.md#search-photos-by-capture-date) tests check partial calendar input, validation, page navigation and clearing filters. HTTP tests use SQLite to verify overlap, containment, unbounded estimates, unknown dates, local timestamps and paging.

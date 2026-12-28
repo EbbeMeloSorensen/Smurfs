@@ -3,7 +3,7 @@ using Smurfs.Application.Core;
 namespace Smurfs.Application.Encyclopedia;
 
 /// <summary>
-/// Supplies paging, file path and title filtering, and ordering for a photo query.
+/// Supplies paging, metadata and capture date filtering, and ordering for a photo query.
 /// </summary>
 public sealed class PhotosParams : PagingParams
 {
@@ -16,6 +16,26 @@ public sealed class PhotosParams : PagingParams
     /// Gets or sets the case-insensitive title substring.
     /// </summary>
     public string? Title { get; set; }
+
+    /// <summary>
+    /// Gets or sets the inclusive lower local capture day.
+    /// </summary>
+    public DateOnly? CaptureFrom { get; set; }
+
+    /// <summary>
+    /// Gets or sets the inclusive upper local capture day.
+    /// </summary>
+    public DateOnly? CaptureTo { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether overlap (possible) or containment (definite) is required.
+    /// </summary>
+    public string CaptureMatch { get; set; } = "possible";
+
+    /// <summary>
+    /// Gets or sets the capture category, defaulting to all photos.
+    /// </summary>
+    public string CaptureKind { get; set; } = "any";
 
     /// <summary>
     /// Gets or sets the order, either filePath or created.

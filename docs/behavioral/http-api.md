@@ -138,8 +138,13 @@ For [UC-039](../requirements/use-cases.md#uc-039-list-photos), send an authentic
 | `title` | Case-insensitive substring of the recorded title. |
 | `sorting` | `filePath` (default) orders by path. `created` orders newest registrations first. Photo ID breaks ties. |
 | `knownAt` | ISO 8601 instant, defaulting to now. Use the same instant across pages for a historical snapshot. |
+| `captureFrom`, `captureTo` | Inclusive local days in `YYYY-MM-DD` format. Either can be omitted. |
+| `captureMatch` | `possible` (default) accepts overlap. `definite` requires containment. |
+| `captureKind` | `any` (default), `dated`, `unknown`, `approximate`, `year`, `month`, `day`, `range` or `timestamp`. |
 
-Blank filters are ignored. Both filters must match when supplied. Each photo is visible from its first recording up to its deletion. At a version boundary the new version is returned.
+For example, `GET /api/photos?captureFrom=1965-01-01&captureTo=1965-12-31&captureMatch=definite` selects photos known to have been taken in 1965. Unsupported categories or modes, reversed bounds and bounds combined with `unknown` return 400. See [search photos by capture date](#search-photos-by-capture-date) for matching examples.
+
+Blank path and title filters are ignored. All supplied filters must match. Each photo is visible from its first recording up to its deletion. At a version boundary the new version is returned.
 
 A successful response returns 200 with a JSON array containing `id`, `createdAt`, `archiveId`, `recordedAt` and all [photo content fields](#create-a-photo). The `Pagination` header contains `currentPage`, `itemsPerPage`, `totalItems` and `totalPages`. Counts reflect the filters even on an empty page. Invalid instants, unsupported sorting and nonpositive paging values return 400. Missing or invalid authentication returns 401.
 
@@ -760,6 +765,26 @@ Under **Current knowledge**, choose **Create photo**. Only the file path is requ
 **Edit photo** loads all recorded fields. Clear an optional field to remove it. If another edit has changed the version, copy any edits to keep before choosing **Reload photo**. **Delete photo** asks for confirmation, preserves the file and keeps earlier versions available in historical views.
 
 The client uses the Photos API for [creation](#create-a-photo), [paging](#list-photos), [details](#read-a-photo), [updates](#update-a-photo) and [deletion](#delete-a-photo).
+
+### Search photos by capture date
+
+1. Open **Photos** and expand **Filters** on a narrow screen. Leave **Capture date** at **All photos**.
+2. Enter `1965` in both **Captured from** and **Captured through**. Choose **Possibly in period** and **Search**. The WebClient expands the year to 1 January through 31 December.
+3. Switch to **Definitely in period** and search again. Compare the results below for the same year.
+
+| Recorded capture date | Possibly in 1965 | Definitely in 1965 |
+| --- | --- | --- |
+| July 1965 or a camera timestamp in 1965 | Yes | Yes |
+| Circa 1965 with limits from 1963 to 1967 | Yes | No |
+| On or before 1 January 1965 | Yes | No |
+| Circa 1970 without limits | Yes | No |
+| Unknown or a day in 1966 | No | No |
+
+A nominal estimate suggests a date but places no limit on its own. A photo without any date is excluded whenever you specify a period. Select **Unknown date** to find those photos, even if they have dating evidence. **Has a date** includes estimates. **Approximate** selects estimates at any precision. **Year**, **Month and year** and **Day without time** select the recorded precision, including estimates at that precision.
+
+Use `1965-07` in both fields for July or `1965-07-14` for one day. Leave one end blank for an open search. For example, **Definitely in period** with only **Captured through** requires a known latest day on or before that limit. Camera timestamps use the local day recorded by the camera.
+
+Combine these filters with path, title and sorting. **Known at** selects which version to search, so a historical snapshot may give different matches after a correction. Search starts on page one. The URL keeps the applied filters when you open a photo and return. Choose **Clear date filters** and then **Search** to keep the other criteria.
 
 ### Edit capture dates in the WebClient
 

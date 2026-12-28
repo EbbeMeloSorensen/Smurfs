@@ -302,8 +302,8 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-039 List photos
 
 - **Actor and goal** — An authenticated operator browses registered photographs.
-- **Scenario** — Select a page, optional file path and title filters, order and knowledge instant. The API returns matching photo versions, their capture interpretations and pagination metadata.
-- **Exceptions** — Invalid paging, ordering or timestamps prevent the query.
+- **Scenario** — Select a page, optional file path, title and [capture date filters](../behavioral/http-api.md#search-photos-by-capture-date), order and knowledge instant. The API returns matching photo versions, their capture interpretations and pagination metadata.
+- **Exceptions** — Invalid paging, ordering, capture filters or timestamps prevent the query.
 - **Requirements** — See the [UC-039 mapping](../_generated/traceability.md#uc-039).
 
 ## UC-040 Read a photo

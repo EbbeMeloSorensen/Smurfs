@@ -44,3 +44,5 @@ Managed photo provenance shows the catalog source name with an expandable ID. Un
 ## Photo capture dates
 
 Use **Photos** under **Current knowledge** to edit the capture date and dating evidence. See the [walkthrough](../../docs/behavioral/http-api.md#edit-capture-dates-in-the-webclient). Saving metadata leaves managed files in place.
+
+In **Photos**, [search by capture date](../../docs/behavioral/http-api.md#search-photos-by-capture-date) using a year, month or day at either end of the period.

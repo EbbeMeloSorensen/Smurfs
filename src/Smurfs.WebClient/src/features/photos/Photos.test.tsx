@@ -398,3 +398,65 @@ test("keeps an uncertain date draft on conflict and reloads the winning version"
     fireEvent.click(screen.getByText("Reload photo"));
     expect(await screen.findByText("2020-07-29 09:02:19.804282")).toBeInTheDocument();
 });
+
+test("combines definite capture periods with snapshot and title across pages", async () => {
+    openPhotos("/photos?knownAt=2025-01-02");
+    await screen.findByText("Oslo");
+    enter("Captured from", "2020");
+    enter("Captured through", "2020-02");
+    enter("Match dates", "definite");
+    enter("Title contains", "Har");
+    photos.list.mockResolvedValueOnce({ ...page, pagination: { ...page.pagination, totalPages: 2 } })
+        .mockResolvedValueOnce({ ...page, data: [] });
+    fireEvent.click(screen.getByText("Search"));
+    fireEvent.click(await screen.findByText("Next page"));
+    await waitFor(() => expect(photos.list).toHaveBeenCalledTimes(3));
+    const query = photos.list.mock.calls[2][0];
+    expect(query.get("captureFrom")).toBe("2020-01-01");
+    expect(query.get("captureTo")).toBe("2020-02-29");
+    expect(query.get("captureMatch")).toBe("definite");
+    expect(query.get("title")).toBe("Har");
+    expect(query.get("knownAt")).toBe("2025-01-02");
+    expect(query.get("pageNumber")).toBe("2");
+    fireEvent.click(screen.getByText("Oslo"));
+    fireEvent.click(await screen.findByText("Back to Photos"));
+    expect(await screen.findByDisplayValue("2020-02-29")).toBeInTheDocument();
+    expect(screen.getByLabelText("Match dates")).toHaveValue("definite");
+});
+
+test("rejects impossible and reversed capture dates before searching", async () => {
+    openPhotos("/photos?captureFrom=2021-02-29");
+    expect(photos.list).not.toHaveBeenCalled();
+    expect(screen.getByText("Search")).toBeDisabled();
+    enter("Captured from", "2021-03");
+    enter("Captured through", "2021-02");
+    expect(screen.getByRole("alert")).toHaveTextContent("on or after");
+    expect(screen.getByText("Search")).toBeDisabled();
+    enter("Captured through", "");
+    enter("Capture date", "approximate");
+    fireEvent.click(screen.getByText("Search"));
+    await screen.findByText("Oslo");
+    const query = photos.list.mock.calls[0][0];
+    expect(query.get("captureKind")).toBe("approximate");
+    expect(query.get("captureFrom")).toBe("2021-03-01");
+    expect(query.has("captureTo")).toBe(false);
+    expect(query.has("captureMatch")).toBe(false);
+});
+
+test("finds undated photos and clears date filters without losing the path", async () => {
+    openPhotos("/photos?filePath=Os&captureTo=2020-01-01&captureMatch=definite");
+    await screen.findByText("Oslo");
+    enter("Capture date", "unknown");
+    expect(screen.queryByLabelText("Captured through")).toBeNull();
+    fireEvent.click(screen.getByText("Search"));
+    await screen.findByText("Oslo");
+    const query = photos.list.mock.calls[1][0];
+    expect(query.get("captureKind")).toBe("unknown");
+    expect(query.has("captureTo")).toBe(false);
+    expect(query.has("captureMatch")).toBe(false);
+    fireEvent.click(screen.getByText("Clear date filters"));
+    fireEvent.click(screen.getByText("Search"));
+    await screen.findByText("Oslo");
+    expect(photos.list.mock.calls[2][0].get("filePath")).toBe("Os");
+    expect(photos.list.mock.calls[2][0].has("captureKind")).toBe(false);
+});

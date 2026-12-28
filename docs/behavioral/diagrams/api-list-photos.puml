@@ -16,7 +16,9 @@ else authenticated
     API --> Caller : 400
   else valid query
     Query -> Read : Read page at knownAt
-    Read -> Read : Select visible versions, filter, count, sort and page
+    Read -> Read : Select versions visible at knownAt
+    Read -> Read : Match path, title and capture category\nApply overlap or containment on camera-local days
+    Read -> Read : Count matching versions, sort and page
     Read --> Query : Page with version dates, evidence and counts
     Query --> API : Query result
     API --> Caller : 200 with array and Pagination header
