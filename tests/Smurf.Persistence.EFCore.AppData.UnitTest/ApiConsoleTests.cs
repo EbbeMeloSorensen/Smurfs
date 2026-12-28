@@ -318,6 +318,27 @@ public sealed class ApiConsoleTests
         }
     }
 
+    /// <summary>
+    /// Offline inspection reports credential presence without revealing or modifying either token.
+    /// </summary>
+    [Fact]
+    public async Task InspectLoginWithoutNetwork()
+    {
+        var store = new MemoryTokenStore();
+        store.Save(Address, "saved-secret");
+        using var handler = new StubHandler(_ => throw new InvalidOperationException("Unexpected API call"));
+        using var http = Http(handler);
+        var run = Console(http, store, environmentToken: "override-secret");
+        await run.App.InspectConfigurationAsync(new InspectConfiguration());
+        var report = run.Output.ToString() + run.Error;
+        Assert.Contains("Saved login  present", report);
+        Assert.Contains("SMURFS_API_TOKEN override  present", report);
+        Assert.DoesNotContain("saved-secret", report);
+        Assert.DoesNotContain("override-secret", report);
+        Assert.Equal("saved-secret", store.Read(Address));
+        Assert.Equal(0, store.Deletes);
+    }
+
     private static (ApiConsole App, StringWriter Output, StringWriter Error) Console(
         HttpClient http, ITokenStore store, string input = "", string? environmentToken = null)
     {

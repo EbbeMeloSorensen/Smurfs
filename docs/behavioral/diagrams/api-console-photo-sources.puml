@@ -1,13 +1,30 @@
 @startuml
 actor Operator
-Operator -> Console : configure-repository --root PATH
-Console -> API : Authenticate and compare root marker GUID
-Console -> PhotoProfile : Save validated root for API URL
-Operator -> Console : add-source --name Inbox --folder PATH
-Console -> Console : Check folder overlap and existing binding
-Console -> API : Verify expected GUID and resolve Inbox with optional previous ID
-API --> Console : Name and stable ID
-Console -> PhotoProfile : Save folder and select first default
-Operator -> Console : list-sources
-Console --> Operator : Local bindings and default
+participant Console
+participant PhotoProfile
+participant API
+database Catalog
+Operator -> Console : inspect-configuration
+Console -> PhotoProfile : Read endpoint profile and overrides
+Console --> Operator : Local identity, sources, pending work and credential presence
+opt Online inspection
+  Console -> API : Authenticate and compare repository GUID and source IDs
+  API --> Console : Current names
+  Console --> Operator : Verified association or reconnection instructions
+end
+Operator -> Console : add-source or update-source
+Console -> PhotoProfile : Validate disjoint folders and pending work
+Console -> API : Authenticate and verify GUID
+alt New binding
+  Console -> API : Resolve name and optional source ID
+else Rename
+  Console -> API : POST rename with ID, expected name and new name
+  API -> Catalog : Conditional update on ID and expected name
+else Reconnect after rename
+  Console -> API : Check requested name against existing ID
+end
+API --> Console : Confirm ID and current name
+Console -> PhotoProfile : Save binding and preserve default choice
+Operator -> Console : set-default-source, remove-source or reset-configuration
+Console -> PhotoProfile : Change local settings for this endpoint only
 @enduml

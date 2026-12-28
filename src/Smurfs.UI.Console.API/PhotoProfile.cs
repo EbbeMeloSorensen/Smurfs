@@ -11,6 +11,8 @@ internal sealed class PhotoProfile
 {
     public string? Root { get; set; }
 
+    public bool DefaultCleared { get; set; }
+
     public string? DefaultSource { get; set; }
 
     public List<SourceFolder> Sources { get; init; } = [];
@@ -52,7 +54,7 @@ internal sealed class PhotoProfile
     internal SourceFolder? Resolve(string source) =>
         Find(string.IsNullOrEmpty(source) ? DefaultSource : source);
 
-    internal void Save(Uri address)
+    internal void Save(Uri address, bool reset = false)
     {
         var path = ProfilePath(address);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -60,6 +62,12 @@ internal sealed class PhotoProfile
         if (Load(address)._revision != _revision)
         {
             throw new IOException("The local photo configuration changed. Retry the command.");
+        }
+
+        if (reset)
+        {
+            File.Delete(path);
+            return;
         }
 
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -72,7 +80,22 @@ internal sealed class PhotoProfile
         File.Move(temp, path, overwrite: true);
     }
 
-    private static string ProfilePath(Uri address)
+    internal static bool Overlaps(string left, string right)
+    {
+        static bool Contains(string parent, string child)
+        {
+            var relative = Path.GetRelativePath(parent, child);
+            return !Path.IsPathRooted(relative) && relative != ".." &&
+                !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+        }
+
+        return Contains(left, right) || Contains(right, left);
+    }
+
+    internal IEnumerable<SourceFolder> Conflicts(string folder, Guid? except = null) =>
+        Sources.Where(other => other.Id != except && Overlaps(folder, other.Folder));
+
+    internal static string ProfilePath(Uri address)
     {
         var directory = Environment.GetEnvironmentVariable("SMURFS_PHOTO_CONFIG_DIR");
         if (string.IsNullOrWhiteSpace(directory))

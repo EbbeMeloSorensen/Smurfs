@@ -11,7 +11,7 @@ using ListOptions = Smurfs.UI.Console.API.Verbs.List;
 
 namespace Smurfs.UI.Console.API;
 
-internal sealed class ApiConsole(
+internal sealed partial class ApiConsole(
     SmurfsApiClient api,
     Uri address,
     ITokenStore tokenStore,
@@ -94,9 +94,18 @@ internal sealed class ApiConsole(
     {
         var storage = new LocalPhotoRepository(root, new Sha256PhotoChecksumCalculator());
         var profile = PhotoProfile.Load(address);
+        if (profile.Root != null && !string.Equals(Path.GetFullPath(root), profile.Root, StringComparison.Ordinal) && Pending(profile))
+        {
+            return 1;
+        }
+
         foreach (var binding in profile.Sources)
         {
             storage.ValidateSource(binding.Folder);
+            if (profile.Conflicts(binding.Folder, binding.Id).Any())
+            {
+                return Usage("Resolve overlapping sources before selecting a repository. See inspect-configuration.");
+            }
         }
 
         if (initialize || adopt)
@@ -143,77 +152,8 @@ internal sealed class ApiConsole(
         api.ExpectedRepositoryId = local.Id;
     }
 
-    public Task<int> ListSourcesAsync()
-    {
-        var profile = PhotoProfile.Load(address);
-        output.WriteLine($"API  {address}");
-        output.WriteLine($"Repository  {Program.ResolveRoot(null, address) ?? "(not configured)"}");
-        if (Program.ResolveRoot(null, address) is { } root)
-        {
-            output.WriteLine($"Local repository ID (unchecked)  {RepositoryMarker.Read(root)?.Id.ToString() ?? "(unpaired)"}");
-        }
-
-        foreach (var source in profile.Sources)
-        {
-            var marker = source.Name == profile.DefaultSource ? " (default)" : "";
-            output.WriteLine($"{source.Name}{marker}  {source.Folder}");
-        }
-
-        return Task.FromResult(0);
-    }
-
-    public Task<int> AddSourceAsync(AddPhotoSource options) => RunAuthenticatedAsync(async () =>
-    {
-        var root = Program.ResolveRoot(null, address);
-        if (!PhotoCollections.ValidName(options.Name) || string.IsNullOrWhiteSpace(options.Folder) ||
-            options.SourceId == Guid.Empty || string.IsNullOrWhiteSpace(root))
-        {
-            error.WriteLine("Configure the repository first and supply a valid collection name and existing folder.");
-            return 2;
-        }
-
-        await VerifyPairingAsync(root);
-        var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.Folder));
-        new LocalPhotoRepository(root, new Sha256PhotoChecksumCalculator()).ValidateSource(folder);
-        var profile = PhotoProfile.Load(address);
-        var existing = profile.Find(options.Name);
-        if (existing != null && ((existing.Folder != folder && !options.UpdateFolder) ||
-            (options.SourceId.HasValue && existing.Id != options.SourceId)))
-        {
-            error.WriteLine("Collection already configured. Use --update-folder to move it without changing its identity.");
-            return 2;
-        }
-
-        if (options.UpdateFolder && existing == null)
-        {
-            error.WriteLine("Cannot update an unknown local collection. Check list-sources.");
-            return 2;
-        }
-
-        var result = await api.NamePhotoSourceAsync(new NamePhotoCollection(options.Name, existing?.Id ?? options.SourceId));
-        if (existing != null)
-        {
-            profile.Sources.Remove(existing);
-        }
-
-        profile.Sources.Add(new SourceFolder(result.Name, result.Id, folder));
-        if (profile.DefaultSource == null || options.MakeDefault)
-        {
-            profile.DefaultSource = result.Name;
-        }
-
-        profile.Save(address);
-        return await ListSourcesAsync();
-    });
-
-    private async Task ValidateCollectionAsync(string name, Guid id)
-    {
-        var collections = await api.ListPhotoSourcesAsync();
-        if (!collections.Any(c => c.Id == id && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new InvalidDataException("This API does not recognize the configured collection. Check the database and run add-source again.");
-        }
-    }
+    private async Task ValidateCollectionAsync(string name, Guid id) =>
+        CheckCollection(await api.ListPhotoSourcesAsync(), name, id);
 
     public Task<int> RelocateAsync(RelocatePhoto options)
     {
@@ -269,7 +209,8 @@ internal sealed class ApiConsole(
     private Task<int> WithSourceAsync(PhotoSourceOptions options, Func<string, Guid, string, Task<int>> run)
     {
         var root = Program.ResolveRoot(options.RepositoryRoot, address);
-        var binding = options.SourceId.HasValue ? null : PhotoProfile.Load(address).Resolve(options.Source);
+        var profile = PhotoProfile.Load(address);
+        var binding = options.SourceId.HasValue ? null : profile.Resolve(options.Source);
         var source = binding?.Folder ?? options.Source;
         var id = binding?.Id ?? options.SourceId;
         if (!id.HasValue || id == Guid.Empty || string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(source))
@@ -280,6 +221,12 @@ internal sealed class ApiConsole(
 
         return RunAuthenticatedAsync(async () =>
         {
+            if (!Path.IsPathFullyQualified(source) || profile.Conflicts(source, id).Any() ||
+                profile.Sources.Any(item => item.Id == id && profile.Conflicts(item.Folder, id).Any()))
+            {
+                return Usage("Require an absolute source without overlapping bindings. Check inspect-configuration.");
+            }
+
             await VerifyPairingAsync(root);
             if (binding != null)
             {

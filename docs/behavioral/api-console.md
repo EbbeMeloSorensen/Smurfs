@@ -6,7 +6,7 @@ Start with the [API Console user guide](../api-console-guide.md) for a hands-on 
 
 ## Repository pairing
 
-Sign in first. Run `initialize-repository --root PATH [--name NAME]` once for an existing empty local directory and an unpaired catalog with no managed assets. Use `configure-repository --root PATH` after moving the whole directory or changing workstation. The console verifies the GUID with the API before saving the profile. `list-sources` reads local state only and labels the ID unchecked.
+Sign in first. Run `initialize-repository --root PATH [--name NAME]` once for an existing empty local directory and an unpaired catalog with no managed assets. Use `configure-repository --root PATH` after moving the whole directory or changing workstation. The console verifies the GUID with the API before saving the profile. `inspect-configuration` reads local state only and labels the ID unchecked.
 
 Keep the version 1 `.smurfs-repository.json` with the originals. It contains repositoryId, name and createdAt in UTC alongside formatVersion. A missing or malformed marker requires investigation. Never copy a marker alone to bind unrelated files. A complete clone carries the same identity, so use only one writable copy.
 
@@ -20,7 +20,20 @@ Setup records the intended association in `.smurfs-pairing.json` before contacti
 
 ## Named photo sources
 
-`configure-repository --root PATH` saves a verified local directory. With a valid login, `add-source --name NAME --folder PATH` resolves or creates a catalog name and binds the returned ID to a disjoint source directory. Use `--source-id GUID` once to name an older collection. The first local binding becomes the default. Repeat with `--default` to select another or `--update-folder` to explicitly rebind a moved source. Use `list-sources` to review local bindings.
+Run `inspect-configuration` offline to see the API and repository origins, configuration directory, saved root, source IDs, folders and default. It shows saved-login and token-override presence without revealing credentials. Add `--online` to authenticate, compare repository identity and check each source against the catalog. Review pending work before changing settings.
+
+| Command | Effect |
+| --- | --- |
+| `add-source --name Inbox --folder PATH` | Bind an existing absolute local folder. Supply `--source-id GUID` to name an older collection. The initial binding becomes the default. |
+| `update-source --name Inbox --folder PATH` | Rebind a moved folder locally without moving originals. |
+| `update-source --name Inbox --new-name Family` | Rename the catalog collection, or reconnect a stale binding if the same ID already has that name. Combine with `--folder` when needed. |
+| `set-default-source --name Family` | Select a local default. Use `--clear` instead to require explicit selection. |
+| `remove-source --name Family` | Forget only the local binding. Removing the default leaves no default. |
+| `reset-configuration` | Forget this endpoint's saved root, bindings and default. Login, overrides, other profiles, original files and catalog history remain intact. |
+
+Add and update require login and a verified repository. Default selection, removal and reset work offline. The console guards removal, rebinding and reset when it detects pending work. Resolve an interrupted import with its original settings first. Sign out separately with `logout`.
+
+Source trees must be disjoint from one another and the repository. Siblings such as Images and ImagesBackup are valid. Existing overlaps appear in inspection and block affected imports and cleanup assessments. Correct them by moving a binding to a separate folder or removing a redundant binding. No override is available. Folder mode requires absolute paths. Unknown names never fall back to relative folders.
 
 `inventory-photos` and `import-photos` use the default or accept `--source NAME`. Both check the name and ID with the authenticated catalog. Named inventory includes repository and provenance checks automatically. If the database changed, check the API URL and restore the correct catalog before retrying. An explicit folder still supports offline inventory and the explicit ID workflow below.
 
@@ -285,7 +298,7 @@ Linux uses `LinuxTokenStore` under an absolute `$XDG_CONFIG_HOME/smurfs-api`, or
 
 Reads, writes, and deletion reject symbolic links at the credential directory or entry, and reject group/other-accessible modes rather than silently repairing them. If modes were changed, restore `700` on the directory and `600` on the affected file before retrying. New files are created privately from the outset, flushed, and atomically renamed over the old entry; failed writes do not truncate the saved token. Missing reads/logout do not create a directory. Concurrent login/logout is last-writer-wins, not a server transaction. Windows credential names and existing saved logins are preserved.
 
-SMURFS_API_TOKEN takes precedence over saved credentials for listing, creation and repository inventory. A blank override is ignored; an override is never persisted. This is the portable/unattended path: saved login/logout support Windows and Linux. Ordinary override-authenticated commands bypass credential storage. Obtain secrets from an existing protected source, avoid logging them, and unset the override when finished. A rejected override never falls back to another saved account.
+SMURFS_API_TOKEN takes precedence over saved credentials for authenticated commands. A blank override is ignored; an override is never persisted. This is the portable/unattended path: saved login/logout support Windows and Linux. Ordinary override-authenticated commands bypass credential storage. Obtain secrets from an existing protected source, avoid logging them, and unset the override when finished. A rejected override never falls back to another saved account.
 
 Rejected/expired tokens exit 1 without prompting, refreshing, or replaying. The adapter clears its in-memory rejected token. The CLI leaves the saved entry untouched, avoiding interference with a concurrent login; login replaces it and logout explicitly deletes it. Development API restarts can invalidate tokens without a stable TokenKey. Local logout does not revoke the server JWT.
 

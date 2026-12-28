@@ -342,7 +342,7 @@ The user can [correct the capture date or its evidence](../behavioral/http-api.m
 - **Actor and goal** — Catalog operator. Preview a collection before migration.
 - **Scenario** — Run [inventory-photos](../behavioral/api-console.md#offline-photo-inventory) on nested folders or the inbox. Review relative paths, file sizes and failures. Review available image dimensions, camera, capture and GPS evidence. Compare SHA-256 values, duplicate references and provisional paths within this scan. Configure a [local repository](../behavioral/api-console.md#local-photo-repository) to check disk collisions and verify matched originals. Optionally compare [registered assets and source occurrences](../behavioral/api-console.md#repository-inventory) before deciding which originals need copying.
 - **Exceptions** — Report inaccessible or unsupported inputs and unresolved dates separately. Leave the source untouched.
-- Select a named source or accept the saved default to include repository checks.
+- [Inspect configuration](../behavioral/api-console.md#named-photo-sources) locally or verify it online. Select a named source or accept the saved default to include repository checks. If another client renamed the collection, reconnect using its current name and original ID. Resolve overlaps by correcting or removing a local binding.
 - **Requirements** — See the [UC-044 mapping](../_generated/traceability.md#uc-044).
 
 ## UC-045 Import local originals

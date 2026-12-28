@@ -820,6 +820,8 @@ Saving [creates a version](#record-and-correct-uncertain-capture-dates) and leav
 
 ### Photo collections
 
+Authenticated `POST /api/photosources/rename` accepts `id`, `expectedName` and `newName`. Include the verified repository GUID in `X-Smurfs-Repository-Id`. The catalog updates only the matching ID and current display name. A missing ID in the catalog, stale name or occupied normalized name returns 409. Invalid fields return 400. A successful response returns the same ID with its new name and leaves occurrences intact.
+
 Authenticated `GET /api/photosources` lists catalog IDs and names. Authenticated `POST /api/photosources` accepts `{"name":"Inbox"}` with an optional `sourceId` to adopt an existing identity. Names are case-insensitive and limited to 100 characters. Leading or trailing whitespace, control characters, colons and path separators are invalid. Repeating a matching request reuses the ID. Conflicting name and ID mappings return HTTP 409. Folder paths stay on the importing computer.
 
 ![Resolve a photo collection](../_generated/diagrams/behavioral/diagrams/api-photo-sources.svg)

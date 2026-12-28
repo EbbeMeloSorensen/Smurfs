@@ -281,7 +281,7 @@ The SQLite and PostgreSQL AddPhotoRepositoryIdentity migrations add PhotoReposit
 
 ## Named photo sources
 
-`PhotoSourceCollections` stores an ID, display name and unique normalized name. Lookup by source ID leaves older `PhotoImportSource` rows valid without a foreign key. `PhotoProfile` stores repository root, default and source folders per user and API address. Neither settings store participates in native photo backup.
+`PhotoSourceCollections` stores an ID, display name and unique normalized name. Lookup by source ID leaves older `PhotoImportSource` rows valid without a foreign key. `PhotoProfile` stores repository root, default and source folders per user and API address. The optional DefaultCleared field preserves an explicit decision to use no default, including after the last binding is removed. Older profiles load with their original IDs. A conditional update changes the display and normalized names together. Neither settings store participates in native photo backup.
 
 ## Source cleanup assessment
 

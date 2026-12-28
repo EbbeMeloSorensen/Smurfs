@@ -85,16 +85,17 @@ public sealed partial class PhotoAssetApiTests
             var moved = Path.Combine(lab.FullName, "Moved folder");
             Directory.Move(options.Source, moved);
             Assert.Equal(2, (await RunConfiguredAsync(lab, "add-source", "--name", "Inbox", "--folder", moved)).Exit);
-            var update = await RunConfiguredAsync(lab, "add-source", "--name", "inbox", "--folder", moved, "--update-folder");
+            var update = await RunConfiguredAsync(lab, "update-source", "--name", "inbox", "--folder", moved);
             Assert.True(update.Exit == 0, update.Error);
             var retry = await RunConfiguredAsync(lab, "import-photos", "--source", "INBOX");
             Assert.True(retry.Exit == 0, retry.Error);
             Assert.Contains("\"alreadyRecorded\":1", retry.Output);
             Assert.Equal(occurrence, Assert.Single(await _client.GetPhotoImportSourcesAsync(asset.Id)));
             var other = lab.CreateSubdirectory("Second");
-            var second = await RunConfiguredAsync(lab, "add-source", "--name", "Other", "--folder", other.FullName, "--default");
+            var second = await RunConfiguredAsync(lab, "add-source", "--name", "Other", "--folder", other.FullName);
             Assert.True(second.Exit == 0, second.Error);
-            Assert.Contains("Other (default)", (await RunConfiguredAsync(lab, "list-sources")).Output);
+            Assert.Equal(0, (await RunConfiguredAsync(lab, "set-default-source", "--name", "Other")).Exit);
+            Assert.Contains("Other (default)", (await RunConfiguredAsync(lab, "inspect-configuration")).Output);
             Assert.Contains("\"files\":0", (await RunConfiguredAsync(lab, "inventory-photos")).Output);
             Assert.Equal(2, (await RunConfiguredAsync(lab, "import-photos", "--source", "unknown")).Exit);
             Assert.Equal(1, (await RunConfiguredAsync(lab, "add-source", "--name", "Overlap", "--folder", root)).Exit);
@@ -132,7 +133,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(1, rejected.Exit);
             Assert.Contains("does not recognize", rejected.Error);
             Assert.Equal(Path.Combine(options.RepositoryRoot!, Marker), Assert.Single(Directory.GetFileSystemEntries(options.RepositoryRoot!)));
-            var other = await RunConfiguredAtAsync(lab, new Uri(_http.BaseAddress!, "other/"), "list-sources");
+            var other = await RunConfiguredAtAsync(lab, new Uri(_http.BaseAddress!, "other/"), "inspect-configuration");
             Assert.Equal(0, other.Exit);
             Assert.DoesNotContain("Inbox", other.Output);
             Assert.DoesNotContain(options.RepositoryRoot!, other.Output);
@@ -168,6 +169,10 @@ public sealed partial class PhotoAssetApiTests
         }
 
         info.Environment.Remove("PhotoRepository__Root");
+        if (_overrideRoot != null)
+        {
+            info.Environment["PhotoRepository__Root"] = _overrideRoot;
+        }
         info.Environment["SMURFS_PHOTO_CONFIG_DIR"] = lab.FullName;
         info.Environment["Api__BaseUrl"] = address.AbsoluteUri;
         info.Environment["SMURFS_API_TOKEN"] = _client.GetAccessToken();

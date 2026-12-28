@@ -63,24 +63,82 @@ public sealed class AddPhotoSource
     /// </summary>
     [Option("source-id", HelpText = "Optional existing source GUID for a previously imported collection.")]
     public Guid? SourceId { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether to make this the default collection.
-    /// </summary>
-    [Option("default", HelpText = "Use this source when --source is omitted.")]
-    public bool MakeDefault { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether an existing binding may move to another folder.
-    /// </summary>
-    [Option("update-folder", HelpText = "Change this collection's local folder, retaining its identity.")]
-    public bool UpdateFolder { get; set; }
 }
 
 /// <summary>
-/// Shows locally configured collections for this API.
+/// Show local settings and optionally verify the catalog.
 /// </summary>
-[Verb("list-sources", HelpText = "Show local named photo folders and the default for this API.")]
-public sealed class ListPhotoSources
+[Verb("inspect-configuration", HelpText = "Show local settings and optionally verify the catalog.")]
+public sealed class InspectConfiguration
 {
+    /// <summary>
+    /// Verify the repository and bindings online.
+    /// </summary>
+    [Option("online", HelpText = "Verify the repository and bindings online.")]
+    public bool Online { get; set; }
+}
+
+/// <summary>
+/// Forget saved photo settings for this API only.
+/// </summary>
+[Verb("reset-configuration", HelpText = "Forget saved photo settings for this API only.")]
+public sealed class ResetConfiguration
+{
+}
+
+/// <summary>
+/// Change a folder, rename a collection or reconnect by ID.
+/// </summary>
+[Verb("update-source", HelpText = "Change a folder, rename a collection or reconnect by ID.")]
+public sealed class UpdateSource
+{
+    /// <summary>
+    /// Select the local source.
+    /// </summary>
+    [Option("name", Required = true, HelpText = "Select the local source.")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Use a different absolute folder.
+    /// </summary>
+    [Option("folder", HelpText = "Use a different absolute folder.")]
+    public string? Folder { get; set; }
+
+    /// <summary>
+    /// Rename or reconnect to this catalog name.
+    /// </summary>
+    [Option("new-name", HelpText = "Rename or reconnect to this catalog name.")]
+    public string? NewName { get; set; }
+}
+
+/// <summary>
+/// Forget one local binding.
+/// </summary>
+[Verb("remove-source", HelpText = "Forget one local binding.")]
+public sealed class RemoveSource
+{
+    /// <summary>
+    /// Select the local source.
+    /// </summary>
+    [Option("name", Required = true, HelpText = "Select the local source.")]
+    public string Name { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Select or clear the default source.
+/// </summary>
+[Verb("set-default-source", HelpText = "Select or clear the default source.")]
+public sealed class SetDefaultSource
+{
+    /// <summary>
+    /// Select the local source.
+    /// </summary>
+    [Option("name", HelpText = "Select the local source.")]
+    public string? Name { get; set; }
+
+    /// <summary>
+    /// Clear the default.
+    /// </summary>
+    [Option("clear", HelpText = "Clear the default.")]
+    public bool Clear { get; set; }
 }

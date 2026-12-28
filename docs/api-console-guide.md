@@ -43,7 +43,7 @@ $oldId = [guid]((Get-Content -LiteralPath 'C:\PhotoTest\source-id.txt' -Raw -Err
 The first local source is the default. Check the folder and preview the proposed destinations before copying anything.
 
 ```powershell
-.\Smurfs.UI.Console.API.exe list-sources
+.\Smurfs.UI.Console.API.exe inspect-configuration
 .\Smurfs.UI.Console.API.exe inventory-photos
 ```
 
@@ -64,7 +64,19 @@ To estimate how much space the source copies occupy, run the following command. 
 
 Read `potentialSavingsBytes` on the last line. Check [the status definitions](behavioral/api-console.md#assess-source-cleanup) before interpreting the total. The estimate does not check for a separate backup.
 
-In a new shell, set the same API URL and repeat the preview and import. Sign in again if the login expired. For another folder, add a second name and select it with `inventory-photos --source Camera` or `import-photos --source Camera`. To switch defaults, repeat the corresponding `add-source` command with `--default`. If you moved Inbox, supply its new folder with `--update-folder`. Changing settings does not move files.
+In a new shell, set the same API URL and repeat the preview and import. Sign in again if the login expired. For another folder, add a second name and select it with `inventory-photos --source Camera` or `import-photos --source Camera`. Use the following commands individually as needed. Changing a catalog name affects every client. Moving a folder only changes this profile.
+
+```powershell
+.\Smurfs.UI.Console.API.exe inspect-configuration --online
+.\Smurfs.UI.Console.API.exe set-default-source --name Camera
+.\Smurfs.UI.Console.API.exe set-default-source --clear
+.\Smurfs.UI.Console.API.exe update-source --name Inbox --folder 'C:\PhotoTest\Moved'
+.\Smurfs.UI.Console.API.exe update-source --name Inbox --new-name Family
+```
+
+On a second computer, use the same rename command to reconnect Inbox to Family after online inspection reports the changed name. The collection ID stays the same. Keep source folders separate. A folder and its parent cannot both be sources.
+
+Use `remove-source --name Family` to forget one binding, or `reset-configuration` to forget the saved root and all bindings for the current address. Neither command signs you out. Check `inspect-configuration` again because environment variables and application settings still apply. Changing settings does not move files.
 
 See [Named photo sources](behavioral/api-console.md#named-photo-sources) for configuration scope and backup limits.
 
@@ -610,7 +622,7 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 | Symptom | What to check |
 | --- | --- |
 | HTTP 415 followed by `-ContentType` being unrecognized | PowerShell sent the request before reading the JSON parameters. For login, paste the complete block from [step 4](#4-sign-in-and-try-the-catalog) again. For registration, check the operation ID before retrying with the existing `$body`. |
-| Exit code 2 | Run the verb with `--help`. Check quoting and `list-sources`. In an explicit folder preview, `--source-id` requires `--repository`. |
+| Exit code 2 | Run the verb with `--help`. Check quoting and `inspect-configuration`. In an explicit folder preview, `--source-id` requires `--repository`. |
 | Exit code 1 with a report | Read the diagnostics and the summary's `failures` and `sizeMismatches`. Some source files may have been inaccessible. |
 | Exit code 1 with no report | Check the API address, availability, login and token. A failed catalog request suppresses the incomplete plan. |
 | Connection refused or certificate failure | Repeat the [port and database checks](#verify-the-port-and-database-before-signing-in) and compare the listening URL with `Api__BaseUrl`. For HTTPS, use a trusted development certificate. |

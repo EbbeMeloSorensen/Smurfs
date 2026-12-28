@@ -12,6 +12,23 @@ internal sealed class PhotoAssetRepository(DataContext context) : IPhotoAssetRep
     public async Task<IReadOnlyList<PhotoSourceCollection>> ListCollectionsAsync(CancellationToken cancellationToken) =>
         await context.Set<PhotoSourceCollection>().AsNoTracking().OrderBy(row => row.NormalizedName).ToListAsync(cancellationToken);
 
+    public async Task<bool> RenameCollectionAsync(Guid id, string expected, string name, CancellationToken token)
+    {
+        var key = name.ToUpperInvariant();
+        try
+        {
+            return await context.Set<PhotoSourceCollection>()
+                .Where(row => row.Id == id && row.Name == expected)
+                .ExecuteUpdateAsync(update => update.SetProperty(row => row.Name, name)
+                    .SetProperty(row => row.NormalizedName, key), token) == 1;
+        }
+        catch (Exception exception) when (exception is SqliteException { SqliteExtendedErrorCode: 2067 } or
+            PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return false;
+        }
+    }
+
     public void AddCollection(PhotoSourceCollection collection) => context.Add(collection);
 
     public async Task<IReadOnlyList<PhotoAsset>> ListOriginalsAsync(CancellationToken cancellationToken) =>

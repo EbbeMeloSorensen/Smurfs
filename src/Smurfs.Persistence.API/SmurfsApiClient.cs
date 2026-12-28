@@ -311,6 +311,17 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IP
     }
 
     /// <summary>
+    /// Renames the expected collection without creating a new identity.
+    /// </summary>
+    public async Task<PhotoCollection> RenamePhotoSourceAsync(RenamePhotoCollection command, CancellationToken token = default)
+    {
+        using var response = await SendPhotoRequestAsync("api/photosources/rename", command, token);
+        var result = await ReadJsonAsync<PhotoCollection>(response, token);
+        return result.Id == command.Id && result.Name == command.NewName
+            ? result : throw new InvalidDataException("Unexpected source rename response.");
+    }
+
+    /// <summary>
     /// Names a collection without disclosing the local folder.
     /// </summary>
     public async Task<PhotoCollection> NamePhotoSourceAsync(NamePhotoCollection command,

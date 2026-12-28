@@ -13,24 +13,34 @@ namespace Smurfs.UI.Console.API;
 internal static class Program
 {
     private static Task<int> Main(string[] args) =>
-        Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos, ImportPhotos, CleanupPhotos, CheckPhotos,
-                RelocatePhoto, InitializeRepository, ConfigureRepository, AddPhotoSource, ListPhotoSources>(args)
-            .MapResult(
-                (Login options) => RunAsync(console => console.LoginAsync(options)),
-                (Logout _) => RunAsync(console => console.LogoutAsync()),
-                (CreateOptions options) => RunAsync(console => console.CreateAsync(options)),
-                (ListOptions options) => RunAsync(console => console.ListAsync(options)),
-                (InventoryPhotos options) => InventoryAsync(options),
-                (CopyPhotos options) => CopyAsync(options),
-                (ImportPhotos options) => RunAsync(console => console.ImportAsync(options)),
-                (CleanupPhotos options) => RunAsync(console => console.CleanupAsync(options)),
-                (CheckPhotos options) => RunAsync(console => console.CheckAsync(options)),
-                (RelocatePhoto options) => RunAsync(console => console.RelocateAsync(options)),
-                (InitializeRepository options) => RunAsync(console => console.InitializeRepositoryAsync(options)),
-                (ConfigureRepository options) => RunAsync(console => console.ConfigureRepositoryAsync(options)),
-                (AddPhotoSource options) => RunAsync(console => console.AddSourceAsync(options)),
-                (ListPhotoSources _) => RunAsync(console => console.ListSourcesAsync()),
-                errors => Task.FromResult(errors.All(error => error.StopsProcessing) ? 0 : 2));
+        Parser.Default.ParseArguments(args,
+            typeof(Login), typeof(Logout), typeof(CreateOptions), typeof(ListOptions),
+            typeof(InventoryPhotos), typeof(CopyPhotos), typeof(ImportPhotos), typeof(CleanupPhotos),
+            typeof(CheckPhotos), typeof(RelocatePhoto), typeof(InitializeRepository), typeof(ConfigureRepository),
+            typeof(AddPhotoSource), typeof(InspectConfiguration), typeof(ResetConfiguration), typeof(UpdateSource),
+            typeof(RemoveSource), typeof(SetDefaultSource))
+            .MapResult(value => value switch
+            {
+                Login options => RunAsync(console => console.LoginAsync(options)),
+                Logout _ => RunAsync(console => console.LogoutAsync()),
+                CreateOptions options => RunAsync(console => console.CreateAsync(options)),
+                ListOptions options => RunAsync(console => console.ListAsync(options)),
+                InventoryPhotos options => InventoryAsync(options),
+                CopyPhotos options => CopyAsync(options),
+                ImportPhotos options => RunAsync(console => console.ImportAsync(options)),
+                CleanupPhotos options => RunAsync(console => console.CleanupAsync(options)),
+                CheckPhotos options => RunAsync(console => console.CheckAsync(options)),
+                RelocatePhoto options => RunAsync(console => console.RelocateAsync(options)),
+                InitializeRepository options => RunAsync(console => console.InitializeRepositoryAsync(options)),
+                ConfigureRepository options => RunAsync(console => console.ConfigureRepositoryAsync(options)),
+                AddPhotoSource options => RunAsync(console => console.AddSourceAsync(options)),
+                InspectConfiguration options => RunAsync(console => console.InspectConfigurationAsync(options)),
+                ResetConfiguration options => RunAsync(console => console.ResetConfigurationAsync(options)),
+                UpdateSource options => RunAsync(console => console.UpdateSourceAsync(options)),
+                RemoveSource options => RunAsync(console => console.RemoveSourceAsync(options)),
+                SetDefaultSource options => RunAsync(console => console.SetDefaultSourceAsync(options)),
+                _ => Task.FromResult(2)
+            }, errors => Task.FromResult(errors.All(error => error.StopsProcessing) ? 0 : 2));
 
     private static Task<int> CopyAsync(CopyPhotos options)
     {
@@ -101,12 +111,17 @@ internal static class Program
                     options.SourceId = binding.Id;
                     options.Source = binding.Folder;
                 }
+                else if (!string.IsNullOrEmpty(options.Source))
+                {
+                    System.Console.Error.WriteLine("Unknown source. Use a configured name or an absolute folder.");
+                    return Task.FromResult(2);
+                }
             }
 
             options.RepositoryRoot = ResolveRoot(options.RepositoryRoot, profileAddress);
-            if (string.IsNullOrWhiteSpace(options.Source))
+            if (string.IsNullOrWhiteSpace(options.Source) || !Path.IsPathFullyQualified(options.Source))
             {
-                System.Console.Error.WriteLine("Specify --source or configure a default collection with add-source.");
+                System.Console.Error.WriteLine("Choose a configured source, an absolute folder or set-default-source.");
                 return Task.FromResult(2);
             }
         }

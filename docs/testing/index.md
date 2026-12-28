@@ -108,6 +108,10 @@ The [capture date editor](../behavioral/http-api.md#edit-capture-dates-in-the-we
 
 The [capture search](../behavioral/http-api.md#search-photos-by-capture-date) tests check partial calendar input, validation, page navigation and clearing filters. HTTP tests use SQLite to verify overlap, containment, unbounded estimates, unknown dates, local timestamps and paging.
 
+## P02b configuration and authentication
+
+IT-170 checks endpoint isolation, overrides and pending recovery. IT-171 covers cross-client rename and reconnect, clearing the default and retaining historical IDs. IT-172 checks equal and nested paths in both directions, siblings and correcting a legacy overlap. IT-173 uses an in-memory credential store and a handler that rejects network access.
+
 ## P02a repository identity
 
 IT-167 exercises authenticated pairing, a directory move, a wrong override, corrupt metadata and catalog replacement after preview. IT-168 simulates a lost response after commit. IT-169 checks read-only assessment and explicit adoption. These tests use disposable SQLite databases and local directories. The P01 workflow now seeds an associated repository alongside the unchanged legacy profile.
@@ -129,7 +133,7 @@ The tests use temporary directories, an isolated SQLite catalog and a loopback A
 | IT-163 | Substitute temporary absolute paths in the unversioned profile template. Scan the tutorial's three GIFs in two child folders. The 102 bytes yield two unique images, 34 duplicate bytes and one filename collision. A read-only preview leaves the empty repository intact. Import copies two originals and registers three occurrences. Retry copies and registers zero and recognizes all three. Integrity verifies two. Assessment reports three eligible files and 102 potential bytes. |
 | IT-164 | Restore the frozen Photos format 8 snapshot after a read-only validation. Check the original version ID, local year and offset, two assets and source identity. The export contains one photo with an associated asset and one asset without a photo. Collection names and receipts are absent. |
 | IT-165 | Open a real version 1 checkpoint captured after verified publication in an isolated test. A different scope must be refused without changing the journal. The separate ManagedImportRecoversAcrossProcesses tests cover same-scope retries on either side of commit. |
-| IT-166 | Check the original 13 verbs plus initialize-repository. Missing source selection and unsupported cleanup apply return 2. A missing input directory returns 1. No working files are created. |
+| IT-166 | Check the current command set, including configuration verbs and the removal of list-sources. Missing source selection and unsupported cleanup apply return 2. A missing input directory returns 1. No working files are created. |
 
 ### Compatibility gates for later increments
 

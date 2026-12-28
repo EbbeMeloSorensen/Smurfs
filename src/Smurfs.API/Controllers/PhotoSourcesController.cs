@@ -35,6 +35,22 @@ public sealed class PhotoSourcesController : BaseApiController
         Ok(await Mediator.Send(new ListPhotoCollections(), cancellationToken));
 
     /// <summary>
+    /// Renames an existing collection conditionally, preserving its ID.
+    /// </summary>
+    [HttpPost("rename")]
+    [RequirePhotoRepository]
+    public async Task<ActionResult<PhotoCollection>> Rename(RenamePhotoCollection command, CancellationToken token)
+    {
+        if (command.Id == Guid.Empty || !PhotoCollections.ValidName(command.ExpectedName) || !PhotoCollections.ValidName(command.NewName))
+        {
+            return BadRequest();
+        }
+
+        var result = await Mediator.Send(command, token);
+        return result == null ? Conflict() : Ok(result);
+    }
+
+    /// <summary>
     /// Returns an existing collection or creates a unique name and stable identity.
     /// </summary>
     [HttpPost]

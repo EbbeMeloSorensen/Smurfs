@@ -160,7 +160,7 @@ public sealed partial class PhotoAssetApiTests
             [
                 "login", "logout", "createsmurf", "listsmurfs", "inventory-photos", "copy-photos",
                 "import-photos", "cleanup-photos", "check-photos", "relocate-photo", "initialize-repository", "configure-repository",
-                "add-source", "list-sources"
+                "add-source", "inspect-configuration", "reset-configuration", "update-source", "remove-source", "set-default-source"
             ];
             var help = await RunConfiguredAsync(lab, "--help");
             Assert.Equal(0, help.Exit);

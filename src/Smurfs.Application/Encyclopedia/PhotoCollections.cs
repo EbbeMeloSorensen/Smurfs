@@ -22,10 +22,17 @@ public sealed record ListPhotoCollections : IRequest<IReadOnlyList<PhotoCollecti
 public sealed record NamePhotoCollection(string Name, Guid? SourceId = null) : IRequest<PhotoCollection?>;
 
 /// <summary>
+/// Requests a conditional catalog rename without changing provenance.
+/// </summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RenamePhotoCollection(Guid Id, string ExpectedName, string NewName) : IRequest<PhotoCollection?>;
+
+/// <summary>
 /// Resolves names case-insensitively and refuses to reassign an existing name or identity.
 /// </summary>
 public sealed class PhotoCollections(IUnitOfWorkFactory factory) :
     IRequestHandler<ListPhotoCollections, IReadOnlyList<PhotoCollection>>,
+    IRequestHandler<RenamePhotoCollection, PhotoCollection?>,
     IRequestHandler<NamePhotoCollection, PhotoCollection?>
 {
     /// <summary>
@@ -41,6 +48,19 @@ public sealed class PhotoCollections(IUnitOfWorkFactory factory) :
         await using var unit = factory.CreateUnitOfWork();
         var rows = await unit.PhotoAssets.ListCollectionsAsync(cancellationToken);
         return rows.Select(row => new PhotoCollection(row.Id, row.Name)).ToArray();
+    }
+
+    /// <inheritdoc />
+    public async Task<PhotoCollection?> Handle(RenamePhotoCollection request, CancellationToken cancellationToken)
+    {
+        if (request.Id == Guid.Empty || !ValidName(request.ExpectedName) || !ValidName(request.NewName))
+        {
+            throw new ArgumentException("Supply valid names and a collection ID.");
+        }
+
+        await using var unit = factory.CreateUnitOfWork();
+        return await unit.PhotoAssets.RenameCollectionAsync(request.Id, request.ExpectedName, request.NewName, cancellationToken)
+            ? new PhotoCollection(request.Id, request.NewName) : null;
     }
 
     /// <inheritdoc />

@@ -26,7 +26,7 @@
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Offline duplicate groups, managed assets and authenticated source occurrence preview",
       "design": ["source-cleanup-manifest", "assess-source-cleanup", "named-photo-sources", "photo-collections", "photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138", "IT-139", "IT-140", "IT-163"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138", "IT-139", "IT-140", "IT-163", "IT-170", "IT-171", "IT-172", "IT-173"],
       "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Managed import supports named collections and saved defaults."
     },
     "FR-050": {
@@ -2242,6 +2242,26 @@
       "title": "Retain a valid version 1 checkpoint from a different scope",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Baseline.cs",
       "symbol": "BaselinePhotoConsoleProtectsLegacyJournal"
+    },
+    "IT-170": {
+      "title": "Check overrides, pending recovery and endpoint reset isolation",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Configuration.cs",
+      "symbol": "InspectAndResetEndpoint"
+    },
+    "IT-171": {
+      "title": "Reconnect a renamed source and preserve provenance",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Configuration.cs",
+      "symbol": "ReconnectRenamedCollection"
+    },
+    "IT-172": {
+      "title": "Reject nested source directories and repair legacy conflicts",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Configuration.cs",
+      "symbol": "ProtectDisjointSources"
+    },
+    "IT-173": {
+      "title": "Report credential presence without disclosing tokens",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/ApiConsoleTests.cs",
+      "symbol": "InspectLoginWithoutNetwork"
     },
     "IT-167": {
       "title": "Verify initialization, moves and rejection after catalog replacement",

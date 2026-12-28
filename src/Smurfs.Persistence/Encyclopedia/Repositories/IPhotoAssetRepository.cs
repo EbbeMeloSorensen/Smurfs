@@ -27,6 +27,11 @@ public interface IPhotoAssetRepository
     void AddCollection(PhotoSourceCollection collection);
 
     /// <summary>
+    /// Immediately renames a collection only if its ID and current name still match.
+    /// </summary>
+    Task<bool> RenameCollectionAsync(Guid id, string expected, string name, CancellationToken token);
+
+    /// <summary>
     /// Reads all registered originals, including assets without a current photo version.
     /// </summary>
     Task<IReadOnlyList<PhotoAsset>> ListOriginalsAsync(CancellationToken cancellationToken);

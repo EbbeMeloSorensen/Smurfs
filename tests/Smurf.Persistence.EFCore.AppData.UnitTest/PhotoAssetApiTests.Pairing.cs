@@ -48,7 +48,7 @@ public sealed partial class PhotoAssetApiTests
             var identity = RepositoryMarker.Read(root.FullName)!;
             Assert.Equal("Family", identity.Name);
             Assert.Equal(identity, (await _client.GetPhotoPairingAsync()).Repository);
-            Assert.Contains("unchecked", (await RunConfiguredAsync(lab, "list-sources")).Output);
+            Assert.Contains("unchecked", (await RunConfiguredAsync(lab, "inspect-configuration")).Output);
             Assert.Equal(1, (await RunConfiguredAsync(lab, "initialize-repository", "--root", other.FullName)).Exit);
             Assert.Empty(other.GetFiles());
             root.MoveTo(Path.Combine(lab.FullName, "Moved"));

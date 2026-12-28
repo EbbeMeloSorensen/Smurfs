@@ -209,6 +209,8 @@ The [uncertain date value](../structural/index.md#uncertain-calendar-dates) supp
 
 ### FR-049 Detect duplicates and retain provenance
 
+Keep catalog source IDs stable through local folder changes, renames and reconnection. Reject equal or nested source folders in either direction. Report existing conflicts without discarding bindings. Block affected imports and cleanup until corrected. Allow no default. Show effective configuration and credential presence without secrets. Local reset affects only the selected endpoint and preserves login, files, catalog and history.
+
 Group identical original bytes by full SHA-256 across paths. Store one verified copy and retain each distinct source occurrence with source identity, original relative path, filename and import time. Repeating the same occurrence adds nothing. Preserve distinct edited files. Future similarity suggestions require manual review.
 
 ### FR-050 Import originals with their filenames
