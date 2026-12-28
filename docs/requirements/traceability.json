@@ -8,7 +8,7 @@
       "design": [
         "photo-management", "api-console-inventory", "inventory-architecture"
       ],
-      "automated": ["IT-077", "IT-078", "IT-082"],
+      "automated": ["IT-077", "IT-078", "IT-082", "IT-166"],
       "note": "Enumeration only. See FR-049 and FR-050 for the preview."
     },
     "FR-048": {
@@ -26,7 +26,7 @@
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Offline duplicate groups, managed assets and authenticated source occurrence preview",
       "design": ["source-cleanup-manifest", "assess-source-cleanup", "named-photo-sources", "photo-collections", "photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138", "IT-139", "IT-140"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138", "IT-139", "IT-140", "IT-163"],
       "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Managed import supports named collections and saved defaults."
     },
     "FR-050": {
@@ -35,7 +35,7 @@
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Verified copying, managed registration and retry checks",
       "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import", "import-recovery", "confirmed-capture-year"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160", "IT-163"],
       "note": "Import coordinates local publication and atomic API registration per occurrence."
     },
     "FR-051": {
@@ -86,7 +86,7 @@
       "method": "Authenticated loopback HTTP and migrated SQLite integration tests",
       "implementation": "Verified copying, durable checkpoints, restart and API receipt confirmation",
       "design": ["photo-management", "api-register-original", "import-recovery", "photo-relocation"],
-      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132", "IT-157"],
+      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132", "IT-157", "IT-165"],
       "note": "Managed imports use durable checkpoints. Relocation resolves uncertain switches by reading the current placement."
     },
     "RR-003": {
@@ -617,7 +617,7 @@
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-import-native-encyclopedia", "webclient-encyclopedia-data", "calendar-dates-in-native-backups"],
-      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "WT-077", "IT-151", "IT-152"]
+      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "WT-077", "IT-151", "IT-152", "IT-164"]
     },
     "FR-025": {
       "classification": "Functionality",
@@ -2222,6 +2222,26 @@
       "title": "Require both bounds in one year for placement",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ConfirmedYear.cs",
       "symbol": "ConfirmedYearRequiresBothBounds"
+    },
+    "IT-163": {
+      "title": "Replay legacy profile, recursive inventory, managed retry and source assessment",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Baseline.cs",
+      "symbol": "BaselinePhotoConsoleReplaysThreeFiles"
+    },
+    "IT-164": {
+      "title": "Restore a fixed format 8 photo snapshot with unnamed source history",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Baseline.cs",
+      "symbol": "BaselinePhotoConsoleRestoresFormatEight"
+    },
+    "IT-165": {
+      "title": "Retain a valid version 1 checkpoint from a different scope",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Baseline.cs",
+      "symbol": "BaselinePhotoConsoleProtectsLegacyJournal"
+    },
+    "IT-166": {
+      "title": "Check the original console verbs and distinguish inventory syntax and access failures",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Baseline.cs",
+      "symbol": "BaselinePhotoConsoleCommandSurface"
     },
     "IT-162": {
       "title": "Filter local capture intervals before paging",

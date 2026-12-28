@@ -1,0 +1,11 @@
+{
+  "Root": "$REPOSITORY",
+  "DefaultSource": "FamilyArchive",
+  "Sources": [
+    {
+      "Name": "FamilyArchive",
+      "Id": "c31c6893-5d60-445e-bd41-419bfe05d38e",
+      "Folder": "$SOURCE"
+    }
+  ]
+}

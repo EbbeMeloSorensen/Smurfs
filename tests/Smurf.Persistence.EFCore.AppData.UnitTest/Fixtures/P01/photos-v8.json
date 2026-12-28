@@ -1,0 +1,88 @@
+{
+  "formatVersion": 8,
+  "scope": "Photos",
+  "photos": [
+    {
+      "id": "53d56587-cab7-487a-a2b4-9a1137b4c978",
+      "createdAt": "2026-12-28T17:53:23.3569032+00:00",
+      "deletedAt": null
+    }
+  ],
+  "photoVersions": [
+    {
+      "archiveId": "4e222662-5f99-41a1-8bd3-9894df582a3d",
+      "photoId": "53d56587-cab7-487a-a2b4-9a1137b4c978",
+      "photoAssetId": "9456e9ad-45f6-498d-935c-6269e53e49bd",
+      "recordedAt": "2026-12-28T17:53:23.3569032+00:00",
+      "supersededAt": "9999-12-31T23:59:59.9999999+00:00",
+      "filePath": "Originals/2020/Scan.tif",
+      "title": null,
+      "description": null,
+      "category": null,
+      "source": null,
+      "photographer": null,
+      "copyright": null,
+      "dateTaken": "2020-12-31T23:59:58",
+      "utcOffset": "-03:00:00",
+      "latitude": 55.5,
+      "longitude": -12.25,
+      "altitude": -7,
+      "width": 640,
+      "height": 480,
+      "orientation": 6,
+      "fileSize": 342,
+      "fileType": "TIFF",
+      "cameraMake": "Sample",
+      "cameraModel": "TestCamera",
+      "fileHash": "b39d9efbd9057483939aa93a1002741bd519019767d7b342b511f138aed04594"
+    }
+  ],
+  "photoAssets": [
+    {
+      "id": "9456e9ad-45f6-498d-935c-6269e53e49bd",
+      "createdAt": "2026-12-28T17:53:23.3569032+00:00",
+      "relativePath": "Originals/2020/Scan.tif",
+      "fileHash": "b39d9efbd9057483939aa93a1002741bd519019767d7b342b511f138aed04594",
+      "fileSize": 342,
+      "fileType": "TIFF",
+      "width": 640,
+      "height": 480,
+      "orientation": 6,
+      "cameraMake": "Sample",
+      "cameraModel": "TestCamera"
+    },
+    {
+      "id": "e056c7ee-4a89-4ec4-93f9-9ff19a42df3b",
+      "createdAt": "2026-12-28T17:53:18.3824151+00:00",
+      "relativePath": "Originals/1973/Family #1.jpg",
+      "fileHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fileSize": 5000000000,
+      "fileType": "JPEG",
+      "width": 800,
+      "height": null,
+      "orientation": null,
+      "cameraMake": null,
+      "cameraModel": "Example"
+    }
+  ],
+  "photoImportSources": [
+    {
+      "id": "34cac314-5156-4909-9870-c46fe616ba6c",
+      "photoAssetId": "9456e9ad-45f6-498d-935c-6269e53e49bd",
+      "sourceId": "c31c6893-5d60-445e-bd41-419bfe05d38e",
+      "originalFileName": "Scan.tif",
+      "originalRelativePath": "Scan.tif",
+      "importedAt": "2026-12-28T17:53:23.3569032+00:00",
+      "extractedMetadata": "{\u0022status\u0022:\u0022read\u0022,\u0022format\u0022:\u0022TIFF\u0022,\u0022width\u0022:640,\u0022height\u0022:480,\u0022cameraMake\u0022:\u0022Sample\u0022,\u0022cameraModel\u0022:\u0022TestCamera\u0022,\u0022orientation\u0022:6,\u0022dateTaken\u0022:\u00222020-12-31T23:59:58\u0022,\u0022originalDateText\u0022:\u00222020:12:31 23:59:58\u0022,\u0022captureYear\u0022:2020,\u0022utcOffset\u0022:\u0022-03:00\u0022,\u0022dateDigitized\u0022:\u00222024-02-01T11:00:00\u0022,\u0022latitude\u0022:55.5,\u0022longitude\u0022:-12.25,\u0022altitude\u0022:-7}"
+    },
+    {
+      "id": "87a13030-a73e-4dc1-bea0-cc5d98cd36f6",
+      "photoAssetId": "e056c7ee-4a89-4ec4-93f9-9ff19a42df3b",
+      "sourceId": "c31c6893-5d60-445e-bd41-419bfe05d38e",
+      "originalFileName": "Family.jpg",
+      "originalRelativePath": "Album/Family.jpg",
+      "importedAt": "2026-12-28T17:53:22.1554207+00:00",
+      "extractedMetadata": "{\u0022year\u0022:1973}"
+    }
+  ]
+}

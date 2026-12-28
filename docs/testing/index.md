@@ -107,3 +107,36 @@ Run `dotnet test tests/Smurf.Persistence.EFCore.AppData.UnitTest --filter FullyQ
 The [capture date editor](../behavioral/http-api.md#edit-capture-dates-in-the-webclient) tests cover historical display, estimates, inclusive bounds, evidence-only updates, clearing a managed date, timestamp conversion and conflict recovery.
 
 The [capture search](../behavioral/http-api.md#search-photos-by-capture-date) tests check partial calendar input, validation, page navigation and clearing filters. HTTP tests use SQLite to verify overlap, containment, unbounded estimates, unknown dates, local timestamps and paging.
+
+## P01 photo console compatibility baseline
+
+The operator approved the target design on 28 December 2026. P01 characterizes revision 7464024. The table contrasts observed behavior with later increments. It does not announce new commands or a schema upgrade.
+
+Run the following from the solution root with the .NET 10 SDK.
+
+~~~powershell
+dotnet test tests/Smurf.Persistence.EFCore.AppData.UnitTest -c Release --filter "FullyQualifiedName~BaselinePhotoConsole"
+~~~
+
+The tests use temporary directories, an isolated SQLite catalog and a loopback API. The console receives a test token and a private configuration directory. No personal collection or saved credential is required. Keep the samples in `Fixtures/P01` fixed when changing the writers.
+
+| Evidence | Input and expected result |
+|---|---|
+| IT-163 | Substitute temporary absolute paths in the unversioned profile template. Scan the tutorial's three GIFs in two child folders. The 102 bytes yield two unique images, 34 duplicate bytes and one filename collision. A read-only preview leaves the empty repository intact. Import copies two originals and registers three occurrences. Retry copies and registers zero and recognizes all three. Integrity verifies two. Assessment reports three eligible files and 102 potential bytes. |
+| IT-164 | Restore the frozen Photos format 8 snapshot after a read-only validation. Check the original version ID, local year and offset, two assets and source identity. The export contains one photo with an associated asset and one asset without a photo. Collection names and receipts are absent. |
+| IT-165 | Open a real version 1 checkpoint captured after verified publication in an isolated test. A different scope must be refused without changing the journal. The separate ManagedImportRecoversAcrossProcesses tests cover same-scope retries on either side of commit. |
+| IT-166 | Check all 13 verbs in the current help. Missing source selection and unsupported cleanup apply return 2. A missing input directory returns 1. No working files are created. |
+
+### Compatibility gates for later increments
+
+| Current behavior | Intentional transition and verification |
+|---|---|
+| 13 application verbs. JSON Lines output and recursive source traversal are the defaults. | Move to 18 verbs. Update scripts and the replay invocation to select JSON and recursion explicitly. Preserve the counts above and source-root-relative provenance. |
+| list-sources, copy-photos, cleanup-photos and relocate-photo are public commands. | Replace listing with inspect-configuration, remove standalone copying, rename assessment to list-removable-photos and support batch relocate-photos. Preserve the verified copy mechanism. |
+| Local profiles bind names and IDs to folders. A saved root affects offline folder previews too. | Read prior profiles, flag overlaps and require verified adoption for existing unpaired repositories. Never generate an identity automatically on an existing collection. |
+| Managed paths contain a year and filename. Imports use extracted capture evidence. | Accept the existing flat layout alongside one optional descriptive folder. Preserve operator evidence and corrected dates across reimport. Validate readers before enabling writes. |
+| Format 8 omits the repository GUID, named source definitions and receipts. | Continue reading format 8 without fabricating these fields. Exercise format 9 separately for disaster recovery and independent copies. |
+| A root-level journal protects one occurrence. Copying that journal into another scope is unsafe. | Inspect legacy state before using the new administrative directory. Preserve unresolved checkpoints and block conflicting writes. Test cancellation (3) and unresolved recovery (4). |
+| An extra verified copy alone causes check-photos to return 1, including after relocation. | Report it as a warning with exit 0 only when the registered original verifies and no errors remain. Keep missing or damaged originals as errors. |
+
+A test asserting an intentionally changed interface must be updated with the responsible increment. Retain the old fixture inputs and underlying preservation checks. Automated results are separate from operator acceptance.

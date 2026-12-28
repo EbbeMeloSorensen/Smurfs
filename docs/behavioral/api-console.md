@@ -76,7 +76,7 @@ Preview [verified relocation](#relocate-a-photo-original) after a correction. On
 
 ## Repository inventory
 
-Use `--repository` to compare a scan with the signed-in API's [managed photo catalog](http-api.md#look-up-managed-photo-assets). The default command stays offline. Both modes are read-only.
+Use `--repository` to compare a scan with the signed-in API's [managed photo catalog](http-api.md#look-up-managed-photo-assets). An explicit absolute folder stays offline unless you add this flag. A named or default collection automatically compares against the authenticated catalog. Both modes are read-only.
 
 ```powershell
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images" --repository
@@ -112,7 +112,7 @@ The command buffers scan records in memory until all catalog reads succeed. A fa
 
 ## Local photo repository
 
-Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable, the saved repository root for named previews and managed operations, or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Explicit folder previews and `copy-photos` use the command, environment and app settings only. Omit those values for an explicit folder preview without physical checks.
+Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable, the saved repository root for the selected API, or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Even an offline folder preview or `copy-photos` can use the saved root. Check `list-sources` before copying. The copy command interprets its source as a filesystem path. Use an absolute folder to avoid ambiguity.
 
 ```powershell
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Inbox" --repository-root "D:\Photos"
