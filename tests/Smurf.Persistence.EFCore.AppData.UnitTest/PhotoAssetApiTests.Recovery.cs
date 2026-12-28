@@ -77,7 +77,8 @@ public sealed partial class PhotoAssetApiTests
             var b = Directory.CreateDirectory(Path.Combine(options.Source, "B"));
             File.Move(original, Path.Combine(b.FullName, "Scan.tif"));
             var checksums = new Sha256PhotoChecksumCalculator();
-            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(), checksums);
+            options.Recursive = true;
+            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(options.Selection), new PhotoMetadataReader(), checksums);
             var storage = new LocalPhotoRepository(options.RepositoryRoot!, checksums);
             using (var journal = new InterruptCheckpoint(storage.OpenJournal(options.Source, _sourceId, _http.BaseAddress!), published))
             {
@@ -121,14 +122,19 @@ public sealed partial class PhotoAssetApiTests
             var root = options.RepositoryRoot!;
             var checkpoint = Path.Combine(root, ".smurfs-import.json");
             var saved = File.ReadAllText(checkpoint);
+            Directory.CreateDirectory(Path.Combine(options.Source, "Other"));
+            Assert.Throws<InvalidDataException>(() =>
+                new PhotoSourceSelection("Other").OpenJournal(root, options.Source, _sourceId, _http.BaseAddress!));
+            Assert.Throws<InvalidDataException>(() =>
+                new PhotoSourceSelection(recursive: true).OpenJournal(root, options.Source, _sourceId, _http.BaseAddress!));
             var storage = new LocalPhotoRepository(root, new Sha256PhotoChecksumCalculator());
-            using (var owner = storage.OpenJournal(options.Source, _sourceId, _http.BaseAddress!))
+            using (var owner = options.Selection.OpenJournal(root, options.Source, _sourceId, _http.BaseAddress!))
             {
                 Assert.ThrowsAny<IOException>(() => storage.OpenJournal(options.Source, _sourceId, _http.BaseAddress!));
             }
 
-            Assert.Throws<InvalidDataException>(() => storage.OpenJournal(options.Source, Guid.NewGuid(), _http.BaseAddress!));
-            Assert.Throws<InvalidDataException>(() => storage.OpenJournal(options.Source, _sourceId, new Uri("https://example.invalid/")));
+            Assert.Throws<InvalidDataException>(() => options.Selection.OpenJournal(root, options.Source, Guid.NewGuid(), _http.BaseAddress!));
+            Assert.Throws<InvalidDataException>(() => options.Selection.OpenJournal(root, options.Source, _sourceId, new Uri("https://example.invalid/")));
             var source = Path.Combine(options.Source, "Scan.tif");
             var target = Path.Combine(root, "Originals/2020/Scan.tif");
             var bytes = File.ReadAllBytes(source);
@@ -163,7 +169,8 @@ public sealed partial class PhotoAssetApiTests
         {
             var options = CreateImport(lab);
             var checksums = new Sha256PhotoChecksumCalculator();
-            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(), checksums);
+            options.Recursive = true;
+            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(options.Selection), new PhotoMetadataReader(), checksums);
             var storage = new LocalPhotoRepository(options.RepositoryRoot!, checksums);
             using var cancellation = new CancellationTokenSource();
             using (var journal = new InterruptCheckpoint(storage.OpenJournal(options.Source, _sourceId, _http.BaseAddress!), true, cancellation))

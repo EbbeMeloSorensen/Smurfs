@@ -25,7 +25,7 @@ else credentials available
   opt local root configured
     Preview -> Disk : Validate source separation
   end
-  Preview -> Scan : Inspect source files, group equal hashes
+  Preview -> Scan : Scan selected files with source-root-relative paths, group equal hashes
   Scan --> Preview : Entries and local counts
   Preview -> Client : Find originals by distinct digest
   loop At most 500 digests per request

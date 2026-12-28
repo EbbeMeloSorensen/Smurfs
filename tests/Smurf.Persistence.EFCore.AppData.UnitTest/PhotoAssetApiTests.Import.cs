@@ -215,6 +215,7 @@ public sealed partial class PhotoAssetApiTests
             var options = new ImportPhotos
             {
                 Source = inbox.FullName,
+                Recursive = true,
                 RepositoryRoot = lab.CreateSubdirectory("Repository").FullName,
                 SourceId = _sourceId
             };

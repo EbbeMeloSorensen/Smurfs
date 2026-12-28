@@ -201,10 +201,10 @@ internal sealed partial class ApiConsole(
     }
 
     public Task<int> ImportAsync(ImportPhotos options) => WithSourceAsync(options, (source, id, root) =>
-        PhotoInventoryCommand.ImportAsync(source, id, root, address, api, output, error));
+        PhotoInventoryCommand.ImportAsync(source, id, root, address, api, output, error, options.Selection));
 
     public Task<int> CleanupAsync(CleanupPhotos options) => WithSourceAsync(options, async (source, id, root) =>
-        PhotoInventoryCommand.Assess(source, root, await api.GetCleanupManifestAsync(id), output, error));
+        PhotoInventoryCommand.Assess(source, root, await api.GetCleanupManifestAsync(id), output, error, options.Selection));
 
     private Task<int> WithSourceAsync(PhotoSourceOptions options, Func<string, Guid, string, Task<int>> run)
     {
@@ -253,7 +253,7 @@ internal sealed partial class ApiConsole(
             await ValidateCollectionAsync(options.CollectionName, id);
         }
 
-        return await PhotoInventoryCommand.RunRepositoryAsync(options.Source, options.SourceId, api, output, error, options.RepositoryRoot);
+        return await PhotoInventoryCommand.RunRepositoryAsync(options.Source, options.SourceId, api, output, error, options.RepositoryRoot, options.Selection);
     });
 
     public Task<int> ListAsync(ListOptions options) => RunAuthenticatedAsync(async () =>

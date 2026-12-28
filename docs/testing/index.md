@@ -108,6 +108,10 @@ The [capture date editor](../behavioral/http-api.md#edit-capture-dates-in-the-we
 
 The [capture search](../behavioral/http-api.md#search-photos-by-capture-date) tests check partial calendar input, validation, page navigation and clearing filters. HTTP tests use SQLite to verify overlap, containment, unbounded estimates, unknown dates, local timestamps and paging.
 
+## P03 source selection
+
+IT-174 compares direct and recursive inventories, imports a selected child and checks the same occurrence through the parent. It verifies cleanup scope and rejects absolute and traversing child paths on all three commands. IT-175 exercises ambiguous paths and both separator styles. The original P01 multi-folder exercise now requests recursion explicitly.
+
 ## P02b configuration and authentication
 
 IT-170 checks endpoint isolation, overrides and pending recovery. IT-171 covers cross-client rename and reconnect, clearing the default and retaining historical IDs. IT-172 checks equal and nested paths in both directions, siblings and correcting a legacy overlap. IT-173 uses an in-memory credential store and a handler that rejects network access.

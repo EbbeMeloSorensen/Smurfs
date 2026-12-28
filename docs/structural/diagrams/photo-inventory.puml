@@ -62,6 +62,7 @@ component "Smurfs.Infrastructure.Photos" as Infra {
   class LocalPhotoCleanup
   class LocalPhotoImportJournal
   class LocalPhotoRepository
+  class PhotoSourceSelection
   class "FileSystemPhotoInventorySource" as FS
   class "Sha256PhotoChecksumCalculator" as Hash
   class "PhotoMetadataReader" as Reader
@@ -70,6 +71,7 @@ component "Smurfs.Persistence.API" as Adapter {
   class SmurfsApiClient
 }
 component "Smurfs.UI.Console.API" as CLI {
+  class InventoryPhotos
   class PhotoSourceOptions
   class ImportPhotos
   class CleanupPhotos
@@ -77,6 +79,15 @@ component "Smurfs.UI.Console.API" as CLI {
   class Program
   class "PhotoInventoryCommand" as Command
 }
+InventoryPhotos --|> PhotoSourceOptions
+PhotoSourceOptions ..> PhotoSourceSelection
+Command ..> PhotoSourceSelection
+LocalPhotoCleanup ..> PhotoSourceSelection
+FS ..> PhotoSourceSelection
+PhotoSourceSelection ..> LocalPhotoRepository
+PhotoSourceSelection ..> LocalPhotoImportJournal
+PhotoSourceSelection ..> IPhotoImportJournal
+LocalPhotoImportJournal ..> PhotoSourceSelection
 CleanupPhotos --|> PhotoSourceOptions
 ImportPhotos --|> PhotoSourceOptions
 ApiConsole ..> CleanupPhotos

@@ -13,7 +13,7 @@ public static class LocalPhotoCleanup
     /// Buffers results until the repository is checked again for concurrent work.
     /// </summary>
     public static IReadOnlyList<CleanupFinding> Scan(string source, string root, IReadOnlyList<CleanupOriginal> manifest,
-        Action<string, string> report)
+        Action<string, string> report, PhotoSourceSelection? selection = null)
     {
         var checksums = new Sha256PhotoChecksumCalculator();
         var storage = new LocalPhotoRepository(root, checksums);
@@ -35,7 +35,7 @@ public static class LocalPhotoCleanup
         {
             report(path, message);
             findings.Add(new(path, 0, "unreadable"));
-        }, true);
+        }, true, selection ?? new PhotoSourceSelection());
         EnsureIdle(root);
         return findings;
     }

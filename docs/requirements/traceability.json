@@ -8,7 +8,7 @@
       "design": [
         "photo-management", "api-console-inventory", "inventory-architecture"
       ],
-      "automated": ["IT-077", "IT-078", "IT-082", "IT-166"],
+      "automated": ["IT-077", "IT-078", "IT-082", "IT-166", "IT-174", "IT-175"],
       "note": "Enumeration only. See FR-049 and FR-050 for the preview."
     },
     "FR-048": {
@@ -26,7 +26,7 @@
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Offline duplicate groups, managed assets and authenticated source occurrence preview",
       "design": ["source-cleanup-manifest", "assess-source-cleanup", "named-photo-sources", "photo-collections", "photo-management", "api-console-inventory", "inventory-architecture", "repository-inventory", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "api-register-original"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138", "IT-139", "IT-140", "IT-163", "IT-170", "IT-171", "IT-172", "IT-173"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-085", "IT-086", "IT-089", "IT-090", "IT-091", "IT-092", "IT-093", "IT-094", "IT-095", "IT-098", "IT-099", "IT-100", "IT-102", "IT-106", "IT-107", "IT-108", "IT-135", "IT-136", "IT-137", "IT-138", "IT-139", "IT-140", "IT-163", "IT-170", "IT-171", "IT-172", "IT-173", "IT-174"],
       "note": "Storage uniqueness and authenticated asset and source lookups are implemented. Managed import supports named collections and saved defaults."
     },
     "FR-050": {
@@ -35,7 +35,7 @@
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Verified copying, managed registration and retry checks",
       "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import", "import-recovery", "confirmed-capture-year", "repository-pairing"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160", "IT-163", "IT-167", "IT-168", "IT-169"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160", "IT-163", "IT-167", "IT-168", "IT-169", "IT-174", "IT-175"],
       "note": "Import coordinates local publication and atomic API registration per occurrence."
     },
     "FR-051": {
@@ -2242,6 +2242,16 @@
       "title": "Retain a valid version 1 checkpoint from a different scope",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Baseline.cs",
       "symbol": "BaselinePhotoConsoleProtectsLegacyJournal"
+    },
+    "IT-174": {
+      "title": "Select direct or recursive source files and retain provenance across scans",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Selection.cs",
+      "symbol": "SelectPhotoSourceDirectory"
+    },
+    "IT-175": {
+      "title": "Reject unsafe relative source directories",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Selection.cs",
+      "symbol": "RejectUnsafePhotoSelection"
     },
     "IT-170": {
       "title": "Check overrides, pending recovery and endpoint reset isolation",

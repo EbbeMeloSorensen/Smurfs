@@ -15,9 +15,12 @@ internal sealed class LocalPhotoImportJournal : IPhotoImportJournal
 
     private readonly string _scope;
 
-    internal LocalPhotoImportJournal(string root, string source, Guid sourceId, Uri address)
+    internal LocalPhotoImportJournal(string root, string source, Guid sourceId, Uri address, PhotoSourceSelection? selection = null)
     {
-        _scope = Digest(new { root, source, sourceId, endpoint = address.AbsoluteUri });
+        // The original journal always represented a recursive scan of the entire source.
+        var original = Digest(new { root, source, sourceId, endpoint = address.AbsoluteUri });
+        _scope = selection == null || (selection.Directory == null && selection.Recursive)
+            ? original : Digest(new { original, selection.Directory, selection.Recursive });
         _path = Path.Combine(root, ".smurfs-import.json");
         _lease = AcquireLease(root);
 
@@ -35,7 +38,7 @@ internal sealed class LocalPhotoImportJournal : IPhotoImportJournal
 
                 if (record.Scope != _scope || record.Pending.Command.SourceId != sourceId)
                 {
-                    throw new InvalidDataException("Pending import belongs to another source, repository or API. Resume with the original settings.");
+                    throw new InvalidDataException("Pending import belongs to another source, repository or API. Resume with the original settings, including --directory and --recursive.");
                 }
 
                 Pending = record.Pending;

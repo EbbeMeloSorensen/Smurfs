@@ -1,11 +1,12 @@
 @startuml
 actor Operator
-Operator -> ApiConsole : cleanup-photos
+Operator -> ApiConsole : cleanup-photos [--directory child] [--recursive]
 ApiConsole -> PhotoProfile : Resolve collection and root
 ApiConsole -> SmurfsApiClient : Check binding and fetch manifest
 ApiConsole -> PhotoInventoryCommand : Assess
 PhotoInventoryCommand -> LocalPhotoCleanup : Validate disjoint roots and check writer markers
-loop Each regular single-link source file
+LocalPhotoCleanup -> FileSystemPhotoInventorySource : Visit selected files relative to the source root
+loop Each selected regular single-link source file
  LocalPhotoCleanup -> PhotoCleanup : Match path and source bytes
  opt Matching occurrence and uncached asset
   PhotoCleanup -> LocalPhotoRepository : Verify current size and SHA-256

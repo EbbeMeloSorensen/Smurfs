@@ -1,4 +1,5 @@
 using CommandLine;
+using Smurfs.Infrastructure.Photos;
 
 namespace Smurfs.UI.Console.API.Verbs;
 
@@ -30,6 +31,20 @@ public abstract class PhotoSourceOptions
     public string Source { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the starting directory relative to the collection root.
+    /// </summary>
+    [Option("directory", HelpText = "Relative folder within the source. Defaults to the source root.")]
+    public string? Directory { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to include files in descendant folders.
+    /// </summary>
+    [Option("recursive", HelpText = "Include descendants of the selected folder. Otherwise process direct files only.")]
+    public bool Recursive { get; set; }
+
+    internal PhotoSourceSelection Selection => new(Directory, Recursive);
+
+    /// <summary>
     /// Gets or sets the existing repository directory, overriding local settings.
     /// </summary>
     [Option("repository-root", HelpText = "Absolute local repository directory.")]
@@ -38,6 +53,6 @@ public abstract class PhotoSourceOptions
     /// <summary>
     /// Gets or sets the persistent identifier of this source collection.
     /// </summary>
-    [Option("source-id", HelpText = "Required with an explicit folder. Named sources supply their own ID.")]
+    [Option("source-id", HelpText = "Collection GUID for an explicit folder. Inventory requires --repository with this option.")]
     public Guid? SourceId { get; set; }
 }

@@ -57,7 +57,7 @@ public sealed partial class PhotoAssetApiTests
             var error = new StringWriter();
             var console = new ApiConsole(_client, _http.BaseAddress!, new PlatformTokenStore(), TextReader.Null,
                 output, error, () => throw new InvalidOperationException(), true, _client.GetAccessToken());
-            var options = new InventoryPhotos { Source = root.FullName, Repository = true, SourceId = _sourceId };
+            var options = new InventoryPhotos { Recursive = true, Source = root.FullName, Repository = true, SourceId = _sourceId };
             Assert.Equal(0, await console.InventoryAsync(options));
             Assert.Equal("", error.ToString());
             var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);

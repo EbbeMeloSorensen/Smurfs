@@ -40,7 +40,18 @@ $oldId = [guid]((Get-Content -LiteralPath 'C:\PhotoTest\source-id.txt' -Raw -Err
 .\Smurfs.UI.Console.API.exe add-source --name Inbox --folder 'C:\PhotoTest\Inbox' --source-id $oldId
 ```
 
-The first local source is the default. Check the folder and preview the proposed destinations before copying anything.
+The first local source is the default. **Inventory, import and cleanup now process direct files only.** Add `--recursive` to include subfolders. For a single event, use the same selection throughout. Review the inventory before running import.
+
+```powershell
+$selection = @('--source', 'Inbox', '--directory', '1973\Holiday in Italy')
+.\Smurfs.UI.Console.API.exe inventory-photos @selection
+.\Smurfs.UI.Console.API.exe import-photos @selection
+.\Smurfs.UI.Console.API.exe cleanup-photos @selection
+```
+
+The event directory must exist beneath Inbox. The full path from Inbox is preserved for provenance. The directory selection does not change the managed destination. To include folders below the event, add `--recursive` to all three commands. Omit `--directory` for direct files in the source root.
+
+Check the folder and preview the proposed destinations before copying anything.
 
 ```powershell
 .\Smurfs.UI.Console.API.exe inspect-configuration
@@ -97,7 +108,7 @@ Keep Terminal A open. If you close it, follow [Session recovery](#session-recove
 | --- | --- | --- |
 | `dotnet $app --help` | Lists commands. Add `--help` after any verb for its options. | No |
 | `dotnet $app cleanup-photos` | Estimates potential savings for the default collection without deleting files. | Yes |
-| `dotnet $app inventory-photos --source $source` | Inspects a directory recursively and suggests destinations. | No |
+| `dotnet $app inventory-photos --source $source` | Inspects direct files and suggests destinations. Add `--recursive` for descendants. | No |
 | `dotnet $app inventory-photos --source $source --repository` | Compares the scan with managed originals. | Yes |
 | `dotnet $app login` | Saves a login for the selected API address. | Yes |
 | `dotnet $app listsmurfs` | Lists the first 25 Smurfs. Use `--page` and `--page-size` for other pages. The maximum size is 50. | Yes |
@@ -128,7 +139,7 @@ Keep a note of the printed `$lab` path in case you reopen the terminal. Save the
 
 ```powershell
 $report = Join-Path $lab 'offline.jsonl'
-dotnet $app inventory-photos --source $source > $report
+dotnet $app inventory-photos --source $source --recursive > $report
 $LASTEXITCODE
 $rows = @(Get-Content -LiteralPath $report | ForEach-Object { $_ | ConvertFrom-Json })
 $rows[0..2] | Format-Table path, duplicateOf, suggestedDestination
@@ -243,7 +254,7 @@ if (Test-Path -LiteralPath $idFile -PathType Leaf) {
     }
     $collection.ToString() | Set-Content -LiteralPath $idFile -ErrorAction Stop
 }
-$preview = @('inventory-photos', '--source', $source, '--repository', '--source-id', $collection.ToString())
+$preview = @('inventory-photos', '--source', $source, '--recursive', '--repository', '--source-id', $collection.ToString())
 $before = @(dotnet $app @preview | ForEach-Object { $_ | ConvertFrom-Json })
 $before[-1].repository | Format-List
 ```
@@ -322,7 +333,7 @@ $after[-1].repository
 | `A\Renamed.gif` | `registered` | False | The same bytes already exist under another name. This source occurrence is new. |
 | `B\Photo.gif` | `new` | Blank | These bytes are new. The occupied filename still requires a suffix. |
 
-Expect **1 registered asset, 2 matching files, 1 proposed asset, 1 recorded source, 1 new source and 1 collision**. The preview has added no records. Repeat it to see the same counts. For a useful comparison, run `dotnet $app inventory-photos --source $source --repository` without the source ID. Matching assets remain visible but the source checks are blank.
+Expect **1 registered asset, 2 matching files, 1 proposed asset, 1 recorded source, 1 new source and 1 collision**. The preview has added no records. Repeat it to see the same counts. For a useful comparison, run `dotnet $app inventory-photos --source $source --recursive --repository` without the source ID. Matching assets remain visible but the source checks are blank.
 
 ### Import the collection into the disposable catalog
 
@@ -337,9 +348,9 @@ $collection
 After checking the values, run the import twice and preview again.
 
 ```powershell
-dotnet $app import-photos --source $source --repository-root $root --source-id $collection
+dotnet $app import-photos --source $source --recursive --repository-root $root --source-id $collection
 $LASTEXITCODE
-dotnet $app import-photos --source $source --repository-root $root --source-id $collection
+dotnet $app import-photos --source $source --recursive --repository-root $root --source-id $collection
 $LASTEXITCODE
 dotnet $app @preview --repository-root $root
 ```
@@ -356,7 +367,7 @@ Both exit codes should be 0. The first run records the renamed occurrence and re
 Keep Terminal A open after importing all three sample files. Run this read-only assessment against the same source, catalog and repository.
 
 ```powershell
-dotnet $app cleanup-photos --source $source --source-id $collection --repository-root $root
+dotnet $app cleanup-photos --source $source --recursive --source-id $collection --repository-root $root
 $LASTEXITCODE
 (Get-ChildItem -LiteralPath $source -File -Recurse | Measure-Object -Property Length -Sum).Sum
 ```
@@ -367,7 +378,7 @@ To see why provenance matters, make one extra copy **in this disposable inbox on
 
 ```powershell
 Copy-Item -LiteralPath (Join-Path $source 'A\Photo.gif') -Destination (Join-Path $source 'Extra.gif') -ErrorAction Stop
-dotnet $app cleanup-photos --source $source --source-id $collection --repository-root $root
+dotnet $app cleanup-photos --source $source --recursive --source-id $collection --repository-root $root
 ```
 
 Expect `Extra.gif` to show `notImported`. Its bytes match a managed photo, but the catalog has no occurrence for that path. The estimate stays the same. Leave the extra file for disposal with the lab. If you repeat earlier exercises, use a fresh lab to restore the three-file example.
@@ -467,7 +478,7 @@ $base
 A result of `False` is normal after a successful import or a stop between files. Check the original collection ID and API address before resuming. Use the same command in either case.
 
 ```powershell
-dotnet $app import-photos --source $source --repository-root $root --source-id $collection
+dotnet $app import-photos --source $source --recursive --repository-root $root --source-id $collection
 $LASTEXITCODE
 Test-Path -LiteralPath $journal
 ```

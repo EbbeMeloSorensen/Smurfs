@@ -199,7 +199,7 @@ Phase 1 records intended behavior only. See [ADR 0003](../decisions/0003-photo-m
 
 ### FR-047 Inventory a local photo collection
 
-The operator can recursively inventory a source tree or inbox offline. Report relative paths, sizes and failures without changing input files, managed storage or registrations. Continue past inaccessible entries.
+Offline inventory, managed import and source cleanup assessment process direct files by default. Allow an optional relative child directory and explicit recursion. Reject traversal, rooted child paths and linked escapes. Keep occurrence paths relative to the original source root for every selection. Report relative paths, sizes and failures without changing input files, managed storage or registrations. Continue past inaccessible entries.
 
 ### FR-048 Extract metadata and estimate capture year
 

@@ -9,15 +9,15 @@ participant RepositoryInventory as Plan
 participant LocalPhotoRepository as Disk
 participant SmurfsApiClient as Client
 participant "Smurfs API" as API
-Operator -> CLI : import-photos
+Operator -> CLI : import-photos [--directory child] [--recursive]
 opt Named source or saved default
   CLI -> PhotoProfile : Resolve local folder and repository
   CLI -> Catalog : Verify name and ID
 end
 CLI -> Client : UseAccessToken
 CLI -> Command : ImportAsync
-Command -> Disk : OpenJournal
-Disk -> Journal : Lock repository and validate checkpoint scope
+Command -> PhotoSourceSelection : Validate directory and open journal
+PhotoSourceSelection -> Journal : Lock repository and verify original selection scope
 Command -> Import : RunAsync
 Import -> Journal : Read pending command
 Import -> Plan : PlanAsync reserving pending destination

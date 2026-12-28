@@ -96,7 +96,7 @@ public sealed class PhotoInventoryTests
             reserved[98] = (byte) 'Y';
             File.WriteAllBytes(Path.Combine(earlier.FullName, $"photo_{hash[..8]}.TIF"), reserved);
 
-            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(),
+            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(new PhotoSourceSelection(recursive: true)), new PhotoMetadataReader(),
                 new Sha256PhotoChecksumCalculator());
             for (var pass = 0; pass < 2; pass++)
             {
@@ -234,7 +234,7 @@ public sealed class PhotoInventoryTests
             {
                 using var output = new StringWriter();
                 using var error = new StringWriter();
-                Assert.Equal(0, PhotoInventoryCommand.Run(root.FullName, output, error));
+                Assert.Equal(0, PhotoInventoryCommand.Run(root.FullName, output, error, selection: new PhotoSourceSelection(recursive: true)));
                 Assert.Empty(error.ToString());
                 var rows = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
                     .Select(line => JsonSerializer.Deserialize<JsonElement>(line)).ToArray();

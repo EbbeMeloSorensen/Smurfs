@@ -43,9 +43,15 @@ The console stores paths, names and IDs per API URL under `%LOCALAPPDATA%\Smurfs
 
 [Diagram source](diagrams/api-console-photo-sources.puml)
 
+## Source selection
+
+`inventory-photos`, `import-photos` and `cleanup-photos` use the same selection. Choose the default, a named source or an absolute folder with its required options. Only files directly inside the selected directory are included by default. Add `--recursive` to include descendants. Use `--directory "1973/Holiday in Italy"` to start within the source. Both slash styles work. Omit the option for the source root. Absolute child paths, empty components, dot segments, parent traversal and linked escapes are rejected.
+
+The selected directory limits which files are examined. It does not choose a destination. For a selected child, `1973/Holiday in Italy/Beach.jpg` remains the occurrence path relative to the collection root. A recursive scan from the parent recognizes the same occurrence. Cleanup eligibility applies only to examined files. Unexamined child directories have no clearance. Repository integrity checks always examine the whole repository. The separate legacy `copy-photos` command still scans recursively.
+
 ## Offline photo inventory
 
-The [inventory use case](../structural/index.md#offline-photo-inventory) implements the offline portion of [UC-044](../requirements/use-cases.md#uc-044-inventory-a-photo-collection) and enumerates a local directory tree. Run it from the repository root without starting the API or signing in.
+The [inventory use case](../structural/index.md#offline-photo-inventory) implements the offline portion of [UC-044](../requirements/use-cases.md#uc-044-inventory-a-photo-collection) and enumerates the selected local files. Run it from the repository root without starting the API or signing in.
 
 ```powershell
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Images"
@@ -53,7 +59,7 @@ dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\
 
 Use `-s` or `--source` to select an existing folder. The command opens files for reading and detects formats from their contents with MetadataExtractor. It lists sidecars and unknown formats too. It streams the entire contents of each readable file for SHA-256. It never copies, renames or registers files. Reading a cloud placeholder may trigger a download by the local sync client. Save redirected output outside the scanned tree. Treat reports as private because they can include GPS coordinates and filenames.
 
-Standard output contains one JSON object per line, followed by a summary. Paths are relative to the source with native separators. Each folder lists its files first, followed by its subfolders depth-first. Both use ordinal name order. Example for a single file on Windows:
+Standard output contains one JSON object per line, followed by a summary. Paths are relative to the source with native separators. With recursion enabled, each folder lists its files first, followed by its subfolders depth-first. Both use ordinal name order. Example for a single file on Windows:
 
 ```json
 {"path":"2024\\IMG_1234.jpg","fileName":"IMG_1234.jpg","sizeBytes":3145728,"metadata":{"status":"read","format":"JPEG","width":2048,"height":1536,"cameraMake":"Sample","cameraModel":"Example","orientation":1,"dateTaken":"2024-07-18T14:23:05","originalDateText":"2024:07:18 14:23:05","captureYear":2024,"utcOffset":"+02:00","dateDigitized":null,"latitude":null,"longitude":null,"altitude":null},"sha256":"a7f3b812c904bf5ad09a76a9bf26ca20c70f03d876de5297eaa2043aef12fbbd","duplicateOf":null,"suggestedDestination":"Originals/2024/IMG_1234.jpg"}
@@ -196,7 +202,7 @@ Each JSON result reports `path`, `destination`, `status`, `operationId` and `pho
 
 ## Recover an interrupted import
 
-Run the same `import-photos` command again. The console takes an exclusive repository lock for managed imports. It rescans the collection and resumes the pending occurrence first, even if a new arrival sorts before it. Other occurrences are planned from current files. Completed work is recognized from the catalog. Keep the original API database, endpoint, repository, source directory and collection GUID.
+Run the same `import-photos` command again, including the original `--directory` and `--recursive` choices. For a checkpoint created before source selection was introduced, specify `--recursive` at the source root. The console takes an exclusive repository lock for managed imports. It rescans the collection and resumes the pending occurrence first, even if a new arrival sorts before it. Other occurrences are planned from current files. Completed work is recognized from the catalog. Keep the original API database, endpoint, repository, source directory and collection GUID.
 
 | Durable state in `.smurfs-import.json` | Action on restart |
 | --- | --- |

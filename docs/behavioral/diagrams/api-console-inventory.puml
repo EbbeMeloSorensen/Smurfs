@@ -8,10 +8,11 @@ participant PhotoMetadataReader as Reader
 participant MetadataExtractor as Library
 participant Sha256PhotoChecksumCalculator as Hash
 participant InventoryPreview as Preview
-Operator -> CLI : inventory-photos --source folder
+Operator -> CLI : inventory-photos --source folder [--directory child] [--recursive]
 CLI -> Inventory : Run(folder, emit, report) with local adapters
 Inventory -> Source : Visit(folder, inspect, report)
-loop Directory entries
+Source -> PhotoSourceSelection : Check child path and ancestors from source root
+loop Direct files, then descendants only if recursive
   alt Accessible file
     Source -> Inventory : Inspect(file)
     Inventory -> Inventory : Open supplied stream

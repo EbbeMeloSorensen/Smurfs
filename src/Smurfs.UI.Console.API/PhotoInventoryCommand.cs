@@ -18,10 +18,10 @@ internal static class PhotoInventoryCommand
     }
 
     internal static int Assess(string source, string root, IReadOnlyList<CleanupOriginal> manifest,
-        TextWriter output, TextWriter error)
+        TextWriter output, TextWriter error, PhotoSourceSelection selection)
     {
         var findings = LocalPhotoCleanup.Scan(source, root, manifest,
-            (path, message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}"));
+            (path, message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}"), selection);
         foreach (var finding in findings)
         {
             output.WriteLine(JsonSerializer.Serialize(finding, JsonSerializerOptions.Web));
@@ -43,12 +43,12 @@ internal static class PhotoInventoryCommand
     }
 
     internal static async Task<int> ImportAsync(string source, Guid sourceId, string root, Uri address, IPhotoImportCatalog catalog,
-        TextWriter output, TextWriter error)
+        TextWriter output, TextWriter error, PhotoSourceSelection selection)
     {
         var checksums = new Sha256PhotoChecksumCalculator();
-        var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(), checksums);
+        var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(selection), new PhotoMetadataReader(), checksums);
         var storage = new LocalPhotoRepository(root, checksums);
-        using var journal = storage.OpenJournal(source, sourceId, address);
+        using var journal = selection.OpenJournal(root, source, sourceId, address);
         var import = new ManagedPhotoImport(inventory, storage, catalog, journal);
         using var cancellation = new CancellationTokenSource();
         void Cancel(object? sender, ConsoleCancelEventArgs args)
@@ -68,7 +68,7 @@ internal static class PhotoInventoryCommand
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            error.WriteLine("Import cancelled. Rerun with the same source, collection ID, repository and API to resume.");
+            error.WriteLine("Import cancelled. Rerun with the same source, collection ID, repository, API, directory and recursion options to resume.");
             return 1;
         }
         finally
@@ -80,7 +80,8 @@ internal static class PhotoInventoryCommand
     internal static int Copy(string source, string root, TextWriter output, TextWriter error)
     {
         var checksums = new Sha256PhotoChecksumCalculator();
-        var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(), checksums);
+        var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(new PhotoSourceSelection(recursive: true)),
+            new PhotoMetadataReader(), checksums);
         var copy = new PhotoCopy(inventory, new LocalPhotoRepository(root, checksums));
         var summary = copy.Run(source,
             entry => output.WriteLine(JsonSerializer.Serialize(entry, JsonSerializerOptions.Web)),
@@ -89,14 +90,16 @@ internal static class PhotoInventoryCommand
         return summary.Failures == 0 ? 0 : 1;
     }
 
-    internal static int Run(string source, TextWriter output, TextWriter error, string? root = null) =>
-        RunAsync(source, null, null, output, error, root).GetAwaiter().GetResult();
+    internal static int Run(string source, TextWriter output, TextWriter error, string? root = null,
+        PhotoSourceSelection? selection = null) =>
+        RunAsync(source, null, null, output, error, root, selection).GetAwaiter().GetResult();
 
     internal static Task<int> RunRepositoryAsync(string source, Guid? sourceId, IPhotoInventoryCatalog catalog,
-        TextWriter output, TextWriter error, string? root = null) => RunAsync(source, sourceId, catalog, output, error, root);
+        TextWriter output, TextWriter error, string? root = null,
+        PhotoSourceSelection? selection = null) => RunAsync(source, sourceId, catalog, output, error, root, selection);
 
     private static async Task<int> RunAsync(string source, Guid? sourceId, IPhotoInventoryCatalog? catalog,
-        TextWriter output, TextWriter error, string? root)
+        TextWriter output, TextWriter error, string? root, PhotoSourceSelection? selection)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -108,7 +111,7 @@ internal static class PhotoInventoryCommand
         {
             var checksums = new Sha256PhotoChecksumCalculator();
             var storage = root == null ? null : new LocalPhotoRepository(root, checksums);
-            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(), new PhotoMetadataReader(), checksums);
+            var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(selection), new PhotoMetadataReader(), checksums);
             void Emit(InventoryEntry entry) => output.WriteLine(JsonSerializer.Serialize(entry, JsonSerializerOptions.Web));
             void Report(string path, string message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}");
 

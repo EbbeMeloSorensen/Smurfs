@@ -25,10 +25,8 @@ internal static class Program
                 Logout _ => RunAsync(console => console.LogoutAsync()),
                 CreateOptions options => RunAsync(console => console.CreateAsync(options)),
                 ListOptions options => RunAsync(console => console.ListAsync(options)),
-                InventoryPhotos options => InventoryAsync(options),
+                PhotoSourceOptions options => SourceAsync(options),
                 CopyPhotos options => CopyAsync(options),
-                ImportPhotos options => RunAsync(console => console.ImportAsync(options)),
-                CleanupPhotos options => RunAsync(console => console.CleanupAsync(options)),
                 CheckPhotos options => RunAsync(console => console.CheckAsync(options)),
                 RelocatePhoto options => RunAsync(console => console.RelocateAsync(options)),
                 InitializeRepository options => RunAsync(console => console.InitializeRepositoryAsync(options)),
@@ -87,6 +85,27 @@ internal static class Program
             (endpoint == null ? null : PhotoProfile.Load(endpoint).Root) ?? settings["PhotoRepository:Root"];
     }
 
+    private static Task<int> SourceAsync(PhotoSourceOptions options)
+    {
+        try
+        {
+            _ = options.Selection;
+        }
+        catch (ArgumentException exception)
+        {
+            System.Console.Error.WriteLine(exception.Message);
+            return Task.FromResult(2);
+        }
+
+        return options switch
+        {
+            InventoryPhotos inventory => InventoryAsync(inventory),
+            ImportPhotos import => RunAsync(console => console.ImportAsync(import)),
+            CleanupPhotos cleanup => RunAsync(console => console.CleanupAsync(cleanup)),
+            _ => Task.FromResult(2)
+        };
+    }
+
     private static Task<int> InventoryAsync(InventoryPhotos options)
     {
         if (options.SourceId == Guid.Empty || (!options.Repository && options.SourceId.HasValue))
@@ -133,7 +152,7 @@ internal static class Program
 
         return options.Repository
             ? RunAsync(console => console.InventoryAsync(options))
-            : Task.FromResult(PhotoInventoryCommand.Run(options.Source, System.Console.Out, System.Console.Error, options.RepositoryRoot));
+            : Task.FromResult(PhotoInventoryCommand.Run(options.Source, System.Console.Out, System.Console.Error, options.RepositoryRoot, options.Selection));
     }
 
     private static async Task<int> RunAsync(Func<ApiConsole, Task<int>> operation)

@@ -115,6 +115,8 @@ The [integrity check](../behavioral/api-console.md#check-photo-repository-integr
 
 ## Offline photo inventory
 
+InventoryPhotos, ImportPhotos and CleanupPhotos share PhotoSourceOptions. PhotoSourceSelection validates the relative starting folder, controls recursion and scopes import recovery. FileSystemPhotoInventorySource keeps the collection root for emitted paths. Repository integrity checks continue to traverse the whole repository.
+
 ![Implemented inventory dependencies](../_generated/diagrams/structural/diagrams/photo-inventory.svg)
 
 [Diagram source](diagrams/photo-inventory.puml) and [command workflow](../behavioral/api-console.md#offline-photo-inventory). Components represent assemblies. This view selects the inventory use case, its data contracts and local adapters. Framework and package types are omitted.
