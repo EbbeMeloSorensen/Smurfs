@@ -295,21 +295,21 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-038 Create a photo
 
 - **Actor and goal** — An authenticated operator registers a photograph.
-- **Scenario** — Submit a file path and optional metadata. The API saves the photo and first version together and returns its stable ID.
+- **Scenario** — Submit a file path and optional metadata, including a [calendar date and evidence](../behavioral/http-api.md#record-and-correct-uncertain-capture-dates). The API saves the photo and first version together and returns its stable ID.
 - **Exceptions** — A missing or blank path, invalid metadata or unsupported fields prevent creation.
 - **Requirements** — See the [UC-038 mapping](../_generated/traceability.md#uc-038).
 
 ## UC-039 List photos
 
 - **Actor and goal** — An authenticated operator browses registered photographs.
-- **Scenario** — Select a page, optional file path and title filters, order and knowledge instant. The API returns matching photo versions and pagination metadata.
+- **Scenario** — Select a page, optional file path and title filters, order and knowledge instant. The API returns matching photo versions, their capture interpretations and pagination metadata.
 - **Exceptions** — Invalid paging, ordering or timestamps prevent the query.
 - **Requirements** — See the [UC-039 mapping](../_generated/traceability.md#uc-039).
 
 ## UC-040 Read a photo
 
 - **Actor and goal** — An authenticated operator inspects a registered photo.
-- **Scenario** — Supply the photo ID and optional knowledge instant. The API returns the file path and metadata for the visible version. For linked originals, [inspect the current managed location and import occurrences](../behavioral/http-api.md#inspect-a-managed-photo) in the WebClient.
+- **Scenario** — Supply the photo ID and optional knowledge instant. The API returns the file path, capture interpretation, dating evidence and metadata for the visible version. For linked originals, [inspect the current managed location and import occurrences](../behavioral/http-api.md#inspect-a-managed-photo) in the WebClient.
 - **Exceptions** — An unknown or unavailable photo returns 404. An invalid instant returns 400.
 - Inspect a named collection or the ID of an unnamed import in photo provenance.
 - **Requirements** — See the [UC-040 mapping](../_generated/traceability.md#uc-040).
@@ -317,7 +317,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-041 Update a photo
 
 - **Actor and goal** — An authenticated operator corrects a photo registration.
-- **Scenario** — Submit the current archive ID, file path and replacement metadata. The API saves a new version and returns its archive ID.
+- **Scenario** — Submit the current archive ID, file path and replacement metadata. A [dating correction](../behavioral/http-api.md#correct-the-interpretation) can change the evidence alone. The API saves a new version and returns its archive ID.
 - **Exceptions** — Invalid or unchanged content, missing or deleted photos and stale edits prevent the update.
 - **Requirements** — See the [UC-041 mapping](../_generated/traceability.md#uc-041).
 

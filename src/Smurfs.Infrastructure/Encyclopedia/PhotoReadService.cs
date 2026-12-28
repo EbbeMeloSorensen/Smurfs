@@ -89,6 +89,8 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
             Photographer = version.Photographer,
             Copyright = version.Copyright,
             DateTaken = version.DateTaken,
+            CaptureDate = EncyclopediaExport.CaptureDateRow.FromVersion(version),
+            DateTakenEvidence = version.DateTakenEvidence,
             UtcOffset = version.UtcOffset,
             Latitude = version.Latitude,
             Longitude = version.Longitude,

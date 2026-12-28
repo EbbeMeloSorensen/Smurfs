@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Smurfs.Domain.Encyclopedia;
 
 namespace Smurfs.Application.Encyclopedia;
@@ -7,6 +8,10 @@ namespace Smurfs.Application.Encyclopedia;
 /// </summary>
 public abstract class PhotoContent
 {
+    private readonly EncyclopediaExport.CaptureDateRow? _captureDate;
+
+    private readonly string? _dateTakenEvidence;
+
     /// <summary>
     /// Gets the required file path to record without opening the file.
     /// </summary>
@@ -46,6 +51,34 @@ public abstract class PhotoContent
     /// Gets the local date and time of capture, with the UTC offset stored separately.
     /// </summary>
     public DateTime? DateTaken { get; init; }
+
+    /// <summary>
+    /// Gets the accepted calendar-only date in the same representation as native backups.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EncyclopediaExport.CaptureDateRow? CaptureDate
+    {
+        get => _captureDate;
+        init
+        {
+            _captureDate = value;
+            CaptureDateSpecified = true;
+        }
+    }
+
+    /// <summary>
+    /// Gets the evidence for the accepted date or the reason the date is unknown.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DateTakenEvidence
+    {
+        get => _dateTakenEvidence;
+        init
+        {
+            _dateTakenEvidence = value;
+            EvidenceSpecified = true;
+        }
+    }
 
     /// <summary>
     /// Gets the offset from UTC at capture, or null if unknown.
@@ -107,11 +140,30 @@ public abstract class PhotoContent
     /// </summary>
     public string? FileHash { get; init; }
 
+    // Older editors omit both fields. An explicit JSON null in a correction removes the value.
+    internal bool CaptureDateSpecified { get; private init; }
+
+    internal bool EvidenceSpecified { get; private init; }
+
     internal string? Validate()
     {
         if (string.IsNullOrWhiteSpace(FilePath))
         {
             return "FilePath is required.";
+        }
+
+        if (CaptureDate != null && DateTaken != null)
+        {
+            return "Supply either a local timestamp or a calendar date.";
+        }
+
+        try
+        {
+            CaptureDate?.ToDate();
+        }
+        catch (ArgumentException exception)
+        {
+            return $"Invalid capture date. {exception.Message}";
         }
 
         if (DateTaken is { Kind: not DateTimeKind.Unspecified })
@@ -148,7 +200,13 @@ public abstract class PhotoContent
         return PlaceValidation.ValidateCoordinates(Latitude, Longitude);
     }
 
-    internal bool Matches(PhotoVersion current)
+    internal UncertainDate? ResolveCalendar(PhotoVersion? previous) =>
+        CaptureDateSpecified ? CaptureDate?.ToDate() : CalendarOf(previous);
+
+    internal string? ResolveEvidence(PhotoVersion? previous) =>
+        EvidenceSpecified ? DateTakenEvidence : previous?.DateTakenEvidence;
+
+    internal bool Matches(PhotoVersion current, UncertainDate? calendar, string? evidence)
     {
         return FilePath.Trim() == current.FilePath &&
             Title == current.Title &&
@@ -158,6 +216,8 @@ public abstract class PhotoContent
             Photographer == current.Photographer &&
             Copyright == current.Copyright &&
             DateTaken == current.DateTaken &&
+            calendar == CalendarOf(current) &&
+            evidence == current.DateTakenEvidence &&
             UtcOffset == current.UtcOffset &&
             Latitude == current.Latitude &&
             Longitude == current.Longitude &&
@@ -174,7 +234,7 @@ public abstract class PhotoContent
 
     internal PhotoVersion CreateVersion(Photo photo, DateTimeOffset recordedAt, Guid? archiveId = null,
         DateTimeOffset? supersededAt = null, PhotoAsset? asset = null,
-        UncertainDate? captureDate = null, string? dateTakenEvidence = null)
+        PhotoVersion? previous = null)
     {
         return new PhotoVersion(photo, archiveId ?? Guid.NewGuid(), supersededAt ?? DateTimeOffset.MaxValue, asset)
         {
@@ -187,8 +247,8 @@ public abstract class PhotoContent
             Photographer = Photographer,
             Copyright = Copyright,
             DateTaken = DateTaken,
-            CaptureDate = captureDate,
-            DateTakenEvidence = dateTakenEvidence,
+            CaptureDate = ResolveCalendar(previous),
+            DateTakenEvidence = ResolveEvidence(previous),
             UtcOffset = UtcOffset,
             Latitude = Latitude,
             Longitude = Longitude,
@@ -203,4 +263,7 @@ public abstract class PhotoContent
             FileHash = FileHash
         };
     }
+
+    private static UncertainDate? CalendarOf(PhotoVersion? version) =>
+        version?.DateTaken == null ? version?.CaptureDate : null;
 }

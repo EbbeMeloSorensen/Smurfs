@@ -76,6 +76,16 @@ public sealed class PhotoDto
     public DateTime? DateTaken { get; init; }
 
     /// <summary>
+    /// Gets the accepted calendar-only value at the requested knowledge instant.
+    /// </summary>
+    public EncyclopediaExport.CaptureDateRow? CaptureDate { get; init; }
+
+    /// <summary>
+    /// Gets the supporting evidence recorded on this version.
+    /// </summary>
+    public string? DateTakenEvidence { get; init; }
+
+    /// <summary>
     /// Gets the offset from UTC at capture, or null if unknown.
     /// </summary>
     public TimeSpan? UtcOffset { get; init; }

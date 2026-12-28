@@ -75,18 +75,6 @@ public sealed record EncyclopediaExport(
     public sealed class PhotoVersionRow : PhotoContent
     {
         /// <summary>
-        /// Gets the calendar-only capture value when the clock time is unknown.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public CaptureDateRow? CaptureDate { get; init; }
-
-        /// <summary>
-        /// Gets the dating evidence preserved with this particular version.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? DateTakenEvidence { get; init; }
-
-        /// <summary>
         /// Gets the original version identifier.
         /// </summary>
         public required Guid ArchiveId { get; init; }
@@ -117,20 +105,6 @@ public sealed record EncyclopediaExport(
             if (format < 8 && (CaptureDate != null || DateTakenEvidence != null))
             {
                 return "Calendar dates and dating evidence require format 8.";
-            }
-
-            if (CaptureDate != null && DateTaken != null)
-            {
-                return "Supply either a local timestamp or a calendar date.";
-            }
-
-            try
-            {
-                CaptureDate?.ToDate();
-            }
-            catch (ArgumentException exception)
-            {
-                return $"Invalid capture date. {exception.Message}";
             }
 
             return Validate();

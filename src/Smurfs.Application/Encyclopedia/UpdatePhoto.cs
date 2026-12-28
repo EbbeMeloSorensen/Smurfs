@@ -69,7 +69,19 @@ public static class UpdatePhoto
                 return new Outcome(Error: conflict, Conflict: true);
             }
 
-            if (content.Matches(current))
+            var calendar = content.ResolveCalendar(current);
+            if (calendar != null && content.DateTaken != null)
+            {
+                return new Outcome(Error: "Set captureDate to null explicitly when replacing a calendar date with a timestamp.");
+            }
+
+            if (!content.CaptureDateSpecified && !content.EvidenceSpecified &&
+                current.DateTakenEvidence != null && content.DateTaken != current.DateTaken)
+            {
+                return new Outcome(Error: "Include captureDate or dateTakenEvidence when correcting a documented timestamp.");
+            }
+
+            if (content.Matches(current, calendar, content.ResolveEvidence(current)))
             {
                 return new Outcome(Error: "Change the file path or metadata before recording a new version.");
             }
@@ -82,14 +94,8 @@ public static class UpdatePhoto
                 return new Outcome(Error: "Keep the managed original unchanged. Use verified relocation to change its location.");
             }
 
-            var calendar = current.DateTaken == null ? current.CaptureDate : null;
-            if ((calendar != null || current.DateTakenEvidence != null) && content.DateTaken != current.DateTaken)
-            {
-                return new Outcome(Error: "Preserve the accepted capture date and its evidence when editing metadata.");
-            }
-
             var replacement = content.CreateVersion(current.Photo, DateTimeOffset.UtcNow, asset: current.PhotoAsset,
-                captureDate: calendar, dateTakenEvidence: current.DateTakenEvidence);
+                previous: current);
             if (!await unit.Photos.ReplaceVersionAsync(current.ArchiveId, replacement, cancellationToken))
             {
                 return new Outcome(Error: conflict, Conflict: true);

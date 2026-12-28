@@ -14,6 +14,7 @@ else authenticated
     API --> Caller : 400
   else valid body
     API -> Handler : Send command
+    Handler -> Handler : Validate calendar bounds and precision\nReject competing timestamp and calendar inputs
     alt invalid path or metadata
       Handler --> API : Validation failure
       API --> Caller : 400

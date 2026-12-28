@@ -15,14 +15,14 @@ alt unauthenticated
   Auth --> Client : 401
 else authenticated
   Auth -> API : Bind command
-  API -> Handler : Validate command
+  API -> Handler : Validate metadata and capture date
   alt invalid fields
     Handler --> API : Input error
     API --> Client : 400
   else valid
     Handler -> Assets : Read receipt by operation ID
     alt prior receipt
-      Handler --> API : Compare request fingerprints
+      Handler --> API : Compare request fingerprints including date and evidence
       API --> Client : 200 original IDs or 409 different request
     else new operation
       Handler -> Assets : Check digest and registered path

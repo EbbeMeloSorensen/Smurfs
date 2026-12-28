@@ -53,13 +53,78 @@ For [UC-038](../requirements/use-cases.md#uc-038-create-a-photo), send an authen
 }
 ```
 
-All optional fields accept null. Supply `dateTaken` as local camera time without a zone or offset. Use a separate signed time span for `utcOffset` within ±14 hours. Latitude ranges from −90 to 90 degrees and longitude from −180 to 180 degrees. Supply `altitude` in metres. Pixel `width` and `height` must be positive, EXIF `orientation` must be 1–8 and `fileSize` in bytes must be nonnegative. Use 64 hexadecimal characters for the SHA-256 `fileHash`. Other text fields include `description`, `category`, `source`, `photographer`, `copyright`, `fileType`, `cameraMake` and `cameraModel`.
+All optional fields accept null. For dates without a known time, see [record and correct uncertain capture dates](#record-and-correct-uncertain-capture-dates). Supply `dateTaken` as local camera time without a zone or offset. Use a separate signed time span for `utcOffset` within ±14 hours. Latitude ranges from −90 to 90 degrees and longitude from −180 to 180 degrees. Supply `altitude` in metres. Pixel `width` and `height` must be positive, EXIF `orientation` must be 1–8 and `fileSize` in bytes must be nonnegative. Use 64 hexadecimal characters for the SHA-256 `fileHash`. Other text fields include `description`, `category`, `source`, `photographer`, `copyright`, `fileType`, `cameraMake` and `cameraModel`.
 
 The API commits the photo and first version at the same UTC instant and returns `201 Created` with the photo ID in `id` and a `Location` header of `/api/photos/{id}`. Invalid input, a blank path or unrecognized fields return 400. Missing or invalid authentication returns 401.
 
 ![Create a photo](../_generated/diagrams/behavioral/diagrams/api-create-photo.svg)
 
 [PlantUML source](diagrams/api-create-photo.puml)
+
+## Record and correct uncertain capture dates
+
+Use the same calendar fields on `POST /api/photos`, `POST /api/photoregistrations` and `POST /api/photos/{id}/versions`. List and detail responses return the fields from the version visible at `knownAt`. The current WebClient does not yet edit calendar dates. You can try these requests in Postman using a disposable catalog.
+
+### Register a photograph
+
+In Postman, choose **POST**, set the URL to `https://localhost:7231/api/photos` (adjust the address to your running API), use a bearer token, and select **Body → raw → JSON**. This creates a catalog record without copying a file.
+
+```json
+{
+  "filePath": "Family/holiday.jpg",
+  "captureDate": {
+    "precision": "Year",
+    "nominalYear": 1965,
+    "earliestDate": "1963-01-01",
+    "latestDate": "1967-12-31"
+  },
+  "dateTakenEvidence": "Album covers 1963 through 1967."
+}
+```
+
+Expect 201. Copy the returned `id`, then send `GET /api/photos/{id}`. Save the returned `archiveId` and `recordedAt` for the correction and historical read below. This example means circa 1965. To leave the tolerance unknown, omit both bounds and keep `nominalYear`.
+
+| Evidence | JSON value for `captureDate` |
+| --- | --- |
+| Definitely 1965 | `{"precision":"Year","earliestDate":"1965-01-01","latestDate":"1965-12-31"}` |
+| July 1965 | `{"precision":"Month","earliestDate":"1965-07-01","latestDate":"1965-07-31"}` |
+| 14 July 1965 with unknown clock time | `{"precision":"Day","earliestDate":"1965-07-14","latestDate":"1965-07-14"}` |
+| Before 15 March 1972 | `{"precision":"Range","latestDate":"1972-03-14"}` |
+| On or after 4 May 1958 | `{"precision":"Range","earliestDate":"1958-05-04"}` |
+| Approximately July 1965 | `{"precision":"Month","nominalYear":1965,"nominalMonth":7}` |
+
+Bounds are inclusive. Use the exact precision spelling shown. Ranges need at least one bound. A nominal day needs all three components (`nominalYear`, `nominalMonth`, `nominalDay`). Supplied bounds must include the complete nominal period. For a known local timestamp, use `dateTaken` and optionally `utcOffset` instead. Supplying both a timestamp and a calendar object returns 400. Leave both null for an unknown date. Evidence may explain an unknown date.
+
+### Correct the interpretation
+
+Send `POST /api/photos/{id}/versions` using the stable photo ID in the path. Replace the sample archive ID with the one from the preceding GET.
+
+```json
+{
+  "expectedArchiveId": "24d30ead-83bb-49b2-8b12-efeea9b704b3",
+  "filePath": "Family/holiday.jpg",
+  "captureDate": {
+    "precision": "Month",
+    "earliestDate": "1965-07-01",
+    "latestDate": "1965-07-31"
+  },
+  "dateTakenEvidence": "The diary identifies the July holiday."
+}
+```
+
+A correction to precision, bounds, nominal components or evidence alone can create a version. An unchanged submission returns 400. Reusing the previous archive ID after a successful correction returns 409.
+
+The two new fields have special replacement rules for older clients. Omit `captureDate` or `dateTakenEvidence` to preserve that field. Send an explicit JSON `null` to clear it. Check the transmitted body if your serializer omits nulls. To switch from a calendar date to a timestamp include `"captureDate": null` and the new `dateTaken`. When changing a timestamp with recorded evidence, include at least one of the new fields. Review the evidence whenever changing the date.
+
+**Resend all other metadata you want to keep**, including an existing timestamp and offset on an evidence-only edit. The original replacement rules still apply to those fields.
+
+### Compare knowledge snapshots
+
+1. Read `GET /api/photos/{id}`. Expect July 1965 and the diary explanation.
+2. Add the first `recordedAt` as a `knownAt` query parameter in Postman. Expect the original estimate and album evidence. Encode a plus sign in a UTC offset as `%2B`.
+3. Send `GET /api/photos?filePath=holiday.jpg` with that same `knownAt`. The matching row has the same historical archive ID as the detail response. At the correction's recording instant both routes return the new version.
+
+`knownAt` selects when the catalog held an interpretation. It does not filter by the day the photograph was taken. See [calendar storage](../structural/index.md#photo-capture-date-storage) and [native backups](#calendar-dates-in-native-backups).
 
 ## List photos
 
@@ -131,7 +196,7 @@ For the registration step of [UC-045](../requirements/use-cases.md#uc-045-import
 }
 ```
 
-All fields shown except title are required. The source ID identifies a collection across runs. Supply relative paths with no traversal. The last source path component provides the original filename. Optional fields include `extractedMetadata` for the occurrence and the usual photo metadata for a new registration.
+All fields shown except title are required. The source ID identifies a collection across runs. Supply relative paths with no traversal. The last source path component provides the original filename. Optional fields include `extractedMetadata` for the occurrence and [calendar dates and evidence](#record-and-correct-uncertain-capture-dates) for a new registration. Both dating fields participate in retry comparison. Use the version endpoint to correct an existing managed photo. Corrections preserve original source metadata and leave the physical location unchanged.
 
 A new operation returns 201, a Location header and four IDs (`operationId`, `photoId`, `photoAssetId`, `photoImportSourceId`). An identical retry returns 200 with the same IDs. The server compares the typed command, so changing a field, including a path's spelling, under an existing operation ID returns 409. Invalid input returns 400. Both routes require authentication and return 401 for missing or rejected credentials.
 
@@ -183,7 +248,7 @@ For [UC-041](../requirements/use-cases.md#uc-041-update-a-photo), [read the curr
 }
 ```
 
-Include every optional value you want to keep. Omitting a field or setting it to null clears it. The [photo creation rules](#create-a-photo) apply to the path and metadata. Updating the path does not move or modify the image file.
+Include every optional value you want to keep. Omission clears existing values except for [captureDate and dateTakenEvidence](#correct-the-interpretation), which require explicit nulls to clear. The [photo creation rules](#create-a-photo) apply to the path and metadata. Updating the path does not move or modify the image file.
 
 A successful update returns `201 Created` with the stable `id` and new `archiveId`. Earlier knowledge snapshots retain the previous content. Invalid or unchanged input returns 400. Missing authentication returns 401. Unknown or deleted photos return 404. A stale archive ID returns 409. Reload and review the current photo before retrying.
 
@@ -405,7 +470,7 @@ This fragment represents a photograph estimated to be from 1965 with possible da
 
 Use `Year`, `Month`, `Day` or `Range`. For a known year or month use its full calendar bounds. A known day has equal bounds. A range includes both endpoints and may have one open end. An estimate has nominal components matching its precision. Its optional bounds must contain the entire nominal period. A nominal year alone with no bounds means “circa” with no assumed tolerance.
 
-Validation and restore reject inconsistent bounds, competing date representations and new calendar data or evidence labelled as a pre-8 backup. Invalid rows block the whole restore. Format 7 retains its existing timestamp and asset semantics. A legacy photo metadata edit carries calendar information and evidence forward. Changing a protected timestamp through that editor is rejected until the editor supports date evidence.
+Validation and restore reject inconsistent bounds, competing date representations and new calendar data or evidence labelled as a pre-8 backup. Invalid rows block the whole restore. Format 7 retains its existing timestamp and asset semantics. A legacy photo metadata edit carries calendar information and evidence forward. See the [correction rules](#correct-the-interpretation) for changing a documented timestamp.
 
 ![Photo capture date round trip](../_generated/diagrams/behavioral/diagrams/photo-date-backup.svg)
 

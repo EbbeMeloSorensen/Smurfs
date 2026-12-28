@@ -205,7 +205,7 @@ The operator can recursively inventory a source tree or inbox offline. Report re
 
 Report available original name, format, size, dimensions, camera, orientation, local capture time, offset and coordinates. Preserve raw evidence separately from corrections. Allow missing metadata and partial dates. Distinguish digitization from capture. Never invent precision or treat folder names as confirmed facts.
 
-The [uncertain date value](../structural/index.md#uncertain-calendar-dates) supports partial dates and explicit uncertainty bounds in the domain. Photo versions and [native backups](../behavioral/http-api.md#calendar-dates-in-native-backups) preserve the accepted calendar value separately from import metadata.
+The [uncertain date value](../structural/index.md#uncertain-calendar-dates) supports partial dates and explicit uncertainty bounds in the domain. [Photo API operations](../behavioral/http-api.md#record-and-correct-uncertain-capture-dates), photo versions and [native backups](../behavioral/http-api.md#calendar-dates-in-native-backups) preserve the accepted calendar value separately from import metadata.
 
 ### FR-049 Detect duplicates and retain provenance
 

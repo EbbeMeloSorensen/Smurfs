@@ -13,6 +13,9 @@ else authenticated
   API -> Handler : Dispatch command
   Handler -> Photos : Find latest active version
   Photos --> Handler : Current version or null
+  opt Current version matches expected archive ID
+    Handler -> Handler : Preserve omitted calendar and evidence fields\nCompare resolved date and evidence with current version
+  end
   alt missing photo
     Handler --> API : Missing
     API --> Caller : 404

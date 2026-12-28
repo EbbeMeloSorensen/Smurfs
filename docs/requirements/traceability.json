@@ -16,8 +16,8 @@
       "status": "Approved (owner request for increment 2 metadata extraction)",
       "method": "Synthetic image fixtures, offline console smoke checks and calendar value unit tests",
       "implementation": "Offline metadata extraction and candidate year in Smurfs.UI.Console.API",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates", "photo-capture-date-storage", "calendar-dates-in-native-backups"],
-      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150", "IT-151", "IT-152", "IT-153", "IT-154"],
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates", "photo-capture-date-storage", "calendar-dates-in-native-backups", "photo-capture-api"],
+      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150", "IT-151", "IT-152", "IT-153", "IT-154", "IT-155", "IT-156", "IT-157", "IT-158"],
       "note": "PhotoVersion preserves partial and approximate dates. Photo editor support is deferred."
     },
     "FR-049": {
@@ -86,7 +86,7 @@
       "method": "Authenticated loopback HTTP and migrated SQLite integration tests",
       "implementation": "Verified copying, durable checkpoints, restart and API receipt confirmation",
       "design": ["photo-management", "api-register-original", "import-recovery", "photo-relocation"],
-      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132"],
+      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132", "IT-157"],
       "note": "Managed imports use durable checkpoints. Relocation resolves uncertain switches by reading the current placement."
     },
     "RR-003": {
@@ -509,7 +509,7 @@
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-update-photo", "webclient-photos"],
-      "automated": ["IT-074", "WT-075"]
+      "automated": ["IT-074", "WT-075", "IT-155", "IT-156", "IT-158"]
     },
     "FR-043": {
       "classification": "Functionality",
@@ -517,7 +517,7 @@
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-read-photo", "webclient-photos", "webclient-managed-details", "api-photo-asset-lookup"],
-      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085", "WT-086"]
+      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085", "WT-086", "IT-155", "IT-156"]
     },
     "FR-042": {
       "classification": "Functionality",
@@ -525,7 +525,7 @@
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-list-photos", "webclient-photos"],
-      "automated": ["IT-072", "WT-073"]
+      "automated": ["IT-072", "WT-073", "IT-155"]
     },
     "FR-041": {
       "classification": "Functionality",
@@ -533,7 +533,7 @@
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-create-photo", "webclient-photos"],
-      "automated": ["IT-071", "WT-072"]
+      "automated": ["IT-071", "WT-072", "IT-155", "IT-158"]
     },
     "FR-040": {
       "classification": "Functionality",
@@ -1085,6 +1085,11 @@
       "title": "Photo capture date storage",
       "path": "structural/index.md",
       "anchor": "photo-capture-date-storage"
+    },
+    "photo-capture-api": {
+      "title": "Record and correct uncertain capture dates",
+      "path": "behavioral/http-api.md",
+      "anchor": "record-and-correct-uncertain-capture-dates"
     },
     "calendar-dates-in-native-backups": {
       "title": "Calendar dates in native backups",
@@ -2172,6 +2177,26 @@
       "title": "Verify PostgreSQL capture date migration scripts",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoCaptureDateTests.cs",
       "symbol": "PostgresAddsCalendarStorage"
+    },
+    "IT-155": {
+      "title": "Select the correct calendar evidence at each knowledge instant",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.CaptureDates.cs",
+      "symbol": "CaptureDateSnapshotsFollowKnowledgeTime"
+    },
+    "IT-156": {
+      "title": "Preserve omitted fields and clear explicit nulls",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.CaptureDates.cs",
+      "symbol": "CaptureDateCorrectionsRespectOmissions"
+    },
+    "IT-157": {
+      "title": "Protect managed registration retries and original evidence",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.CaptureDates.cs",
+      "symbol": "CaptureDateRegistrationProtectsRetries"
+    },
+    "IT-158": {
+      "title": "Reject conflicting or malformed dates before writing",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.CaptureDates.cs",
+      "symbol": "CaptureDateValidationIsAtomic"
     },
     "IT-154": {
       "title": "Distinguish unknown clock time from midnight",

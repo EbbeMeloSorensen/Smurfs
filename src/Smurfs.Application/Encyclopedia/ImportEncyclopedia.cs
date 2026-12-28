@@ -250,8 +250,7 @@ public static class ImportEncyclopedia
             var restoredPhotoVersions = photoVersions.Values.Select(entry =>
                 entry.Row.CreateVersion(restoredPhotos[entry.Row.PhotoId], entry.Row.RecordedAt,
                     entry.Row.ArchiveId, entry.Row.SupersededAt,
-                    entry.Row.PhotoAssetId is { } id ? restoredAssets[id] : null,
-                    entry.Row.CaptureDate?.ToDate(), entry.Row.DateTakenEvidence)).ToArray();
+                    entry.Row.PhotoAssetId is { } id ? restoredAssets[id] : null)).ToArray();
 
             await using var unit = unitOfWorkFactory.CreateUnitOfWork();
             var empty = await unit.People.TryRestoreAsync(new EncyclopediaRestore(restoredPeople.Values,
