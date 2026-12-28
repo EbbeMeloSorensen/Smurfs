@@ -101,3 +101,7 @@ Managed photo repository tests use migrated in-memory SQLite sessions to verify 
 ## Calendar uncertainty
 
 Run `dotnet test tests/Smurf.Persistence.EFCore.AppData.UnitTest --filter FullyQualifiedName~UncertainDateTests` to check partial dates, leap years, open and exclusive bounds, estimates, confirmed years, structural equality and [interval comparisons](../behavioral/index.md#comparing-uncertain-dates). These unit tests use no database or system clock.
+
+## Photo capture dates
+
+The [capture date editor](../behavioral/http-api.md#edit-capture-dates-in-the-webclient) tests cover historical display, estimates, inclusive bounds, evidence-only updates, clearing a managed date, timestamp conversion and conflict recovery.

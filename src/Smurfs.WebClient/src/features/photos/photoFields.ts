@@ -1,7 +1,10 @@
 import { PhotoContent } from "../../app/models/photo";
 
-type Key = keyof PhotoContent;
-export type Draft = Partial<Record<Key, string>>;
+import { CalendarDraft, CalendarErrors, calendarDraft, parseCalendar, sameCalendar } from "./captureDate";
+
+type Key = Exclude<keyof PhotoContent, "captureDate">;
+export type Draft = Partial<Record<Key, string>> & CalendarDraft;
+export type Errors = Partial<Record<Key, string>> & CalendarErrors;
 
 interface Field {
     key: Key;
@@ -24,6 +27,7 @@ export const groups: { heading: string; fields: Field[] }[] = [
     { heading: "Capture", fields: [
         { key: "dateTaken", label: "Date taken", hint: "YYYY-MM-DD HH:mm:ss (camera time)" },
         { key: "utcOffset", label: "UTC offset", hint: "+01:00 or -03:30" },
+        { key: "dateTakenEvidence", label: "Dating evidence", hint: "What supports this date or estimate?" },
         { key: "cameraMake", label: "Camera make" },
         { key: "cameraModel", label: "Camera model" }
     ] },
@@ -45,7 +49,7 @@ export const groups: { heading: string; fields: Field[] }[] = [
 const fields = groups.flatMap(group => group.fields);
 
 export function draftFrom(photo: PhotoContent) {
-    const draft: Draft = {};
+    const draft: Draft = calendarDraft(photo);
     for (const { key } of fields) draft[key] = String(photo[key] ?? "");
     return draft;
 }
@@ -66,14 +70,15 @@ function offset(value: string) {
 }
 
 export function parseDraft(draft: Draft, photo?: PhotoContent) {
-    const errors: Draft = {};
+    const errors: Errors = {};
+    const captureDate = parseCalendar(draft, errors);
     const values: Partial<Record<Key, string | number | null>> = {};
     for (const { key, label, range, integer } of fields) {
-        const raw = draft[key] ?? "";
+        const raw = key === "dateTaken" && draft.mode !== "Timestamp" ? "" : draft[key] ?? "";
         const text = raw.trim();
         if (key === "filePath") {
             values[key] = text;
-        } else if (!raw) {
+        } else if (!raw && !(key === "dateTaken" && draft.mode === "Timestamp")) {
             values[key] = null;
         } else if (range) {
             const decimal = text.replace(",", ".");
@@ -95,7 +100,7 @@ export function parseDraft(draft: Draft, photo?: PhotoContent) {
         }
     }
 
-    const unchanged = photo && fields.every(({ key }) => values[key] === (photo[key] ?? null));
+    const unchanged = photo && sameCalendar(captureDate, photo.captureDate) && fields.every(({ key }) => values[key] === (photo[key] ?? null));
     const valid = !!values.filePath && !Object.keys(errors).length && !unchanged;
-    return { content: values as PhotoContent, errors, valid };
+    return { content: { ...values, captureDate } as PhotoContent, errors, valid };
 }

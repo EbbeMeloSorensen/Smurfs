@@ -14,6 +14,7 @@ interface Props<T extends NamedItem> {
     path: string;
     noun: string;
     primaryField?: "name" | "filePath";
+    summary?: (item: T) => string;
     list: (params: URLSearchParams) => Promise<PaginatedResult<T[]>>;
 }
 
@@ -22,7 +23,7 @@ export default function EncyclopediaList<T extends NamedItem>(props: Props<T>) {
     return <Search key={search} {...props} searchParams={search} />;
 }
 
-function Search<T extends NamedItem>({ title, path, noun, list, primaryField = "name", searchParams }: Props<T> & { searchParams: string }) {
+function Search<T extends NamedItem>({ title, path, noun, list, summary, primaryField = "name", searchParams }: Props<T> & { searchParams: string }) {
     const history = useHistory();
     const fieldLabel = primaryField === "filePath" ? "File path" : "Name";
     const [request, setRequest] = useState(() => {
@@ -141,6 +142,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, primaryField = "
                                 <List.Header as={Link} to={{ pathname: `${path}/${item.id}`, search: searchParams }}>
                                     {"filePath" in item ? item.filePath : item.name}
                                 </List.Header>
+                                {summary && <List.Description>{summary(item)}</List.Description>}
                             </List.Item>
                         ))}
                     </List>

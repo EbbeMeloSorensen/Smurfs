@@ -16,9 +16,9 @@
       "status": "Approved (owner request for increment 2 metadata extraction)",
       "method": "Synthetic image fixtures, offline console smoke checks and calendar value unit tests",
       "implementation": "Offline metadata extraction and candidate year in Smurfs.UI.Console.API",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates", "photo-capture-date-storage", "calendar-dates-in-native-backups", "photo-capture-api", "confirmed-capture-year"],
-      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150", "IT-151", "IT-152", "IT-153", "IT-154", "IT-155", "IT-156", "IT-157", "IT-158", "IT-159"],
-      "note": "PhotoVersion preserves partial and approximate dates. Photo editor support is deferred."
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates", "photo-capture-date-storage", "calendar-dates-in-native-backups", "photo-capture-api", "confirmed-capture-year", "webclient-photo-dates"],
+      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150", "IT-151", "IT-152", "IT-153", "IT-154", "IT-155", "IT-156", "IT-157", "IT-158", "IT-159", "WT-088", "WT-089", "WT-090", "WT-091", "WT-092", "WT-093", "WT-094"],
+      "note": "PhotoVersion preserves partial and approximate dates. The WebClient displays and edits accepted dates and evidence."
     },
     "FR-049": {
       "classification": "Functionality",
@@ -508,32 +508,32 @@
       "status": "Approved (request to update a photo)",
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
-      "design": ["api-update-photo", "webclient-photos"],
-      "automated": ["IT-074", "WT-075", "IT-155", "IT-156", "IT-158"]
+      "design": ["api-update-photo", "webclient-photos", "webclient-photo-dates"],
+      "automated": ["IT-074", "WT-075", "IT-155", "IT-156", "IT-158", "WT-090", "WT-091", "WT-092", "WT-094"]
     },
     "FR-043": {
       "classification": "Functionality",
       "status": "Approved (request to retrieve a photo by ID)",
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
-      "design": ["api-read-photo", "webclient-photos", "webclient-managed-details", "api-photo-asset-lookup"],
-      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085", "WT-086", "IT-155", "IT-156"]
+      "design": ["api-read-photo", "webclient-photos", "webclient-managed-details", "api-photo-asset-lookup", "webclient-photo-dates"],
+      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085", "WT-086", "IT-155", "IT-156", "WT-088"]
     },
     "FR-042": {
       "classification": "Functionality",
       "status": "Approved (request for paged photo listing)",
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
-      "design": ["api-list-photos", "webclient-photos"],
-      "automated": ["IT-072", "WT-073", "IT-155"]
+      "design": ["api-list-photos", "webclient-photos", "webclient-photo-dates"],
+      "automated": ["IT-072", "WT-073", "IT-155", "WT-088"]
     },
     "FR-041": {
       "classification": "Functionality",
       "status": "Approved (request for photo creation)",
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
-      "design": ["api-create-photo", "webclient-photos"],
-      "automated": ["IT-071", "WT-072", "IT-155", "IT-158"]
+      "design": ["api-create-photo", "webclient-photos", "webclient-photo-dates"],
+      "automated": ["IT-071", "WT-072", "IT-155", "IT-158", "WT-089", "WT-093"]
     },
     "FR-040": {
       "classification": "Functionality",
@@ -1426,6 +1426,11 @@
       "path": "behavioral/http-api.md",
       "anchor": "photo-collections"
     },
+    "webclient-photo-dates": {
+      "title": "Edit capture dates in the WebClient",
+      "path": "behavioral/http-api.md",
+      "anchor": "edit-capture-dates-in-the-webclient"
+    },
     "webclient-photos": {
       "title": "WebClient Photos page",
       "path": "behavioral/http-api.md",
@@ -2212,6 +2217,41 @@
       "title": "Require both bounds in one year for placement",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ConfirmedYear.cs",
       "symbol": "ConfirmedYearRequiresBothBounds"
+    },
+    "WT-088": {
+      "title": "Shows estimates and evidence in a read-only historical photo",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "shows estimates and evidence in a read-only historical photo"
+    },
+    "WT-089": {
+      "title": "Records an approximate month with optional validated limits",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "records an approximate month with optional validated limits"
+    },
+    "WT-090": {
+      "title": "Preserves the date for evidence-only edits and refreshes the version",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "preserves the date for evidence-only edits and refreshes the version"
+    },
+    "WT-091": {
+      "title": "Explicitly clears the calendar and evidence on a managed original",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "explicitly clears the calendar and evidence on a managed original"
+    },
+    "WT-092": {
+      "title": "Changes a camera timestamp to a calendar day without retaining a time or offset",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "changes a camera timestamp to a calendar day without retaining a time or offset"
+    },
+    "WT-093": {
+      "title": "Validates ranges and saves an open lower bound",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "validates ranges and saves an open lower bound"
+    },
+    "WT-094": {
+      "title": "Keeps an uncertain date draft on conflict and reloads the winning version",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "keeps an uncertain date draft on conflict and reloads the winning version"
     },
     "WT-087": {
       "title": "Display a confirmed folder without a camera timestamp",

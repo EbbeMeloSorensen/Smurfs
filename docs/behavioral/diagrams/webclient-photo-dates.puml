@@ -1,0 +1,22 @@
+@startuml
+actor User
+participant WebClient
+participant "Photos API" as API
+User -> WebClient : Edit current capture date or evidence
+WebClient -> WebClient : Validate precision and inclusive limits
+alt Invalid date
+ WebClient --> User : Show field errors and retain draft
+else Valid edit
+ WebClient -> API : POST /api/photos/{id}/versions with expectedArchiveId
+ alt Concurrent change
+  API --> WebClient : Conflict
+  WebClient --> User : Retain draft and offer reload
+ else Saved
+  API --> WebClient : Success
+  WebClient -> API : Reload photo
+  API --> WebClient : New version and confirmed capture year
+  WebClient --> User : Show updated date and evidence
+ end
+end
+note over API : No repository files move
+@enduml

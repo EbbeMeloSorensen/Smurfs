@@ -53,7 +53,7 @@ test("pages and filters photos and restores the search after viewing a photo", a
     fireEvent.click(screen.getByLabelText("Newest first"));
     fireEvent.click(screen.getByText("Search"));
     const link = await screen.findByRole("link", { name: "Oslo" });
-    expect(link.closest('[role="listitem"]')).toHaveTextContent(/^Oslo$/);
+    expect(link.closest('[role="listitem"]')).toHaveTextContent("2020-07-29 09:02:19.804282");
     fireEvent.click(link);
     expect(await screen.findByText("59.91")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Back to Photos"));
@@ -142,7 +142,7 @@ test("validates photo metadata and permits a path alone", () => {
     fireEvent.change(screen.getByLabelText("File path"), { target: { value: "oslo.jpg" } });
     expect(submit).toBeEnabled();
     for (const [label, value] of [["Latitude", "91"], ["Longitude", "-181"], ["EXIF orientation", "9"],
-        ["UTC offset", "+14:30"], ["Date taken", "2024-02-31 10:00"], ["File size (bytes)", "-1"],
+        ["UTC offset", "+14:30"], ["File size (bytes)", "-1"],
         ["Width (pixels)", "0"], ["File hash (SHA-256)", "invalid"]]) {
         const input = screen.getByLabelText(label);
         fireEvent.change(input, { target: { value } });
@@ -150,6 +150,9 @@ test("validates photo metadata and permits a path alone", () => {
         fireEvent.change(input, { target: { value: "" } });
         expect(submit).toBeEnabled();
     }
+    fireEvent.change(screen.getByLabelText("Date precision"), { target: { value: "Timestamp" } });
+    fireEvent.change(screen.getByLabelText("Date taken"), { target: { value: "2024-02-31 10:00" } });
+    expect(submit).toBeDisabled();
 });
 
 const managed = { ...oslo, photoAssetId: "asset1", managedRelativePath: "Originals/1973/Scan.tif" };
@@ -253,4 +256,145 @@ test("leaves legacy registrations independent of managed lookups", async () => {
     expect(photos.sources).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Edit photo"));
     expect(screen.getByLabelText("File path")).not.toHaveAttribute("readonly");
+});
+
+const estimated = {
+    ...oslo, dateTaken: null, utcOffset: null, dateTakenEvidence: "Album\nPage 4",
+    captureDate: {
+        precision: "Year" as const, nominalYear: 1965, nominalMonth: null, nominalDay: null,
+        earliestDate: "1963-01-01", latestDate: "1967-12-31"
+    }
+};
+
+function enter(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+test("shows estimates and evidence in a read-only historical photo", async () => {
+    photos.list.mockResolvedValue({ ...page, data: [estimated] });
+    photos.details.mockResolvedValue(estimated);
+    openPhotos("/photos?knownAt=2025-01-02");
+    const summary = "Circa 1965 (1 January 1963 \u2013 31 December 1967)";
+    expect(await screen.findByText(summary)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Oslo"));
+    expect(await screen.findByText("Album Page 4")).toBeInTheDocument();
+    expect(screen.getByText(summary)).toBeInTheDocument();
+    expect(screen.queryByText("Edit photo")).toBeNull();
+    expect(screen.queryByLabelText("Date precision")).toBeNull();
+});
+
+test("records an approximate month with optional validated limits", async () => {
+    photos.create.mockResolvedValue({ id: "1" });
+    openPhotos("/photos/new");
+    enter("File path", "family.jpg");
+    enter("Date precision", "Month");
+    enter("Capture month", "1965-07");
+    fireEvent.click(screen.getByLabelText("Approximate"));
+    const submit = screen.getByRole("button", { name: "Create photo" });
+    expect(submit).toBeEnabled();
+    enter("Earliest possible date", "1965-07-14");
+    expect(submit).toBeDisabled();
+    expect(screen.getByText(/1965-07-01 or earlier/)).toBeInTheDocument();
+    enter("Earliest possible date", "1965-06-01");
+    enter("Latest possible date", "1965-07-30");
+    expect(submit).toBeDisabled();
+    enter("Latest possible date", "1965-08-31");
+    enter("Dating evidence", "Summer diary");
+    fireEvent.click(submit);
+    await screen.findByText("Oslo");
+    expect(photos.create).toHaveBeenCalledWith(expect.objectContaining({
+        dateTaken: null, dateTakenEvidence: "Summer diary",
+        captureDate: {
+            precision: "Month", nominalYear: 1965, nominalMonth: 7, nominalDay: null,
+            earliestDate: "1965-06-01", latestDate: "1965-08-31"
+        }
+    }));
+});
+
+test("preserves the date for evidence-only edits and refreshes the version", async () => {
+    photos.details.mockResolvedValueOnce(estimated).mockResolvedValueOnce({
+        ...estimated, dateTakenEvidence: "Family diary", archiveId: "a2"
+    });
+    openPhotos("/photos/1");
+    fireEvent.click(await screen.findByText("Edit photo"));
+    expect(screen.getByLabelText("Date precision")).toHaveValue("Year");
+    expect(screen.getByLabelText("Capture year")).toHaveValue("1965");
+    expect(screen.getByLabelText("Approximate")).toBeChecked();
+    expect(screen.getByLabelText("Dating evidence")).toHaveValue("Album\nPage 4");
+    expect(screen.getByText("Save changes")).toBeDisabled();
+    enter("Dating evidence", "Family diary");
+    fireEvent.click(screen.getByText("Save changes"));
+    await waitFor(() => expect(screen.getByText("Family diary", { selector: "dd" })).toBeInTheDocument());
+    expect(photos.update).toHaveBeenCalledWith("1", expect.objectContaining({
+        expectedArchiveId: "a1", dateTaken: null, captureDate: estimated.captureDate, dateTakenEvidence: "Family diary"
+    }));
+});
+
+test("explicitly clears the calendar and evidence on a managed original", async () => {
+    photos.details.mockResolvedValue({ ...estimated, photoAssetId: "asset1" });
+    photos.asset.mockResolvedValue(asset);
+    photos.sources.mockResolvedValue([]);
+    openPhotos("/photos/1");
+    fireEvent.click(await screen.findByText("Edit photo"));
+    expect(screen.getByLabelText("File path")).toHaveAttribute("readonly");
+    enter("Date precision", "Unknown");
+    enter("Dating evidence", "");
+    fireEvent.click(screen.getByText("Save changes"));
+    await screen.findByText("Edit photo");
+    expect(photos.update).toHaveBeenCalledWith("1", expect.objectContaining({
+        expectedArchiveId: "a1", filePath: "Oslo", dateTaken: null, dateTakenEvidence: null, captureDate: null
+    }));
+});
+
+test("changes a camera timestamp to a calendar day without retaining a time or offset", async () => {
+    openPhotos("/photos/1");
+    fireEvent.click(await screen.findByText("Edit photo"));
+    enter("Date precision", "Day");
+    enter("Capture day", "1900-02-29");
+    expect(screen.getByText("Save changes")).toBeDisabled();
+    enter("Capture day", "2000-02-29");
+    fireEvent.click(screen.getByText("Save changes"));
+    await screen.findByText("Edit photo");
+    expect(photos.update).toHaveBeenCalledWith("1", expect.objectContaining({
+        dateTaken: null, utcOffset: null,
+        captureDate: {
+            precision: "Day", earliestDate: "2000-02-29", latestDate: "2000-02-29",
+            nominalYear: null, nominalMonth: null, nominalDay: null
+        }
+    }));
+});
+
+test("validates ranges and saves an open lower bound", async () => {
+    photos.details.mockResolvedValue(estimated);
+    openPhotos("/photos/1");
+    fireEvent.click(await screen.findByText("Edit photo"));
+    enter("Date precision", "Range");
+    const save = screen.getByText("Save changes");
+    expect(save).toBeDisabled();
+    enter("Latest possible date", "1972-03-14");
+    enter("Earliest possible date", "1972-03-15");
+    expect(save).toBeDisabled();
+    enter("Earliest possible date", "");
+    fireEvent.click(save);
+    await screen.findByText("Edit photo");
+    expect(photos.update).toHaveBeenCalledWith("1", expect.objectContaining({
+        captureDate: {
+            precision: "Range", earliestDate: null, latestDate: "1972-03-14",
+            nominalYear: null, nominalMonth: null, nominalDay: null
+        }
+    }));
+});
+
+test("keeps an uncertain date draft on conflict and reloads the winning version", async () => {
+    photos.details.mockResolvedValueOnce(estimated).mockResolvedValueOnce(oslo);
+    photos.update.mockRejectedValueOnce({ response: { status: 409 } });
+    openPhotos("/photos/1");
+    fireEvent.click(await screen.findByText("Edit photo"));
+    enter("Capture year", "1966");
+    fireEvent.click(screen.getByText("Save changes"));
+    expect(await screen.findByText("Reload photo")).toBeInTheDocument();
+    expect(screen.getByLabelText("Capture year")).toHaveValue("1966");
+    expect(screen.getByText("Save changes")).toBeDisabled();
+    fireEvent.click(screen.getByText("Reload photo"));
+    expect(await screen.findByText("2020-07-29 09:02:19.804282")).toBeInTheDocument();
 });

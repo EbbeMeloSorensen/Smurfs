@@ -1,4 +1,15 @@
+export interface CaptureDate {
+    precision: "Year" | "Month" | "Day" | "Range";
+    earliestDate: string | null;
+    latestDate: string | null;
+    nominalYear: number | null;
+    nominalMonth: number | null;
+    nominalDay: number | null;
+}
+
 export interface PhotoContent {
+    captureDate?: CaptureDate | null;
+    dateTakenEvidence?: string | null;
     filePath: string;
     title: string | null;
     description: string | null;

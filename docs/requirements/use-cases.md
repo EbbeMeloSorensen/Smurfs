@@ -316,6 +316,8 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 
 ## UC-041 Update a photo
 
+The user can [correct the capture date or its evidence](../behavioral/http-api.md#edit-capture-dates-in-the-webclient) without moving the original.
+
 - **Actor and goal** — An authenticated operator corrects a photo registration.
 - **Scenario** — Submit the current archive ID, file path and replacement metadata. A [dating correction](../behavioral/http-api.md#correct-the-interpretation) can change the evidence alone. The API saves a new version and returns its archive ID.
 - **Exceptions** — Invalid or unchanged content, missing or deleted photos and stale edits prevent the update.

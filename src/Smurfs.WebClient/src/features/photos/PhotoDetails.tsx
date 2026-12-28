@@ -3,6 +3,8 @@ import { Link, Redirect, useHistory, useLocation, useParams } from "react-router
 import { Button, Form, Header, Loader, Message, Segment } from "semantic-ui-react";
 import agent from "../../app/api/agent";
 import { Photo } from "../../app/models/photo";
+import CaptureFields from "./CaptureFields";
+import { captureText } from "./captureDate";
 import ManagedPhotoDetails from "./ManagedPhotoDetails";
 import { Draft, draftFrom, groups, parseDraft } from "./photoFields";
 
@@ -104,7 +106,9 @@ function PhotoPage({ id, search, knownAt }: { id?: string; search: string; known
                         {photo?.photoAssetId && <Message visible info content="The recorded path, byte size and SHA-256 are read-only. Use the API Console to relocate a managed original." />}
                         {groups.map(group => <React.Fragment key={group.heading}>
                             <Header as="h3" dividing>{group.heading}</Header>
+                            {group.heading === "Capture" && <CaptureFields draft={draft} errors={errors} busy={busy} setDraft={setDraft} />}
                             {group.fields.map(({ key, label, hint, range }) => {
+                                if (key === "dateTaken" && draft.mode !== "Timestamp") return null;
                                 const props = {
                                     id: "photo-" + key, value: draft[key] ?? "", disabled: busy,
                                     readOnly: !!photo?.photoAssetId && ["filePath", "fileHash", "fileSize"].includes(key),
@@ -115,8 +119,8 @@ function PhotoPage({ id, search, knownAt }: { id?: string; search: string; known
                                 return <Form.Field key={key} required={key === "filePath"} error={!!errors[key]}>
                                     <label htmlFor={props.id}>{label}</label>
                                     <div>
-                                        {key === "description" || key === "source"
-                                            ? <textarea {...props} rows={key === "description" ? 4 : 2} />
+                                        {key === "description" || key === "source" || key === "dateTakenEvidence"
+                                            ? <textarea {...props} placeholder={hint} rows={key === "description" ? 4 : 2} />
                                             : <input {...props} required={key === "filePath"} placeholder={hint}
                                                 inputMode={range ? "decimal" : "text"} />}
                                         {errors[key] && <p role="alert">{errors[key]}</p>}
@@ -139,14 +143,14 @@ function PhotoPage({ id, search, knownAt }: { id?: string; search: string; known
                             ? <ManagedPhotoDetails assetId={photo.photoAssetId} photo={photo} historical={!!knownAt} />
                             : <p className="photo-legacy">Legacy registration · No managed original is linked.</p>}
                         {groups.map(group => {
-                            const populated = group.fields.filter(({ key }) => key !== "filePath" && photo[key] != null);
+                            const populated = group.fields.filter(({ key }) => key !== "filePath" && (key === "dateTaken" || photo[key] != null));
                             if (!populated.length) return null;
                             return <React.Fragment key={group.heading}>
                                 <Header as="h3" dividing>{group.heading}</Header>
                                 <dl className="photo-properties">
                                     {populated.map(({ key, label }) => <React.Fragment key={key}>
                                         <dt>{label}</dt>
-                                        <dd>{photo[key]}</dd>
+                                        <dd>{key === "dateTaken" ? captureText(photo) : photo[key]}</dd>
                                     </React.Fragment>)}
                                 </dl>
                             </React.Fragment>;

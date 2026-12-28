@@ -40,3 +40,7 @@ The background requires access to tile.openstreetmap.org. Tile requests reveal t
 ## Named photo sources
 
 Managed photo provenance shows the catalog source name with an expandable ID. Unnamed sources retain their original ID. Configure names in the [API Console](../../docs/api-console-guide.md#import-photos-by-name).
+
+## Photo capture dates
+
+Use **Photos** under **Current knowledge** to edit the capture date and dating evidence. See the [walkthrough](../../docs/behavioral/http-api.md#edit-capture-dates-in-the-webclient). Saving metadata leaves managed files in place.

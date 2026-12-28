@@ -410,10 +410,22 @@ Use the disposable database and `$root` after completing the previous checks. Th
 
 ```powershell
 $assetId = $receipt.photoAssetId
+```
+
+To try the [WebClient editor](behavioral/http-api.md#edit-capture-dates-in-the-webclient), open the same disposable API in your browser and sign in. In **Photos**, open the first imported GIF and choose **Edit photo**. Select **Month and year**, enter `1973-06`, leave **Approximate** unchecked and enter `June holiday album` under **Dating evidence**. Save changes and skip the next PowerShell block.
+
+Alternatively, save the same correction from Terminal A.
+
+```powershell
 $photoUrl = "${base}api/photos/$($receipt.photoId)"
 $photo = Invoke-RestMethod -Uri $photoUrl -Headers $headers -ErrorAction Stop
 $edit = @{ expectedArchiveId = $photo.archiveId; filePath = $photo.filePath; title = $photo.title; fileHash = $photo.fileHash; fileSize = $photo.fileSize; fileType = $photo.fileType; captureDate = @{ precision = 'Month'; earliestDate = '1973-06-01'; latestDate = '1973-06-30' }; dateTakenEvidence = 'June holiday album' } | ConvertTo-Json -Depth 4
 Invoke-RestMethod -Method Post -Uri "$photoUrl/versions" -Headers $headers -ContentType 'application/json' -Body $edit -ErrorAction Stop
+```
+
+After either method, preview relocation in Terminal A.
+
+```powershell
 dotnet $app relocate-photo --asset-id $assetId --repository-root $root
 ```
 

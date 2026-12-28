@@ -63,7 +63,7 @@ The API commits the photo and first version at the same UTC instant and returns 
 
 ## Record and correct uncertain capture dates
 
-Use the same calendar fields on `POST /api/photos`, `POST /api/photoregistrations` and `POST /api/photos/{id}/versions`. List and detail responses return the fields from the version visible at `knownAt`. The read-only `confirmedCaptureYear` is null unless that version identifies a single year. The current WebClient does not yet edit calendar dates. You can try these requests in Postman using a disposable catalog.
+Use the same calendar fields on `POST /api/photos`, `POST /api/photoregistrations` and `POST /api/photos/{id}/versions`. List and detail responses return the fields from the version visible at `knownAt`. The read-only `confirmedCaptureYear` is null unless that version identifies a single year. You can also [edit capture dates in the WebClient](#edit-capture-dates-in-the-webclient). You can try these requests in Postman using a disposable catalog.
 
 ### Register a photograph
 
@@ -755,11 +755,37 @@ The authenticated route `/map` reads all pages of places and photos in batches o
 
 The **Photos** tab opens the authenticated `/photos` page. Each row links to a photo by file path. Filter by **File path contains** and **Title contains**, choose file path order or **Newest first**, then select **Search**. Scroll to load more results. On narrow screens the filter button reveals the controls. Open a photo to inspect its metadata. **Back to Photos** restores the applied search. A **Historical snapshot** keeps the list and details read-only at the same knowledge instant.
 
-Under **Current knowledge**, choose **Create photo**. Only the file path is required. The form registers the path and metadata without uploading or opening the file. Enter local camera time as `YYYY-MM-DD HH:mm:ss` and an optional UTC offset such as `+01:00`. Coordinates accept a decimal point or comma. Creation returns to the filtered list.
+Under **Current knowledge**, choose **Create photo**. Only the file path is required. The form registers the path and metadata without uploading or opening the file. For **Date and camera time**, enter local camera time as `YYYY-MM-DD HH:mm:ss` and an optional UTC offset such as `+01:00`. Coordinates accept a decimal point or comma. Creation returns to the filtered list.
 
 **Edit photo** loads all recorded fields. Clear an optional field to remove it. If another edit has changed the version, copy any edits to keep before choosing **Reload photo**. **Delete photo** asks for confirmation, preserves the file and keeps earlier versions available in historical views.
 
 The client uses the Photos API for [creation](#create-a-photo), [paging](#list-photos), [details](#read-a-photo), [updates](#update-a-photo) and [deletion](#delete-a-photo).
+
+### Edit capture dates in the WebClient
+
+The Photos list shows the capture date under each title or path. Select a photo to read the date and **Dating evidence** together. Historical views show the version visible at the selected time and are read-only.
+
+1. Choose **Current knowledge**, open the photo and select **Edit photo**. The same fields appear under **Capture** in **Create photo**.
+2. Choose **Date precision**. For an album labelled July 1965, select **Month and year** and enter `1965-07`. Leave **Approximate** unchecked if the month is certain.
+3. If July is a guess, check **Approximate**. For example, enter `1965-06-01` and `1965-08-31` if the family remembers that summer. Leave either or both limits empty when unknown. Limits must include the whole estimated period.
+4. In **Dating evidence**, describe the source and your reasoning, for example "Album page 4, summer holiday. July is my best guess." Choose **Save changes**. Check the date, any limits and the note in the refreshed details.
+
+| Date precision | What to enter |
+| --- | --- |
+| Unknown | Clears the capture date. Keep the note for later research or clear it separately. |
+| Year | `1965` |
+| Month and year | `1965-07` |
+| Day without time | `1965-07-14` |
+| Date and camera time | Local time such as `1965-07-14 16:30:00` and a separate UTC offset if known |
+| Date range | One or two inclusive dates in `YYYY-MM-DD` format. A latest date alone means "on or before". |
+
+Changing precision resets the date inputs. Switching away from camera time clears its offset. Year, month and day accept estimates. A range needs no preferred date. You can also edit just the evidence. If someone else saves first, copy your draft before reloading the latest version.
+
+Saving [creates a version](#record-and-correct-uncertain-capture-dates) and leaves managed files in place. Check the [confirmed capture year](api-console.md#confirmed-capture-year) before previewing relocation. A range spanning multiple years or missing a boundary gives `UnknownYear`.
+
+![Editing a photo date and evidence](../_generated/diagrams/behavioral/diagrams/webclient-photo-dates.svg)
+
+[Diagram source](diagrams/webclient-photo-dates.puml)
 
 ### Photo collections
 
