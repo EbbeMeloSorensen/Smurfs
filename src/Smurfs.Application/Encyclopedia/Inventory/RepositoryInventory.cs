@@ -212,7 +212,7 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
         HashSet<string> reserved, bool reuseVerified, CancellationToken cancellationToken, RegisterPhoto.Command? pending = null)
     {
         var collision = false;
-        foreach (var candidate in InventoryPreview.Candidates(row.FileName, row.Metadata.CaptureYear, hash))
+        foreach (var candidate in PhotoPlacementPolicy.Default.Decide(row.Metadata).Candidates(row.FileName, hash))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (reserved.Add(candidate) &&

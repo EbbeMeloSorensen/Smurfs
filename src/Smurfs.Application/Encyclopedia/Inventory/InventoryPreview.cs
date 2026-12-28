@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Smurfs.Application.Encyclopedia.Inventory;
 
 internal sealed class InventoryPreview(bool planDestinations)
@@ -36,7 +34,7 @@ internal sealed class InventoryPreview(bool planDestinations)
             {
                 if (planDestinations && metadata.Status is "read" or "partial")
                 {
-                    destination = Candidates(file.FileName, metadata.CaptureYear, sha256).First(destinations.Add);
+                    destination = PhotoPlacementPolicy.Default.Decide(metadata).Candidates(file.FileName, sha256).First(destinations.Add);
                 }
 
                 originals.Add(sha256, (file.Path, destination));
@@ -44,32 +42,5 @@ internal sealed class InventoryPreview(bool planDestinations)
         }
 
         return new InventoryEntry(file.Path, file.FileName, file.SizeBytes, metadata, sha256, duplicateOf, destination);
-    }
-
-    internal static string Folder(int? year) =>
-        "Originals/" + (year?.ToString("D4", CultureInfo.InvariantCulture) ?? "UnknownYear");
-
-    internal static IEnumerable<string> Candidates(string name, int? year, string hash, bool numericFallback = true)
-    {
-        var folder = Folder(year) + "/";
-        yield return folder + name;
-
-        var stem = Path.GetFileNameWithoutExtension(name);
-        var extension = Path.GetExtension(name);
-        for (var length = 8; length <= hash.Length; length += 4)
-        {
-            yield return $"{folder}{stem}_{hash[..length]}{extension}";
-        }
-
-        if (!numericFallback)
-        {
-            yield break;
-        }
-
-        // Even a full digest suffix can already be an original filename.
-        for (var index = 2; ; index++)
-        {
-            yield return $"{folder}{stem}_{hash}_{index}{extension}";
-        }
     }
 }

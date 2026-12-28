@@ -60,7 +60,8 @@ public sealed class PhotoPlacementHandler(IUnitOfWorkFactory factory) :
     {
         var current = placement.RelativePath.Replace('\\', '/');
         var name = current.Split('/')[^1];
-        var candidates = InventoryPreview.Candidates(name, placement.CaptureYear, placement.FileHash, numericFallback: false).ToArray();
+        var candidates = ManagedPhotoPath.Candidates(name, placement.CaptureYear, placement.FileHash,
+            ManagedPhotoPath.Subfolder(current), numericFallback: false).ToArray();
         var first = candidates[0];
         if (current.Equals(first, StringComparison.OrdinalIgnoreCase))
         {

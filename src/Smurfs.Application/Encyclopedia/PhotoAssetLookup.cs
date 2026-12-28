@@ -110,7 +110,7 @@ public sealed class PhotoAssetLookup(IUnitOfWorkFactory factory) :
         return matches.Values.OrderBy(asset => asset.FileHash, StringComparer.Ordinal)
             .Select(asset => Map(asset) with
             {
-                ExpectedFolder = years.TryGetValue(asset.Id, out var year) ? InventoryPreview.Folder(year) : null
+                ExpectedFolder = years.TryGetValue(asset.Id, out var year) ? ManagedPhotoPath.Folder(year, ManagedPhotoPath.Subfolder(asset.RelativePath)) : null
             }).ToArray();
     }
 

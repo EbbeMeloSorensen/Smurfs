@@ -64,7 +64,7 @@ public sealed class PhotoCopy(PhotoInventory inventory, IPhotoPublisher storage)
 
             try
             {
-                foreach (var candidate in InventoryPreview.Candidates(entry.FileName, entry.Metadata.CaptureYear, hash))
+                foreach (var candidate in PhotoPlacementPolicy.Default.Decide(entry.Metadata).Candidates(entry.FileName, hash))
                 {
                     var status = storage.Verify(candidate, entry.SizeBytes, hash);
                     if (status == OriginalStatus.Mismatch)

@@ -1,4 +1,5 @@
 using MediatR;
+using Smurfs.Application.Encyclopedia.Inventory;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence;
 using Smurfs.Persistence.Encyclopedia.Repositories;
@@ -337,7 +338,9 @@ public static class ImportEncyclopedia
                     issues.Add(new("photoAssets", position, "Supply a unique hexadecimal SHA-256 digest."));
                 }
 
-                if (RelativePath(row.RelativePath) is not { } path || !paths.Add(path.ToUpperInvariant()))
+                if (RelativePath(row.RelativePath) is not { } path ||
+                    (path.StartsWith("Originals/", StringComparison.OrdinalIgnoreCase) && path.Count(c => c == '/') >= 2 &&
+                        !ManagedPhotoPath.IsValid(path)) || !paths.Add(path.ToUpperInvariant()))
                 {
                     issues.Add(new("photoAssets", position, "Supply a unique managed relative path without traversal."));
                 }

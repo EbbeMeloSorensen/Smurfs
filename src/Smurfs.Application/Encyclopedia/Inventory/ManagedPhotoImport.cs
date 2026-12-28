@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -198,7 +197,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
         var metadata = entry.Metadata;
         var relative = entry.Path.Replace('\\', '/');
         var identity = JsonSerializer.SerializeToUtf8Bytes(new { sourceId, relative, entry.Sha256, target });
-        var offset = metadata.UtcOffset;
+        var accepted = PhotoPlacementPolicy.Default.Decide(metadata).Accepted;
         return new RegisterPhoto.Command
         {
             OperationId = new Guid(SHA256.HashData(identity).AsSpan(0, 16)),
@@ -213,11 +212,10 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
             Orientation = metadata.Orientation,
             CameraMake = metadata.CameraMake,
             CameraModel = metadata.CameraModel,
-            DateTaken = metadata.DateTaken,
-            CaptureDate = metadata.CaptureDate,
-            DateTakenEvidence = metadata.CaptureDate == null ? null : "EXIF DateTimeOriginal: " + metadata.OriginalDateText,
-            UtcOffset = offset != null && TimeSpan.TryParse(offset.TrimStart('+'), CultureInfo.InvariantCulture, out var value)
-                ? value : null,
+            DateTaken = accepted.DateTaken,
+            CaptureDate = accepted.CaptureDate,
+            DateTakenEvidence = accepted.Evidence,
+            UtcOffset = accepted.UtcOffset,
             Latitude = metadata.Latitude,
             Longitude = metadata.Longitude,
             Altitude = metadata.Altitude,

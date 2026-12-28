@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MediatR;
+using Smurfs.Application.Encyclopedia.Inventory;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence;
 using Smurfs.Persistence.Encyclopedia.Repositories;
@@ -127,6 +128,11 @@ public static class RegisterPhoto
             PhotoImportSource? source = null;
             if (asset == null)
             {
+                if (!ManagedPhotoPath.IsValid(request.FilePath))
+                {
+                    return new(Error: "Supply a managed year, optional descriptive folder and filename under Originals.");
+                }
+
                 if (await repo.FindByRelativePathAsync(request.FilePath, cancellationToken) != null)
                 {
                     return new(Error: "The managed path is already occupied.", Conflict: true);
