@@ -83,3 +83,7 @@ Keep collection identity stable across folder moves. The catalog owns case-insen
 ## Source cleanup assessment
 
 Preserve import provenance independently of current source availability. Increment 5i estimates savings only for recorded source occurrences with verified managed originals. No disposition is inferred from absence. No deletion command or cleanup history is introduced.
+
+## Calendar uncertainty
+
+Increment 6a introduces [UncertainDate](../structural/index.md#uncertain-calendar-dates) for calendar evidence. A supplied period and an estimate with the same possible days remain distinguishable. Operators may specify plausible limits without a system-defined tolerance. Photo integration will need to preserve local time, offset, evidence and existing historical versions separately. No placement rule changes in this increment.

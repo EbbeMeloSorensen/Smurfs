@@ -207,6 +207,29 @@ Delete.Command identifies an existing Smurf by Id. The handler loads the entity 
 
 The authenticated API exposes DELETE /api/smurfs/{id} with no request body. The controller uses the existing result mapping, returning 200 on success and 400 if the Smurf is missing. DeleteSmurfTests verifies persisted removal, preservation of another Smurf and a shared pet, missing identifiers, and cancellation.
 
+## Uncertain calendar dates
+
+`Smurfs.Domain.Encyclopedia.UncertainDate` is an immutable calendar value. Use a nullable reference for a completely unknown date. The value carries no time of day, offset, evidence text or recording time. Those belong to the owning record.
+
+| Evidence | Factory | Inclusive possible days |
+| --- | --- | --- |
+| 1965 | `FromYear(1965)` | 1 January through 31 December 1965 |
+| July 1965 | `FromMonth(1965, 7)` | 1 through 31 July 1965 |
+| 14 July 1965 | `FromDate(day)` | Only that day |
+| A period | `Between(first, last)` | Both endpoints included |
+| Before the wedding | `Before(day)` | Through the previous day |
+| After the wedding | `After(day)` | From the next day |
+| On or before, on or after | `OnOrBefore(day)`, `OnOrAfter(day)` | Include the boundary day |
+| Circa 1965 | `Approximate(FromYear(1965))` | Both bounds unknown until supplied |
+
+`Precision` preserves the distinction between a calendar year and an explicit range spanning the same days. Value equality includes precision, both bounds and the nominal estimate. Open intervals normalize to inclusive bounds. For example, before 1 January 1965 equals on or before 31 December 1964.
+
+An estimate retains its original year, month or day in `NominalDate`. Any stated bounds must cover the whole nominal period. Either bound may be omitted. Factories reject reversed intervals, invalid calendar values, nested estimates, nominal ranges and exclusive boundaries beyond the representable calendar. Equal interval endpoints are valid.
+
+`ConfirmedYear` requires two known bounds in the same year. An estimated day bounded by the surrounding week can still establish a year. A nominal year alone cannot establish one for an approximate date.
+
+Increment 6a introduces the domain value only. `PhotoVersion.DateTaken` remains a nullable local timestamp. Persistence, native backup, API contracts, editing and physical placement continue to use existing values. See [comparing uncertain dates](../behavioral/index.md#comparing-uncertain-dates).
+
 ## Optional domain values
 
 Smurf.Birthday is a nullable DateTime. Infected is a nullable bool, and Gender is a nullable domain enum with Male and Female values. Null represents an unknown value. EF Core maps Gender to a nullable integer by convention. Both providers include migrations and matching snapshots for these properties.

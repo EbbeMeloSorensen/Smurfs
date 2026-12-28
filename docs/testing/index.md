@@ -85,3 +85,7 @@ Managed photo repository tests use migrated in-memory SQLite sessions to verify 
 ## Source cleanup assessment
 
 `PhotoAssetApiTests.Cleanup.cs` tests authenticated collection isolation, logical savings across duplicates, unchanged provenance, changed files, missing and corrupt originals, writer markers, hard links and rejection of `--apply`.
+
+## Calendar uncertainty
+
+Run `dotnet test tests/Smurf.Persistence.EFCore.AppData.UnitTest --filter FullyQualifiedName~UncertainDateTests` to check partial dates, leap years, open and exclusive bounds, estimates, confirmed years, structural equality and [interval comparisons](../behavioral/index.md#comparing-uncertain-dates). These unit tests use no database or system clock.

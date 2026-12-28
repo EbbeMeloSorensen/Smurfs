@@ -34,3 +34,29 @@ See the [WPF workflows](wpf.md) for [application lifetime](wpf.md#application-li
 ### Create a Smurf in WPF
 
 See the [WPF create workflow](wpf.md#create-a-smurf).
+
+## Comparing uncertain dates
+
+A photograph may belong to a year even when the evidence cannot establish it. Use [calendar bounds](../structural/index.md#uncertain-calendar-dates) to distinguish those questions.
+
+```csharp
+using Smurfs.Domain.Encyclopedia;
+
+var year = UncertainDate.FromYear(1965);
+var july = UncertainDate.FromMonth(1965, 7);
+var estimate = UncertainDate.Approximate(year,
+    new DateOnly(1963, 1, 1), new DateOnly(1967, 12, 31));
+
+bool possible = estimate.Overlaps(year);          // true
+bool established = estimate.IsDefinitelyWithin(year); // false
+bool knownYear = july.IsDefinitelyWithin(year);   // true
+bool possibleDay = july.CouldBe(new DateOnly(1965, 7, 14)); // true
+```
+
+Compare against the possible days of the search interval. An unknown bound imposes no restriction on that side. An unbounded estimate can overlap any year and cannot establish membership in a particular year. Wholly unknown dates are null and must be handled separately by the caller.
+
+Strict ordering requires a gap between the endpoints. Intervals that share a day overlap. Neither is definitely earlier or later. This partial ordering deliberately provides no automatic sort order.
+
+![Compare two inclusive intervals](../_generated/diagrams/behavioral/diagrams/uncertain-date.svg)
+
+[Diagram source](diagrams/uncertain-date.puml)

@@ -89,6 +89,26 @@ class Photo {
   +CreatedAt : DateTimeOffset
   +DeletedAt : DateTimeOffset?
 }
+enum DatePrecision {
+  Year
+  Month
+  Day
+  Range
+}
+class UncertainDate <<value object>> {
+  +Precision : DatePrecision
+  +EarliestDate : DateOnly?
+  +LatestDate : DateOnly?
+  +IsApproximate : bool
+  +ConfirmedYear : int?
+  +CouldBe(day : DateOnly) : bool
+  +Overlaps(other : UncertainDate) : bool
+  +IsDefinitelyWithin(interval : UncertainDate) : bool
+  +IsDefinitelyBefore(other : UncertainDate) : bool
+  +IsDefinitelyAfter(other : UncertainDate) : bool
+}
+UncertainDate ..> DatePrecision
+UncertainDate --> "0..1" UncertainDate : NominalDate
 class PhotoVersion {
   +RecordedAt : DateTimeOffset
   +SupersededAt : DateTimeOffset

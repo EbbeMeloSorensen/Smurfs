@@ -205,6 +205,8 @@ The operator can recursively inventory a source tree or inbox offline. Report re
 
 Report available original name, format, size, dimensions, camera, orientation, local capture time, offset and coordinates. Preserve raw evidence separately from corrections. Allow missing metadata and partial dates. Distinguish digitization from capture. Never invent precision or treat folder names as confirmed facts.
 
+The [uncertain date value](../structural/index.md#uncertain-calendar-dates) supports partial dates and explicit uncertainty bounds in the domain. Integration with photo versions remains planned.
+
 ### FR-049 Detect duplicates and retain provenance
 
 Group identical original bytes by full SHA-256 across paths. Store one verified copy and retain each distinct source occurrence with source identity, original relative path, filename and import time. Repeating the same occurrence adds nothing. Preserve distinct edited files. Future similarity suggestions require manual review.

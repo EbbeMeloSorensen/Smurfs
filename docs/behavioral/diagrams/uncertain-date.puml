@@ -1,0 +1,17 @@
+@startuml
+title Compare possible calendar days
+start
+if (Latest A and earliest B known and A ends before B starts?) then (yes)
+  :A is definitely before B;
+elseif (Earliest A and latest B known and A starts after B ends?) then (yes)
+  :A is definitely after B;
+else (otherwise)
+  :A and B overlap;
+  if (A satisfies every stated bound of B?) then (yes)
+    :A is definitely within B;
+  else (no)
+    :A may extend outside B;
+  endif
+endif
+stop
+@enduml

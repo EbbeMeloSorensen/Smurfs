@@ -14,11 +14,11 @@
     "FR-048": {
       "classification": "Functionality",
       "status": "Approved (owner request for increment 2 metadata extraction)",
-      "method": "Synthetic image fixtures and offline console smoke checks",
+      "method": "Synthetic image fixtures, offline console smoke checks and calendar value unit tests",
       "implementation": "Offline metadata extraction and candidate year in Smurfs.UI.Console.API",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture"],
-      "automated": ["IT-079", "IT-080", "IT-081"],
-      "note": "Persistent provenance and accepted placement are deferred."
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates"],
+      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150"],
+      "note": "UncertainDate supports partial and approximate dates independently of PhotoVersion."
     },
     "FR-049": {
       "classification": "Functionality",
@@ -1071,6 +1071,16 @@
       "path": "behavioral/api-console.md",
       "anchor": "repository-inventory"
     },
+    "uncertain-calendar-dates": {
+      "title": "Uncertain calendar dates",
+      "path": "structural/index.md",
+      "anchor": "uncertain-calendar-dates"
+    },
+    "comparing-uncertain-dates": {
+      "title": "Comparing uncertain dates",
+      "path": "behavioral/index.md",
+      "anchor": "comparing-uncertain-dates"
+    },
     "inventory-architecture": {
       "title": "Offline inventory adapters",
       "path": "structural/index.md",
@@ -2102,6 +2112,46 @@
       "title": "Block missing, damaged and pending originals",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Cleanup.cs",
       "symbol": "CleanupRejectsUnverifiedOriginals"
+    },
+    "IT-143": {
+      "title": "Verify year, month and day bounds including leap years",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
+      "symbol": "CalendarBoundsRespectPrecision"
+    },
+    "IT-144": {
+      "title": "Reject invalid dates and impossible exclusive bounds",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
+      "symbol": "RejectsInvalidCalendarValues"
+    },
+    "IT-145": {
+      "title": "Distinguish inclusive and exclusive open intervals",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
+      "symbol": "OpenBoundsRespectInclusivity"
+    },
+    "IT-146": {
+      "title": "Reject conflicting bounds and nested estimates",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
+      "symbol": "RejectsContradictoryEvidence"
+    },
+    "IT-147": {
+      "title": "Preserve nominal precision without inventing a tolerance",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
+      "symbol": "EstimatesPreserveNominalPrecision"
+    },
+    "IT-148": {
+      "title": "Distinguish possible overlap from definite containment and ordering",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
+      "symbol": "ComparisonUsesPossibleDays"
+    },
+    "IT-149": {
+      "title": "Compare date values including their original precision and estimates",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
+      "symbol": "EqualityPreservesEvidence"
+    },
+    "IT-150": {
+      "title": "Reject absent comparison operands",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/UncertainDateTests.cs",
+      "symbol": "ComparisonsRejectNull"
     },
     "IT-142": {
       "title": "Exclude hard-linked sources",
