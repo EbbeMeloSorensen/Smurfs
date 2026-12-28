@@ -245,11 +245,40 @@ public sealed partial class PhotoAssetApiTests
         }
     }
 
-    private async Task<PhotoPlacement> SeedRelocationAsync(DirectoryInfo root)
+    /// <summary>
+    /// Checks folder preservation through registration, placement lookup, verified relocation and readback.
+    /// </summary>
+    [Fact]
+    public async Task PreserveFolderAcrossYearCorrection()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var original = await SeedRelocationAsync(root, "Holiday in Italy");
+            MarkRepository(root.FullName);
+            await CorrectYearAsync(original, 1973);
+            var asset = (await _client.FindPhotoAssetsByHashesAsync([original.FileHash]))[original.FileHash];
+            Assert.Equal("Originals/1973/Holiday in Italy", asset.ExpectedFolder);
+            var preview = await RunRelocationAsync(root, original.AssetId, false);
+            Assert.Equal("Originals/1973/Holiday in Italy/Scan.tif", preview.Destination);
+            var moved = await RunRelocationAsync(root, original.AssetId, true);
+            Assert.Equal(preview.Destination, moved.Destination);
+            Assert.Equal(moved.Destination, (await _client.GetPlacementAsync(original.AssetId)).RelativePath);
+            Assert.Equal(File.ReadAllBytes(Path.Combine(root.FullName, original.RelativePath)),
+                File.ReadAllBytes(Path.Combine(root.FullName, moved.Destination)));
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    private async Task<PhotoPlacement> SeedRelocationAsync(DirectoryInfo root, string? folder = null)
     {
         var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
-        root.CreateSubdirectory("Originals/1975");
-        const string path = "Originals/1975/Scan.tif";
+        var directory = ManagedPhotoPath.Folder(1975, folder);
+        root.CreateSubdirectory(directory);
+        var path = directory + "/Scan.tif";
         File.WriteAllBytes(Path.Combine(root.FullName, path), bytes);
         var receipt = await _client.RegisterPhotoAsync(new RegisterPhoto.Command
         {

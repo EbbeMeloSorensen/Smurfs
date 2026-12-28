@@ -43,6 +43,19 @@ The console stores paths, names and IDs per API URL under `%LOCALAPPDATA%\Smurfs
 
 [Diagram source](diagrams/api-console-photo-sources.puml)
 
+## Placement policy
+
+The shared policy supports an optional four-digit year, one descriptive folder and an independent dating explanation. These are policy inputs in P04. The console does not yet expose the batch options. Current imports still choose a flat year folder for new files. Selecting a source directory never sets the destination folder.
+
+| Input for a new original | Accepted capture information |
+| --- | --- |
+| No year | Keep usable original evidence. An explanation can stand alone. |
+| Matching year | Keep finer calendar or timestamp precision and applicable offset. |
+| Missing or invalid original date with supplied year | Accept year precision only. Record the supplied year and identify invalid original text. |
+| Conflicting embedded year | Warn and accept the supplied year alone. Record the original value and append any explanation. |
+
+The policy retains raw metadata separately. A registered original keeps its accepted date, evidence, descriptive folder and current physical path. Differences in the incoming year or folder are reported separately. Collision suffixes apply to filenames within the chosen folder.
+
 ## Source selection
 
 `inventory-photos`, `import-photos` and `cleanup-photos` use the same selection. Choose the default, a named source or an absolute folder with its required options. Only files directly inside the selected directory are included by default. Add `--recursive` to include descendants. Use `--directory "1973/Holiday in Italy"` to start within the source. Both slash styles work. Omit the option for the source root. Absolute child paths, empty components, dot segments, parent traversal and linked escapes are rejected.
@@ -151,7 +164,7 @@ Use an existing absolute local directory outside the source tree. The console re
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Inbox" --repository-root "D:\Photos"
 ```
 
-The root alone works offline. Add `--repository` for authenticated catalog checks. Source and repository must be separate in both directions. The console rejects links and junctions in the configured paths and destination components, unsafe filenames and unexpected layouts. It checks files under `Originals/<year or UnknownYear>/<filename>`. Occupied filenames trigger the same checksum suffix rules as scan collisions, even when the file is absent from the catalog.
+The root alone works offline. Add `--repository` for authenticated catalog checks. Source and repository must be separate in both directions. The console rejects links and junctions in the configured paths and destination components, unsafe filenames and unexpected layouts. It accepts `Originals/<year or UnknownYear>/<filename>` and `Originals/<year or UnknownYear>/<one descriptive folder>/<filename>`. A year correction preserves the descriptive folder. Occupied filenames trigger the same checksum suffix rules as scan collisions, even when the file is absent from the catalog.
 
 | Entry field `localStatus` | Meaning |
 | --- | --- |

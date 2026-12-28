@@ -192,6 +192,8 @@ Send `X-Smurfs-Repository-Id` with the verified GUID on photo registration, sour
 
 ## Register a managed original
 
+New registrations require a managed path under Originals with a four-digit year or UnknownYear, optionally one portable descriptive folder, then a filename. Reserved device names and nested descriptive folders are rejected. Restore validates year-based managed paths and retains older short paths. Source occurrence paths remain independent and may have multiple directories.
+
 For the registration step of [UC-045](../requirements/use-cases.md#uc-045-import-local-originals), verify the original locally and retain a new operation GUID with the exact request before sending an authenticated `POST /api/photoregistrations`. The API receives metadata only. It cannot verify the local copy. Example request (illustrative digest):
 
 ```json
@@ -834,7 +836,7 @@ Source rows include nullable `sourceName`. The WebClient shows the name with an 
 
 Open **Photos**, filter by part of the recorded file path or title, and select the file path. **Managed original** identifies the asset by GUID and shows the path recorded with the photo version alongside the current repository-relative path. The file type, dimensions, size in bytes and SHA-256 come from the registered asset. The recorded photo fields below can differ from current asset data.
 
-Under **Current knowledge**, compare **Expected folder** with **Current managed path**. The expected folder uses the selected photo version’s `confirmedCaptureYear` or `Originals/UnknownYear` when its date spans years or lacks either bound. **Current** means those folders agree in the database. **Relocation pending** means they differ. Compare the managed path with File Explorer under your repository root or use [check-photos](api-console.md#check-photo-repository-integrity) to verify the bytes. This page never opens local files, serves image previews or relocates anything.
+Under **Current knowledge**, compare **Expected folder** with **Current managed path**. The expected folder uses the selected photo version’s `confirmedCaptureYear` or `Originals/UnknownYear` when its date spans years or lacks either bound. A descriptive folder already present in the registered path follows the year in the expected location. **Current** means those folders agree in the database. **Relocation pending** means they differ. Compare the managed path with File Explorer under your repository root or use [check-photos](api-console.md#check-photo-repository-integrity) to verify the bytes. This page never opens local files, serves image previews or relocates anything.
 
 **Import provenance** lists each recorded source occurrence with its original filename, source-relative path, collection GUID and import timestamp. Expand **Extracted metadata** for the recorded evidence. JSON is formatted for readability. Other text is displayed literally. Multiple rows can represent different filenames or collections that supplied the same original. Missing metadata and an empty occurrence list are shown explicitly.
 

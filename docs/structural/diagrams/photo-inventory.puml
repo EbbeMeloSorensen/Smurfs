@@ -22,6 +22,10 @@ component "Smurfs.Application" as App {
   class PhotoRelocation
   class PhotoRelocationResult
   class ManagedPhotoPath
+  class PhotoPlacementPolicy
+  class PhotoPlacementDecision
+  class RegisteredPhotoPlacement
+  class AcceptedPhotoCapture
   interface IPhotoRelocationCatalog
   interface IPhotoRelocationStorage
   interface IPhotoIntegritySource
@@ -115,7 +119,20 @@ Command ..> PhotoRelocation
 Command ..> IPhotoRelocationCatalog
 PhotoRelocation --> IPhotoRelocationCatalog
 PhotoRelocation --> IPhotoRelocationStorage
-PhotoRelocation ..> InventoryPreview
+PhotoRelocation ..> ManagedPhotoPath
+PhotoPlacementPolicy ..> ManagedPhotoPath
+PhotoPlacementPolicy ..> PhotoPlacementDecision
+PhotoPlacementPolicy ..> RegisteredPhotoPlacement
+PhotoPlacementPolicy ..> PhotoMetadata
+PhotoPlacementPolicy ..> AcceptedPhotoCapture
+PhotoPlacementPolicy ..> CalendarRow
+PhotoPlacementDecision ..> ManagedPhotoPath
+PhotoPlacementDecision ..> PhotoMetadata
+PhotoPlacementDecision ..> AcceptedPhotoCapture
+RegisteredPhotoPlacement ..> AcceptedPhotoCapture
+AcceptedPhotoCapture ..> CalendarRow
+InventoryPreview ..> PhotoPlacementPolicy
+ManagedPhotoImport ..> PhotoPlacementPolicy
 PhotoRelocation ..> SwitchPhotoPath
 PhotoRelocation ..> PhotoPlacement
 PhotoRelocation ..> PhotoRelocationResult
@@ -181,7 +198,7 @@ SmurfsApiClient ..> PhotoAssetDto : decodes
 IPhotoInventoryCatalog ..> PhotoAssetDto : returns
 RepositoryInventory --> IPhotoInventoryCatalog
 RepositoryInventory --> PhotoInventory
-RepositoryInventory ..> InventoryPreview : candidates
+RepositoryInventory ..> PhotoPlacementPolicy : candidates
 RepositoryInventory ..> InventoryEntry
 RepositoryInventory ..> InventorySummary
 RepositoryInventory ..> RepositoryMatch
@@ -204,7 +221,7 @@ Reader ..> CalendarRow
 CalendarRow ..> UncertainDate
 PhotoMetadata ..> CalendarRow
 PhotoDto ..> CalendarRow
-PhotoAssetLookup ..> InventoryPreview : expected folder
+PhotoAssetLookup ..> ManagedPhotoPath : expected folder
 PhotoAssetLookup ..> PhotoAssetDto
 IPhotoInventorySource ..> InventoryFile : visits
 IPhotoMetadataReader ..> PhotoMetadata : returns
@@ -229,7 +246,7 @@ LocalPhotoRepository ..> InventoryEntry
 Command ..> PhotoCopy
 PhotoCopy --> PhotoInventory
 PhotoCopy --> IPhotoPublisher
-PhotoCopy ..> InventoryPreview
+PhotoCopy ..> PhotoPlacementPolicy
 PhotoCopy ..> InventoryEntry
 PhotoCopy ..> OriginalStatus
 PhotoCopy ..> PhotoCopyResult

@@ -371,6 +371,7 @@ public sealed class ScopedDataTests
             snapshot with { PhotoImportSources = null },
             snapshot with { FormatVersion = 6 },
             snapshot with { PhotoAssets = [original with { RelativePath = "../escape" }] },
+            snapshot with { PhotoAssets = [original with { RelativePath = "Originals/1973/NUL/Scan.jpg" }] },
             snapshot with { PhotoAssets = [original with { FileHash = "invalid" }] },
             snapshot with { PhotoAssets = [original with { FileSize = -1 }] },
             snapshot with { PhotoAssets = [original, duplicate] },

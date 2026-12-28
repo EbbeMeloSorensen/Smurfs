@@ -217,6 +217,8 @@ Group identical original bytes by full SHA-256 across paths. Store one verified 
 
 Require one shared repository GUID per database and managed root. Authenticate initialization of an empty pair. Resume incomplete setup with its original GUID. Verify the marker on reconnect and before managed operations, including root overrides. Reject mismatches without replacing either identity. Allow explicit adoption only after complete verification of legacy originals.
 
+For new originals accept an optional year from 0001 through 9999, one descriptive folder and independent free-text dating evidence. Keep matching precision. For conflicting dates warn and use the supplied year alone while preserving the original evidence. Do not change an existing registration when adding provenance.
+
 Preview destinations and import by verified copy. Use the accepted capture year or UnknownYear. Preserve original names and extensions. On a collision with different bytes, suffix the incoming stem with checksum characters and extend as needed. Never overwrite another image. Report successes, duplicates, uncertain metadata and failures.
 
 ### FR-051 Correct metadata and reconcile locations

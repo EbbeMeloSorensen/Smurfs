@@ -204,6 +204,15 @@ test("shows named collections and preserves unnamed source identities", async ()
     expect(screen.getByText("2 occurrences of this original in 2 source collections.")).toBeInTheDocument();
 });
 
+test("keeps the registered descriptive folder when the accepted year changes", async () => {
+    photos.details.mockResolvedValue({ ...managed, dateTaken: null, confirmedCaptureYear: 1975 });
+    photos.asset.mockResolvedValue({ ...asset, relativePath: "Originals/1973/Family holiday/Scan.tif" });
+    photos.sources.mockResolvedValue([]);
+    openPhotos("/photos/1");
+    expect(await screen.findByText("Originals/1975/Family holiday")).toBeInTheDocument();
+    expect(await screen.findByText("Relocation pending")).toBeInTheDocument();
+});
+
 test("uses the confirmed calendar year for managed placement without a timestamp", async () => {
     photos.details.mockResolvedValue({ ...managed, dateTaken: null, confirmedCaptureYear: 1975 });
     photos.asset.mockResolvedValue({ ...asset, relativePath: "Originals/1975/Scan.tif" });

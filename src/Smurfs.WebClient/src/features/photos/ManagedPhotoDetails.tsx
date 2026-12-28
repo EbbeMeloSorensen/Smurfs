@@ -76,9 +76,11 @@ export default function ManagedPhotoDetails({ assetId, photo, historical }: {
     const year = photo.confirmedCaptureYear === undefined
         ? photo.dateTaken?.slice(0, 4)
         : photo.confirmedCaptureYear?.toString().padStart(4, "0");
-    const expected = "Originals/" + (year || "UnknownYear");
     const location = asset.data?.relativePath ?? photo.managedRelativePath;
-    const directory = location?.replace(/\\/g, "/").split("/").slice(0, -1).join("/");
+    const parts = location?.replace(/\\/g, "/").split("/");
+    const folder = parts?.length === 4 && parts[0].toLowerCase() === "originals" ? "/" + parts[2] : "";
+    const expected = "Originals/" + (year || "UnknownYear") + folder;
+    const directory = parts?.slice(0, -1).join("/");
     const matches = directory?.toLowerCase() === expected.toLowerCase();
 
     return <section className="photo-managed" aria-label="Repository details">

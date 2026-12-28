@@ -176,6 +176,8 @@ public sealed partial class PhotoAssetApiTests : IAsyncLifetime
         foreach (var invalid in new[]
         {
             Registration(Guid.Empty),
+            Registration(Guid.NewGuid(), path: "Originals/1973/COM1/file.jpg", hash: 'e'),
+            Registration(Guid.NewGuid(), path: "Originals/1973/one/two/file.jpg", hash: 'e'),
             Registration(Guid.NewGuid(), original: "../Scan.jpg"),
             Registration(Guid.NewGuid(), path: @"C:\root\Scan.jpg"),
             Registration(Guid.NewGuid(), hash: 'z'),

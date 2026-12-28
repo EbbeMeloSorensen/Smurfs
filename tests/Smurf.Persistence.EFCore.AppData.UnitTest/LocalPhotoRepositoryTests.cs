@@ -103,7 +103,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
     [InlineData("Originals/2020/file.jpg:stream")]
     [InlineData(@"Originals\2020\NUL.jpg")]
     [InlineData("Originals/2020/name.")]
-    [InlineData("Originals/2020/dir/file.jpg")]
+    [InlineData("Originals/2020/dir/nested/file.jpg")]
     [InlineData("Other/2020/file.jpg")]
     public void RefusesUnsafeDestinations(string path)
     {
