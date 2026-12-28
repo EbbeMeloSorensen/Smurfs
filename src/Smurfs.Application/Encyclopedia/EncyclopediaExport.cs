@@ -40,10 +40,18 @@ public sealed record EncyclopediaExport(
         /// Exports calendar-only evidence. Exact camera timestamps remain in DateTaken.
         /// </summary>
         public static CaptureDateRow? FromVersion(PhotoVersion version) =>
-            version.DateTaken == null && version.CaptureDate is { } date
-                ? new(date.Precision.ToString(), date.EarliestDate, date.LatestDate,
-                    date.NominalYear, date.NominalMonth, date.NominalDay)
-                : null;
+            version.DateTaken == null && version.CaptureDate is { } date ? FromDate(date) : null;
+
+        /// <summary>
+        /// Encodes the supplied calendar evidence without manufacturing a time of day.
+        /// </summary>
+        public static CaptureDateRow FromDate(UncertainDate date) =>
+            new(date.Precision.ToString(), date.EarliestDate, date.LatestDate,
+                date.NominalYear, date.NominalMonth, date.NominalDay);
+
+        internal static int? ConfirmedYear(DateTime? localTime, CaptureDateRow? calendar) =>
+            localTime is { } timestamp ? UncertainDate.FromDate(DateOnly.FromDateTime(timestamp)).ConfirmedYear
+                : calendar?.ToDate().ConfirmedYear;
 
         internal UncertainDate ToDate()
         {

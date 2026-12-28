@@ -86,6 +86,10 @@ Managed photo repository tests use migrated in-memory SQLite sessions to verify 
 
 `PhotoAssetApiTests.Cleanup.cs` tests authenticated collection isolation, logical savings across duplicates, unchanged provenance, changed files, missing and corrupt originals, writer markers, hard links and rejection of `--apply`.
 
+## Confirmed capture year
+
+`PhotoAssetApiTests.ConfirmedYear.cs` compares offline preview, authenticated inventory, physical copies, source provenance and [verified relocation](../behavioral/api-console.md#confirmed-capture-year) on temporary TIFFs and migrated SQLite. It tests partial and impossible EXIF dates, local time across a UTC year boundary, bounded estimates, historical views and rejection of an unconfirmed target. `Photos.test.tsx` checks the expected folder for an accepted year without a timestamp.
+
 ## Photo date API
 
 `PhotoAssetApiTests.CaptureDates.cs` uses authenticated HTTP requests and migrated SQLite storage to check [dated registrations and corrections](../behavioral/http-api.md#record-and-correct-uncertain-capture-dates). Coverage includes list and detail versions at the exact correction instant, stale requests, unknown clock time, evidence-only changes, legacy omissions, explicit clearing, invalid input, managed retries and unchanged source metadata.

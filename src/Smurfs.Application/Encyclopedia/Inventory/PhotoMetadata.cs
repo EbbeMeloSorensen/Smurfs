@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Smurfs.Application.Encyclopedia.Inventory;
 
 /// <summary>
@@ -41,9 +43,15 @@ public sealed record PhotoMetadata(string Status, string? Format = null)
     public string? OriginalDateText { get; init; }
 
     /// <summary>
-    /// Candidate year from capture evidence only.
+    /// Calendar-only evidence from a partial original capture date.
     /// </summary>
-    public int? CaptureYear { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EncyclopediaExport.CaptureDateRow? CaptureDate { get; init; }
+
+    /// <summary>
+    /// Year established by the original local timestamp or both possible calendar bounds.
+    /// </summary>
+    public int? CaptureYear => EncyclopediaExport.CaptureDateRow.ConfirmedYear(DateTaken, CaptureDate);
 
     /// <summary>
     /// Original camera offset text.

@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using MediatR;
+using Smurfs.Application.Encyclopedia.Inventory;
 using Smurfs.Domain.Encyclopedia;
 using Smurfs.Persistence;
 
@@ -8,7 +10,14 @@ namespace Smurfs.Application.Encyclopedia;
 /// Describes a managed original without disclosing a local repository root or reading the file.
 /// </summary>
 public sealed record PhotoAssetDto(Guid Id, DateTimeOffset CreatedAt, string RelativePath, string FileHash,
-    long FileSize, string FileType, int? Width, int? Height, int? Orientation, string? CameraMake, string? CameraModel);
+    long FileSize, string FileType, int? Width, int? Height, int? Orientation, string? CameraMake, string? CameraModel)
+{
+    /// <summary>
+    /// Gets the expected folder in inventory batches for a uniquely linked active photo.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ExpectedFolder { get; init; }
+}
 
 /// <summary>
 /// Describes one occurrence of an original in a source collection.
@@ -97,7 +106,12 @@ public sealed class PhotoAssetLookup(IUnitOfWorkFactory factory) :
     {
         await using var unit = factory.CreateUnitOfWork();
         var matches = await unit.PhotoAssets.FindByHashesAsync(request.FileHashes, cancellationToken);
-        return matches.Values.OrderBy(asset => asset.FileHash, StringComparer.Ordinal).Select(Map).ToArray();
+        var years = await unit.PhotoAssets.GetCaptureYearsAsync(matches.Values.Select(asset => asset.Id), cancellationToken);
+        return matches.Values.OrderBy(asset => asset.FileHash, StringComparer.Ordinal)
+            .Select(asset => Map(asset) with
+            {
+                ExpectedFolder = years.TryGetValue(asset.Id, out var year) ? InventoryPreview.Folder(year) : null
+            }).ToArray();
     }
 
     /// <inheritdoc />

@@ -21,6 +21,7 @@ Disk -> Journal : Lock repository and validate checkpoint scope
 Command -> Import : RunAsync
 Import -> Journal : Read pending command
 Import -> Plan : PlanAsync reserving pending destination
+Plan -> Plan : Use confirmed EXIF year for new files and registered paths for known bytes
 Plan -> Disk : Check separate trees and physical matches
 Plan -> Client : Check digests, destinations and occurrences
 Client -> API : Authenticated catalog lookups

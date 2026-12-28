@@ -15,7 +15,7 @@ end
 Command -> Move : RunAsync
 Move -> Client : GetPlacementAsync
 Client -> API : GET asset placement
-API --> Client : Path, expected bytes, capture year and current archive ID
+API --> Client : Path, expected bytes, confirmed capture year and current archive ID
 Move -> Disk : Verify registered original
 alt already in current year
   Move --> Command : current

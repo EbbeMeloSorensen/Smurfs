@@ -73,7 +73,10 @@ export default function ManagedPhotoDetails({ assetId, photo, historical }: {
     const asset = useAssetData(assetId, agent.Photos.asset);
     const sources = useAssetData(assetId, agent.Photos.sources);
     // Camera dates are local wall times. Browser time zones must not move January 1 into the prior year.
-    const expected = "Originals/" + (photo.dateTaken?.slice(0, 4) || "UnknownYear");
+    const year = photo.confirmedCaptureYear === undefined
+        ? photo.dateTaken?.slice(0, 4)
+        : photo.confirmedCaptureYear?.toString().padStart(4, "0");
+    const expected = "Originals/" + (year || "UnknownYear");
     const location = asset.data?.relativePath ?? photo.managedRelativePath;
     const directory = location?.replace(/\\/g, "/").split("/").slice(0, -1).join("/");
     const matches = directory?.toLowerCase() === expected.toLowerCase();

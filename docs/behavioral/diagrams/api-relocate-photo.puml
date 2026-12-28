@@ -19,7 +19,7 @@ else authenticated
     Handler --> API : Current placement or absent
     API --> Caller : 200 or 404
   else conditional update
-    Handler -> Handler : Check archive, old path, bytes and year candidates
+    Handler -> Handler : Check archive, old path, bytes and confirmed year candidates
     opt valid current request
       Handler -> Assets : TryUpdateRelativePathAsync guarded by active archive and old path
       Assets --> Handler : Updated or stale or occupied

@@ -257,7 +257,7 @@ An estimate retains its original year, month or day in `NominalDate`. Any stated
 
 `ConfirmedYear` requires two known bounds in the same year. An estimated day bounded by the surrounding week can still establish a year. A nominal year alone cannot establish one for an approximate date.
 
-Increment 6b adds [photo version storage](#photo-capture-date-storage) and native backup. Increment 6c shares the calendar representation between [photo requests and responses](../behavioral/http-api.md#record-and-correct-uncertain-capture-dates) and format 8 backups. The WebClient editor and placement logic still use the existing timestamp contract. See [comparing uncertain dates](../behavioral/index.md#comparing-uncertain-dates).
+Increment 6b adds [photo version storage](#photo-capture-date-storage) and native backup. Increment 6c shares the calendar representation between [photo requests and responses](../behavioral/http-api.md#record-and-correct-uncertain-capture-dates) and format 8 backups. Increment 6d uses [confirmed capture years](../behavioral/api-console.md#confirmed-capture-year) in inventory, import, placement checks and verified relocation. The WebClient displays the expected folder for the selected version. Editing calendar dates in the WebClient remains separate. See [comparing uncertain dates](../behavioral/index.md#comparing-uncertain-dates).
 
 ## Optional domain values
 

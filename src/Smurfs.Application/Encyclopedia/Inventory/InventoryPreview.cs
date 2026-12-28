@@ -46,9 +46,12 @@ internal sealed class InventoryPreview(bool planDestinations)
         return new InventoryEntry(file.Path, file.FileName, file.SizeBytes, metadata, sha256, duplicateOf, destination);
     }
 
+    internal static string Folder(int? year) =>
+        "Originals/" + (year?.ToString("D4", CultureInfo.InvariantCulture) ?? "UnknownYear");
+
     internal static IEnumerable<string> Candidates(string name, int? year, string hash, bool numericFallback = true)
     {
-        var folder = "Originals/" + (year?.ToString("D4", CultureInfo.InvariantCulture) ?? "UnknownYear") + "/";
+        var folder = Folder(year) + "/";
         yield return folder + name;
 
         var stem = Path.GetFileNameWithoutExtension(name);

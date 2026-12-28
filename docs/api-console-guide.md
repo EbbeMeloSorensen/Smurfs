@@ -406,18 +406,26 @@ Expect exit 1, two verified originals and one `duplicate` at `Extra.gif`. The co
 
 ### Relocate the tutorial original
 
-Use the disposable database and `$root` after completing the previous checks. The following exercise records a fictional capture date for the first GIF from step 6. Keep the same Terminal A open. If necessary, recover `$receipt` from the saved registration operation before continuing.
+Use the disposable database and `$root` after completing the previous checks. The following exercise records a fictional capture month for the first GIF from step 6. The month establishes a year without assuming a day or time. Keep the same Terminal A open. If necessary, recover `$receipt` from the saved registration operation before continuing.
 
 ```powershell
 $assetId = $receipt.photoAssetId
 $photoUrl = "${base}api/photos/$($receipt.photoId)"
 $photo = Invoke-RestMethod -Uri $photoUrl -Headers $headers -ErrorAction Stop
-$edit = @{ expectedArchiveId = $photo.archiveId; filePath = $photo.filePath; title = $photo.title; fileHash = $photo.fileHash; fileSize = $photo.fileSize; fileType = $photo.fileType; dateTaken = '1973-06-01T12:00:00' } | ConvertTo-Json
+$edit = @{ expectedArchiveId = $photo.archiveId; filePath = $photo.filePath; title = $photo.title; fileHash = $photo.fileHash; fileSize = $photo.fileSize; fileType = $photo.fileType; captureDate = @{ precision = 'Month'; earliestDate = '1973-06-01'; latestDate = '1973-06-30' }; dateTakenEvidence = 'June holiday album' } | ConvertTo-Json -Depth 4
 Invoke-RestMethod -Method Post -Uri "$photoUrl/versions" -Headers $headers -ContentType 'application/json' -Body $edit -ErrorAction Stop
 dotnet $app relocate-photo --asset-id $assetId --repository-root $root
 ```
 
-Expect `pending`, with the current path under `UnknownYear` and the proposed path `Originals/1973/Photo.gif`. Check the paths before applying.
+The correction leaves the original in place. To inspect the two locations, run the following command using the same preview arguments from step 5.
+
+```powershell
+dotnet $app @preview --repository-root $root | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.repository.photoAssetId -eq $assetId } | Select-Object path, suggestedDestination, @{n='expected';e={$_.repository.expectedFolder}}, @{n='pending';e={$_.repository.relocationPending}}
+```
+
+Look for `Originals/1973` and `True` beside the existing path. An estimate spanning 1972 through 1974 would leave the [expected folder](behavioral/api-console.md#confirmed-capture-year) at `Originals/UnknownYear`.
+
+For the relocation preview expect `pending`, with the current path under `UnknownYear` and the proposed path `Originals/1973/Photo.gif`. Check the paths before applying.
 
 ```powershell
 dotnet $app relocate-photo --asset-id $assetId --repository-root $root --apply
@@ -573,6 +581,7 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 
 | Field or status | How to interpret it |
 | --- | --- |
+| `repository.expectedFolder` | Folder derived from the accepted catalog date. Compare it with the current location using `repository.relocationPending`. |
 | `metadata.status` | `read` or `partial` can produce a suggested path. Inspect incomplete metadata before accepting the year. |
 | `registered` | Digest and size match. Verify the actual managed file before relying on it. |
 | `new` | A destination is proposed. No file or registration is created. |

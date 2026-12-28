@@ -214,6 +214,8 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
             CameraMake = metadata.CameraMake,
             CameraModel = metadata.CameraModel,
             DateTaken = metadata.DateTaken,
+            CaptureDate = metadata.CaptureDate,
+            DateTakenEvidence = metadata.CaptureDate == null ? null : "EXIF DateTimeOriginal: " + metadata.OriginalDateText,
             UtcOffset = offset != null && TimeSpan.TryParse(offset.TrimStart('+'), CultureInfo.InvariantCulture, out var value)
                 ? value : null,
             Latitude = metadata.Latitude,

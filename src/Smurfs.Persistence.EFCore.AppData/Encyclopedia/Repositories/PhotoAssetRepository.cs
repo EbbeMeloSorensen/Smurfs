@@ -32,6 +32,25 @@ internal sealed class PhotoAssetRepository(DataContext context) : IPhotoAssetRep
         return ids.Count == 1 ? ids[0] : null;
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, int?>> GetCaptureYearsAsync(IEnumerable<Guid> assetIds, CancellationToken cancellationToken)
+    {
+        var years = new Dictionary<Guid, int?>();
+        foreach (var batch in assetIds.Distinct().Chunk(500))
+        {
+            var versions = await context.PhotoVersions.AsNoTracking()
+                .Where(v => v.PhotoAssetId.HasValue && batch.Contains(v.PhotoAssetId.Value) &&
+                    v.Photo.DeletedAt == null && v.SupersededAt == DateTimeOffset.MaxValue)
+                .ToListAsync(cancellationToken);
+            foreach (var group in versions.GroupBy(v => v.PhotoAssetId!.Value).Where(g => g.Count() == 1))
+            {
+                years.Add(group.Key, group.Single().CaptureDate?.ConfirmedYear);
+            }
+        }
+
+        return years;
+    }
+
     public async Task AddAsync(PhotoAsset asset, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

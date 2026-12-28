@@ -8,7 +8,9 @@ using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
 using MetadataExtractor.Formats.WebP;
 using MetadataExtractor.Util;
+using Smurfs.Application.Encyclopedia;
 using Smurfs.Application.Encyclopedia.Inventory;
+using Smurfs.Domain.Encyclopedia;
 using MetadataDirectory = MetadataExtractor.Directory;
 
 namespace Smurfs.Infrastructure.Photos;
@@ -41,7 +43,7 @@ public sealed class PhotoMetadataReader : IPhotoMetadataReader
             var original = exif?.GetString(ExifDirectoryBase.TagDateTimeOriginal)?.Trim();
             var (width, height) = Dimensions(directories, camera, exif);
             var taken = LocalTime(original);
-            var year = taken?.Year ?? PartialYear(original);
+            var calendar = taken == null ? PartialDate(original) : null;
             var incomplete = directories.Any(directory => directory.HasError) || (original != null && taken == null);
             return new PhotoMetadata(incomplete ? "partial" : "read", format)
             {
@@ -52,7 +54,7 @@ public sealed class PhotoMetadataReader : IPhotoMetadataReader
                 Orientation = Number(camera, ExifDirectoryBase.TagOrientation),
                 DateTaken = taken,
                 OriginalDateText = original,
-                CaptureYear = year,
+                CaptureDate = calendar == null ? null : EncyclopediaExport.CaptureDateRow.FromDate(calendar),
                 UtcOffset = exif?.GetString(ExifDirectoryBase.TagTimeZoneOriginal)?.Trim(),
                 DateDigitized = LocalTime(exif?.GetString(ExifDirectoryBase.TagDateTimeDigitized)?.Trim()),
                 Latitude = location?.Latitude is >= -90 and <= 90 ? location.Value.Latitude : null,
@@ -68,15 +70,57 @@ public sealed class PhotoMetadataReader : IPhotoMetadataReader
         }
     }
 
-    private static int? PartialYear(string? text)
+    private static UncertainDate? PartialDate(string? text)
     {
-        if (text == null || text.Length < 4 || (text.Length > 4 && text[4] != ':'))
+        if (text == null)
         {
             return null;
         }
 
-        return int.TryParse(text.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var year)
-            && year > 0 ? year : null;
+        // EXIF permits spaces for missing components. A zero month or day also occurs in scans.
+        var date = text.Length > 10 ? text[..10] : text;
+        if (text.Length > 10)
+        {
+            var clock = text[11..].Split(':');
+            if (text[10] != ' ' || clock.Length > 3 || Component(clock, 0) is < 0 or > 23 ||
+                Component(clock, 1) is < 0 or > 59 || Component(clock, 2) is < 0 or > 59)
+            {
+                return null;
+            }
+        }
+
+        var parts = date.Split(':');
+        if (parts.Length > 3 || parts[0].Length != 4 ||
+            !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var year) || year == 0)
+        {
+            return null;
+        }
+
+        var month = Component(parts, 1);
+        var day = Component(parts, 2);
+        if (month == 0 && day == 0)
+        {
+            return UncertainDate.FromYear(year);
+        }
+
+        if (month is < 1 or > 12 || day < 0 || day > DateTime.DaysInMonth(year, month))
+        {
+            return null;
+        }
+
+        return day == 0 ? UncertainDate.FromMonth(year, month) : UncertainDate.FromDate(new DateOnly(year, month, day));
+    }
+
+    private static int Component(string[] parts, int index)
+    {
+        if (index >= parts.Length || string.IsNullOrWhiteSpace(parts[index]))
+        {
+            return 0;
+        }
+
+        var value = parts[index];
+        return value.Length == 2 && int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            ? number : -1;
     }
 
     private static DateTime? LocalTime(string? text) =>

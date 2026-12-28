@@ -81,6 +81,11 @@ public sealed class PhotoDto
     public EncyclopediaExport.CaptureDateRow? CaptureDate { get; init; }
 
     /// <summary>
+    /// Gets the placement year established by the selected version, including a historical snapshot.
+    /// </summary>
+    public int? ConfirmedCaptureYear => EncyclopediaExport.CaptureDateRow.ConfirmedYear(DateTaken, CaptureDate);
+
+    /// <summary>
     /// Gets the supporting evidence recorded on this version.
     /// </summary>
     public string? DateTakenEvidence { get; init; }

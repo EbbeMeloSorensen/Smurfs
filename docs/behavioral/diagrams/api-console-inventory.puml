@@ -18,7 +18,7 @@ loop Directory entries
     Inventory -> Reader : Read(stream)
     Reader -> Library : Detect format and read metadata
     Library --> Reader : Tags or parsing issue
-    Reader --> Inventory : PhotoMetadata
+    Reader --> Inventory : Original time or partial calendar evidence and confirmed year
     Inventory -> Hash : ComputeSha256(stream)
     Hash -> Hash : Rewind and hash all bytes
     Hash --> Inventory : Full digest

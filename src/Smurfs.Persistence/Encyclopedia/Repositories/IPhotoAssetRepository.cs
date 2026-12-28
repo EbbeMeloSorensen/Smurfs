@@ -47,6 +47,11 @@ public interface IPhotoAssetRepository
     Task<Guid?> FindActivePhotoAsync(Guid assetId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Maps each uniquely linked asset to its current confirmed year. An unknown year retains a null entry.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, int?>> GetCaptureYearsAsync(IEnumerable<Guid> assetIds, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Stages an asset for the next unit of work commit.
     /// </summary>
     Task AddAsync(PhotoAsset asset, CancellationToken cancellationToken = default);

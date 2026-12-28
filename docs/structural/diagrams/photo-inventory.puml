@@ -4,7 +4,13 @@ set namespaceSeparator none
 skinparam componentStyle uml2
 skinparam classAttributeIconSize 0
 title Photo inventory, copying, managed import and integrity checking
+component "Smurfs.Domain" as Domain {
+  class UncertainDate
+}
 component "Smurfs.Application" as App {
+  class "EncyclopediaExport.CaptureDateRow" as CalendarRow
+  class PhotoAssetLookup
+  class PhotoDto
   class PhotoCleanup
   class CleanupOriginal
   class CleanupFinding
@@ -182,6 +188,13 @@ FS .up.|> IPhotoInventorySource
 Reader .up.|> IPhotoMetadataReader
 FS ..> InventoryFile : creates
 Reader ..> PhotoMetadata : returns
+Reader ..> UncertainDate : partial EXIF
+Reader ..> CalendarRow
+CalendarRow ..> UncertainDate
+PhotoMetadata ..> CalendarRow
+PhotoDto ..> CalendarRow
+PhotoAssetLookup ..> InventoryPreview : expected folder
+PhotoAssetLookup ..> PhotoAssetDto
 IPhotoInventorySource ..> InventoryFile : visits
 IPhotoMetadataReader ..> PhotoMetadata : returns
 PhotoInventory --> IPhotoInventorySource

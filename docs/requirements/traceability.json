@@ -16,8 +16,8 @@
       "status": "Approved (owner request for increment 2 metadata extraction)",
       "method": "Synthetic image fixtures, offline console smoke checks and calendar value unit tests",
       "implementation": "Offline metadata extraction and candidate year in Smurfs.UI.Console.API",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates", "photo-capture-date-storage", "calendar-dates-in-native-backups", "photo-capture-api"],
-      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150", "IT-151", "IT-152", "IT-153", "IT-154", "IT-155", "IT-156", "IT-157", "IT-158"],
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "uncertain-calendar-dates", "comparing-uncertain-dates", "photo-capture-date-storage", "calendar-dates-in-native-backups", "photo-capture-api", "confirmed-capture-year"],
+      "automated": ["IT-079", "IT-080", "IT-081", "IT-143", "IT-144", "IT-145", "IT-146", "IT-147", "IT-148", "IT-149", "IT-150", "IT-151", "IT-152", "IT-153", "IT-154", "IT-155", "IT-156", "IT-157", "IT-158", "IT-159"],
       "note": "PhotoVersion preserves partial and approximate dates. Photo editor support is deferred."
     },
     "FR-049": {
@@ -34,8 +34,8 @@
       "status": "Proposed",
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Verified copying, managed registration and retry checks",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import", "import-recovery"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123"],
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import", "import-recovery", "confirmed-capture-year"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160"],
       "note": "Import coordinates local publication and atomic API registration per occurrence."
     },
     "FR-051": {
@@ -43,8 +43,8 @@
       "status": "Proposed",
       "method": "Domain, SQLite and authenticated console relocation tests",
       "implementation": "Verified relocation with conditional path switching and retained asset identity",
-      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "photo-relocation", "switch-photo-location"],
-      "automated": ["IT-087", "IT-088", "IT-089", "IT-091", "IT-096", "IT-128", "IT-129", "IT-130", "IT-131", "IT-132"],
+      "design": ["photo-management", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "photo-relocation", "switch-photo-location", "confirmed-capture-year"],
+      "automated": ["IT-087", "IT-088", "IT-089", "IT-091", "IT-096", "IT-128", "IT-129", "IT-130", "IT-131", "IT-132", "IT-160", "IT-161", "WT-087"],
       "note": "Earlier views retain recorded paths and resolve the current asset location. File delivery remains separate."
     },
     "FR-052": {
@@ -1100,6 +1100,11 @@
       "title": "Offline inventory adapters",
       "path": "structural/index.md",
       "anchor": "offline-photo-inventory"
+    },
+    "confirmed-capture-year": {
+      "title": "Confirmed capture year",
+      "path": "behavioral/api-console.md",
+      "anchor": "confirmed-capture-year"
     },
     "photo-relocation": {
       "title": "Relocate a photo original",
@@ -2192,6 +2197,26 @@
       "title": "Protect managed registration retries and original evidence",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.CaptureDates.cs",
       "symbol": "CaptureDateRegistrationProtectsRetries"
+    },
+    "IT-159": {
+      "title": "Preserve partial EXIF dates through inventory and import",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ConfirmedYear.cs",
+      "symbol": "ConfirmedYearSurvivesImport"
+    },
+    "IT-160": {
+      "title": "Reconcile confirmed placement with conflicting source evidence",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ConfirmedYear.cs",
+      "symbol": "ConfirmedYearReconcilesCatalogAndSource"
+    },
+    "IT-161": {
+      "title": "Require both bounds in one year for placement",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ConfirmedYear.cs",
+      "symbol": "ConfirmedYearRequiresBothBounds"
+    },
+    "WT-087": {
+      "title": "Display a confirmed folder without a camera timestamp",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "uses the confirmed calendar year for managed placement without a timestamp"
     },
     "IT-158": {
       "title": "Reject conflicting or malformed dates before writing",

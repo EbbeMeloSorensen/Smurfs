@@ -26,7 +26,8 @@ public interface IPhotoInventoryCatalog
 /// <summary>
 /// Describes the registered original or proposed placement. A null source status means no occurrence check was made.
 /// </summary>
-public sealed record RepositoryMatch(string Status, Guid? PhotoAssetId, bool? SourceRecorded, bool DestinationCollision);
+public sealed record RepositoryMatch(string Status, Guid? PhotoAssetId, bool? SourceRecorded, bool DestinationCollision,
+    string? ExpectedFolder = null, bool? RelocationPending = null);
 
 /// <summary>
 /// Counts distinct registered and proposed originals separately from source file occurrences.
@@ -154,7 +155,11 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
                         }
                     }
 
-                    match = new("registered", asset.Id, recorded, false);
+                    var folder = asset.ExpectedFolder;
+                    var path = asset.RelativePath.Replace('\\', '/');
+                    match = new("registered", asset.Id, recorded, false, folder,
+                        folder == null ? null : !string.Equals(Path.GetDirectoryName(path)?.Replace('\\', '/'), folder,
+                            StringComparison.OrdinalIgnoreCase));
                 }
             }
             else

@@ -63,7 +63,7 @@ The API commits the photo and first version at the same UTC instant and returns 
 
 ## Record and correct uncertain capture dates
 
-Use the same calendar fields on `POST /api/photos`, `POST /api/photoregistrations` and `POST /api/photos/{id}/versions`. List and detail responses return the fields from the version visible at `knownAt`. The current WebClient does not yet edit calendar dates. You can try these requests in Postman using a disposable catalog.
+Use the same calendar fields on `POST /api/photos`, `POST /api/photoregistrations` and `POST /api/photos/{id}/versions`. List and detail responses return the fields from the version visible at `knownAt`. The read-only `confirmedCaptureYear` is null unless that version identifies a single year. The current WebClient does not yet edit calendar dates. You can try these requests in Postman using a disposable catalog.
 
 ### Register a photograph
 
@@ -222,7 +222,7 @@ The response disables caching. Workstation paths and local assessment results st
 
 ## Switch a managed photo location
 
-Authenticated `GET /api/photoassets/{id}/placement` returns the asset ID, photo ID, active archive ID, current relative path, digest, size and capture year. An asset without a unique active photograph returns 404.
+Authenticated `GET /api/photoassets/{id}/placement` returns the asset ID, photo ID, active archive ID, current relative path, digest, size and the current [confirmed capture year](api-console.md#confirmed-capture-year) as `captureYear`. An asset without a unique active photograph returns 404. The batch `POST /api/photoassets/by-hashes` lookup includes `expectedFolder` for uniquely linked originals. An unresolved date produces `Originals/UnknownYear`.
 
 The [local relocation command](api-console.md#relocate-a-photo-original) verifies the files before authenticated `POST /api/photoassets/relocate`. The client supplies `assetId`, `archiveId`, `expectedPath`, `destination`, `fileHash` and `fileSize`. The server validates the managed layout, year and filename candidates and conditionally updates the path and its uniqueness key. Success returns 200 with true. Invalid requests return 400, unauthenticated requests 401 and stale, inconsistent or occupied placements 409. The server cannot verify client disk contents.
 
@@ -775,7 +775,7 @@ Source rows include nullable `sourceName`. The WebClient shows the name with an 
 
 Open **Photos**, filter by part of the recorded file path or title, and select the file path. **Managed original** identifies the asset by GUID and shows the path recorded with the photo version alongside the current repository-relative path. The file type, dimensions, size in bytes and SHA-256 come from the registered asset. The recorded photo fields below can differ from current asset data.
 
-Under **Current knowledge**, compare **Expected folder** with **Current managed path**. The expected folder uses the camera date's year or `Originals/UnknownYear` when the date is absent. **Current** means those folders agree in the database. **Relocation pending** means they differ. Compare the managed path with File Explorer under your repository root or use [check-photos](api-console.md#check-photo-repository-integrity) to verify the bytes. This page never opens local files, serves image previews or relocates anything.
+Under **Current knowledge**, compare **Expected folder** with **Current managed path**. The expected folder uses the selected photo version’s `confirmedCaptureYear` or `Originals/UnknownYear` when its date spans years or lacks either bound. **Current** means those folders agree in the database. **Relocation pending** means they differ. Compare the managed path with File Explorer under your repository root or use [check-photos](api-console.md#check-photo-repository-integrity) to verify the bytes. This page never opens local files, serves image previews or relocates anything.
 
 **Import provenance** lists each recorded source occurrence with its original filename, source-relative path, collection GUID and import timestamp. Expand **Extracted metadata** for the recorded evidence. JSON is formatted for readability. Other text is displayed literally. Multiple rows can represent different filenames or collections that supplied the same original. Missing metadata and an empty occurrence list are shown explicitly.
 

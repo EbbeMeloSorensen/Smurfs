@@ -176,7 +176,7 @@ ITermRepository ..> TermVersion : manages versions
 IPlaceRepository ..> PlaceVersion : manages versions
 IPhotoAssetRepository ..> PhotoRegistrationReceipt : operation outcome
 PhotoAssetRepository ..> PhotoRegistrationReceipt : reads and stages
-PhotoAssetRepository ..> PhotoVersion : resolves active photo
+PhotoAssetRepository ..> PhotoVersion : resolves active photo and confirmed year
 UnitOfWork ..> PhotoRegistrationConflictException : translates unique violations
 UnitOfWork ..> PhotoRegistrationReceipt : detects staged operation
 DataContext ..> PhotoRegistrationReceiptConfiguration : applies

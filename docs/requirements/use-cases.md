@@ -357,6 +357,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 - **Actor and goal** — Catalog operator. Correct the catalog while keeping originals accessible.
 - **Scenario** — Correct the capture year. [Preview and apply relocation](../behavioral/api-console.md#relocate-a-photo-original). Check the retained copy and both knowledge snapshots.
 - **Exceptions** — Keep the registered location until a verified move can be committed. Report unavailable files or conflicting destinations.
+- Compare the [expected folder](../behavioral/api-console.md#confirmed-capture-year) with the registered location. Keep the recorded path when correcting dates, including after relocation.
 - **Requirements** — See the [UC-046 mapping](../_generated/traceability.md#uc-046).
 
 ## UC-047 Preserve family context

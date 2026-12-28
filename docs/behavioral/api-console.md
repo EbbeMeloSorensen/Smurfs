@@ -39,7 +39,7 @@ Standard output contains one JSON object per line, followed by a summary. Paths 
 
 **Path preview.** For `read` and `partial` images, `suggestedDestination` uses forward slashes and starts with `Originals/`, followed by the candidate capture year or `UnknownYear`. The first image retains its filename. For different bytes at the same case-insensitive path, append an underscore and eight checksum characters before the extension. Extend by four characters on further conflicts, then use a numeric suffix if necessary. Unrecognized or unreadable files receive no suggestion. Without repository options or configuration, the preview assumes an empty destination. It neither probes a managed repository nor checks existing API registrations. Import must recheck actual destinations and accepted dates.
 
-Dimensions describe stored pixels before applying EXIF orientation. GPS uses signed decimal degrees and altitude in metres. EXIF capture and digitization timestamps remain local with the original capture offset separate. A partial original date can supply a candidate year while `dateTaken` remains null. Neither the digitization date, folder nor file timestamp substitutes for capture evidence. The report does not determine final placement.
+Dimensions describe stored pixels before applying EXIF orientation. GPS uses signed decimal degrees and altitude in metres. EXIF capture and digitization timestamps remain local with the original capture offset separate. A [partial original date](#confirmed-capture-year) can supply a confirmed year while `dateTaken` remains null. Neither the digitization date, folder nor file timestamp substitutes for capture evidence. The report does not determine final placement.
 
 | Metadata status | Meaning |
 | --- | --- |
@@ -54,6 +54,25 @@ A complete scan exits 0, including an empty folder. Missing tags, partial result
 ![Offline photo inventory](../_generated/diagrams/behavioral/diagrams/api-console-inventory.svg)
 
 [Diagram source](diagrams/api-console-inventory.puml) and [AT-014](../testing/acceptance.md#at-014-inventory-without-writes).
+
+## Confirmed capture year
+
+A photo belongs in `Originals/YYYY` when its earliest and latest possible local capture dates fall in the same year. Otherwise its expected folder is `Originals/UnknownYear`. A precise timestamp uses the camera's local year even if conversion to UTC would cross New Year.
+
+| Accepted date | Expected folder |
+| --- | --- |
+| 1965, July 1965 or 14 July 1965 | `Originals/1965` |
+| An estimate bounded by 1 July and 31 July 1965 | `Originals/1965` |
+| 31 December 1965 through 1 January 1966 | `Originals/UnknownYear` |
+| Circa 1965 with no bounds, before 1966 or unknown | `Originals/UnknownYear` |
+
+**New files.** Inventory, local copy and managed import use the original EXIF capture field. A valid year, month or day with missing finer components appears as `metadata.captureDate` with inclusive bounds. Spaces and zero month or day components can represent missing information. Invalid dates such as 29 February 1975 supply no year. The original text remains available. A missing clock stays unknown. Digitization time, directory names and file timestamps never establish the capture year.
+
+Managed import preserves calendar-only information and the EXIF text on the first version. A complete timestamp still uses `dateTaken`. Raw source metadata remains separate. Previously imported versions are unchanged. Use a [date correction](http-api.md#correct-the-interpretation) to revise an earlier import.
+
+**Registered files.** `metadata.captureYear` describes the source. When exactly one active photo owns a registered original, `repository.expectedFolder` describes the current accepted date and `repository.relocationPending` indicates a folder difference. Both fields are null when no unique comparison is available. The preview keeps the existing verified location in `suggestedDestination`. Re-import preserves the catalog interpretation and current location even when EXIF disagrees.
+
+Preview [verified relocation](#relocate-a-photo-original) after a correction. Only an explicit `--apply` can switch locations. The server rechecks the active archive ID and permitted year. A move retains the previous file for review.
 
 ## Repository inventory
 
@@ -216,7 +235,7 @@ Exit 0 means every registered original was verified and no extras or errors were
 
 ## Relocate a photo original
 
-After correcting a managed photo's capture date, sign in and preview the placement with the asset GUID from import or `check-photos`. Use the same repository and catalog. The current photo version determines the year, with `UnknownYear` for an absent date. The command needs exactly one active photograph for the asset.
+After correcting a managed photo's capture date, sign in and preview the placement with the asset GUID from import or `check-photos`. Use the same repository and catalog. The current photo version determines the [confirmed capture year](#confirmed-capture-year). An open or multi-year interval also maps to `UnknownYear`. The command needs exactly one active photograph for the asset.
 
 ```powershell
 dotnet $app relocate-photo --asset-id $assetId --repository-root $root

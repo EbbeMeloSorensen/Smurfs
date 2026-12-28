@@ -27,6 +27,7 @@ export interface Photo extends PhotoContent {
     archiveId: string;
     photoAssetId?: string | null;
     managedRelativePath?: string | null;
+    confirmedCaptureYear?: number | null;
     recordedAt: string;
 }
 

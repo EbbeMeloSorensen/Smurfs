@@ -37,7 +37,7 @@ public sealed class PhotoPlacementHandler(IUnitOfWorkFactory factory) :
             return null;
         }
 
-        return new(asset.Id, photoId, version.ArchiveId, asset.RelativePath, asset.FileHash, asset.FileSize, version.DateTaken?.Year);
+        return new(asset.Id, photoId, version.ArchiveId, asset.RelativePath, asset.FileHash, asset.FileSize, version.CaptureDate?.ConfirmedYear);
     }
 
     /// <inheritdoc />

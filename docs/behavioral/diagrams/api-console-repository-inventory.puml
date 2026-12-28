@@ -30,7 +30,7 @@ else credentials available
   Preview -> Client : Find originals by distinct digest
   loop At most 500 digests per request
     Client -> API : POST by-hashes
-    API --> Client : Registered matches
+    API --> Client : Registered matches and expected folders for unique active photos
   end
   loop Source files in scan order
     alt matching digest with inconsistent size
