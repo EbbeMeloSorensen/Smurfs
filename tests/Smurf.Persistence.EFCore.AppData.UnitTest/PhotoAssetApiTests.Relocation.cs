@@ -34,6 +34,7 @@ public sealed partial class PhotoAssetApiTests
             await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(),
                 path: $"Originals/1973/Scan_{original.FileHash[..8]}.tif", hash: 'c'));
             var expected = $"Originals/1973/Scan_{original.FileHash[..12]}.tif";
+            MarkRepository(root.FullName);
             var preview = await RunRelocationAsync(root, original.AssetId, false);
             Assert.Equal("pending", preview.Status);
             Assert.Equal(original.RelativePath, preview.CurrentPath);
@@ -135,6 +136,7 @@ public sealed partial class PhotoAssetApiTests
             await CorrectYearAsync(original, 1973);
             using var http = new HttpClient(new InterruptSwitch(committed)) { BaseAddress = _http.BaseAddress };
             var client = new SmurfsApiClient(http);
+            client.ExpectedRepositoryId = _repository.Id;
             client.UseAccessToken(_client.GetAccessToken());
             var storage = new LocalPhotoRepository(root.FullName, new Sha256PhotoChecksumCalculator());
             var move = new PhotoRelocation(client, storage);
@@ -212,6 +214,7 @@ public sealed partial class PhotoAssetApiTests
             }));
             http.BaseAddress = _http.BaseAddress;
             var client = new SmurfsApiClient(http);
+            client.ExpectedRepositoryId = _repository.Id;
             client.UseAccessToken(_client.GetAccessToken());
             var storage = new LocalPhotoRepository(root.FullName, new Sha256PhotoChecksumCalculator());
             var move = new PhotoRelocation(client, storage);

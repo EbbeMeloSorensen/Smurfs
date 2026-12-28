@@ -184,6 +184,12 @@ Successful reads return 200. A single missing asset returns 404. Invalid criteri
 
 [PlantUML source](diagrams/api-photo-asset-lookup.puml)
 
+## Repository identity
+
+Authenticated `GET /api/photorepository` returns a repository object (id, name, createdAt) or a null repository. Authenticated `POST /api/photorepository` accepts repository and manifestDigest. The digest is null for an empty catalog. Adoption uses PairPhotoRepository.Fingerprint over the verified manifest. The server checks catalog state and permits identical retries. Conflicting claims return 409. Only the operator's client can verify physical files.
+
+Send `X-Smurfs-Repository-Id` with the verified GUID on photo registration, source naming and relocation. Missing or stale expectations return 409. Photo reads validate this header when supplied. Catalog-only reads remain available. The GUID does not grant authorization.
+
 ## Register a managed original
 
 For the registration step of [UC-045](../requirements/use-cases.md#uc-045-import-local-originals), verify the original locally and retain a new operation GUID with the exact request before sending an authenticated `POST /api/photoregistrations`. The API receives metadata only. It cannot verify the local copy. Example request (illustrative digest):

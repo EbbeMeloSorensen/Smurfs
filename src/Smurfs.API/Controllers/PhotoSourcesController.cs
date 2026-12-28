@@ -9,6 +9,7 @@ namespace Smurfs.API.Controllers;
 /// Manages catalog collection identities without receiving workstation folders.
 /// </summary>
 [Authorize]
+[RequirePhotoRepository(false)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PhotoSourcesController : BaseApiController
 {
@@ -37,6 +38,7 @@ public sealed class PhotoSourcesController : BaseApiController
     /// Returns an existing collection or creates a unique name and stable identity.
     /// </summary>
     [HttpPost]
+    [RequirePhotoRepository]
     public async Task<ActionResult<PhotoCollection>> Register([FromBody] NamePhotoCollection command,
         CancellationToken cancellationToken)
     {

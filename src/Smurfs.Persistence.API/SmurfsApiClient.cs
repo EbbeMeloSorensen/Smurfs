@@ -32,6 +32,11 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IP
     private string? _token;
 
     /// <summary>
+    /// Pins subsequent photo operations on this client to a verified physical repository.
+    /// </summary>
+    public Guid? ExpectedRepositoryId { get; set; }
+
+    /// <summary>
     /// Uses an externally owned HTTP client whose absolute HTTP(S) BaseAddress ends in a slash.
     /// Relative routes include api/, so BaseAddress normally identifies the server root.
     /// </summary>
@@ -270,6 +275,24 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IP
     }
 
     /// <summary>
+    /// Reads the catalog association before using local managed originals.
+    /// </summary>
+    public async Task<PhotoPairing> GetPhotoPairingAsync(CancellationToken token = default)
+    {
+        using var response = await SendPhotoRequestAsync("api/photorepository", null, token);
+        return await ReadJsonAsync<PhotoPairing>(response, token);
+    }
+
+    /// <summary>
+    /// Requests a first association or retries the same durable intent.
+    /// </summary>
+    public async Task<PhotoPairing> PairPhotoRepositoryAsync(PairPhotoRepository request, CancellationToken token = default)
+    {
+        using var response = await SendPhotoRequestAsync("api/photorepository", request, token);
+        return await ReadJsonAsync<PhotoPairing>(response, token);
+    }
+
+    /// <summary>
     /// Lists the source identities registered at this endpoint.
     /// </summary>
     public async Task<IReadOnlyList<PhotoCollection>> ListPhotoSourcesAsync(CancellationToken cancellationToken = default)
@@ -407,6 +430,11 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IP
 
         using var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, route);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+        if (ExpectedRepositoryId is { } repositoryId && route != "api/photorepository")
+        {
+            request.Headers.Add(PhotoPairing.Header, repositoryId.ToString("D"));
+        }
+
         if (body != null)
         {
             request.Content = JsonContent.Create(body, options: JsonOptions);
@@ -428,7 +456,7 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IP
         }
 
         throw new ApiException(status, status == HttpStatusCode.Conflict
-            ? "The registration conflicts with an existing operation or managed original."
+            ? "The repository, registration or managed original conflicts with the catalog."
             : "The photo request failed.");
     }
 

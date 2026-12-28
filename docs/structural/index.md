@@ -275,6 +275,10 @@ Seed rows have fixed creation times starting at 2026-01-01T00:00:00Z, increasing
 
 AddedCreatedTimestampToSmurf migrations and updated snapshots are included for both providers. The migrations currently use the generated year-0001 default for historical rows. Rows sharing a timestamp use the identifier tie-breaker. Historical creation dates cannot be reconstructed from these defaults. Apply the appropriate migration before running against an existing database.
 
+## Repository identity
+
+The SQLite and PostgreSQL AddPhotoRepositoryIdentity migrations add PhotoRepositories. The primary key is the portable GUID. A unique column constrained to 1 enforces at most one row across concurrent sessions. There is no automatic seed or asset rewrite. PhotoPairingStore checks the asset manifest inside a serializable transaction. RepositoryMarker manages the local intent and portable marker. See [pairing](../behavioral/api-console.md#repository-pairing).
+
 ## Named photo sources
 
 `PhotoSourceCollections` stores an ID, display name and unique normalized name. Lookup by source ID leaves older `PhotoImportSource` rows valid without a foreign key. `PhotoProfile` stores repository root, default and source folders per user and API address. Neither settings store participates in native photo backup.

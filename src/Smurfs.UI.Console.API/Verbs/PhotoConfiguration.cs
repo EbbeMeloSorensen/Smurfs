@@ -3,11 +3,36 @@ using CommandLine;
 namespace Smurfs.UI.Console.API.Verbs;
 
 /// <summary>
+/// Associates an empty local repository with an empty catalog.
+/// </summary>
+[Verb("initialize-repository", HelpText = "Pair an empty repository and catalog, then save the local root.")]
+public sealed class InitializeRepository
+{
+    /// <summary>
+    /// Gets or sets the existing empty directory.
+    /// </summary>
+    [Option("root", Required = true)]
+    public string Root { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the optional display name.
+    /// </summary>
+    [Option("name")]
+    public string? Name { get; set; }
+}
+
+/// <summary>
 /// Sets this user's local repository for the configured API.
 /// </summary>
 [Verb("configure-repository", HelpText = "Save an existing local repository directory for the current API.")]
 public sealed class ConfigureRepository
 {
+    /// <summary>
+    /// Gets or sets whether to pair verified legacy originals with an unpaired catalog.
+    /// </summary>
+    [Option("adopt", HelpText = "Verify and associate an existing legacy collection.")]
+    public bool Adopt { get; set; }
+
     /// <summary>
     /// Gets or sets the absolute local repository path.
     /// </summary>

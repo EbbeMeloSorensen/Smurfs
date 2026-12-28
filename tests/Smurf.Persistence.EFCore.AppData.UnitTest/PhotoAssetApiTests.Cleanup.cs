@@ -77,7 +77,7 @@ public sealed partial class PhotoAssetApiTests
             var options = CreateImport(lab);
             var root = options.RepositoryRoot!;
             Assert.Equal(0, (await ImportAsync(options, _client)).Exit);
-            var original = Directory.GetFiles(root, "*", SearchOption.AllDirectories).Single();
+            var original = Directory.GetFiles(root, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray().Single();
             var bytes = File.ReadAllBytes(original);
             string[] args = ["cleanup-photos", "--source", options.Source, "--source-id", _sourceId.ToString(), "--repository-root", root];
             File.WriteAllBytes(original, new byte[bytes.Length]);
@@ -126,7 +126,7 @@ public sealed partial class PhotoAssetApiTests
         {
             var options = CreateImport(lab);
             Assert.Equal(0, (await ImportAsync(options, _client)).Exit);
-            var original = Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Single();
+            var original = Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray().Single();
             var source = Path.Combine(options.Source, "Scan.tif");
             File.Delete(source);
             Assert.True(OperatingSystem.IsWindows() ? CreateHardLink(source, original, IntPtr.Zero) : link(original, source) == 0);

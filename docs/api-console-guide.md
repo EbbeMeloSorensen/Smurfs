@@ -22,10 +22,12 @@ Open PowerShell in `src\Smurfs.UI.Console.API\bin\Debug\net10.0` after building 
 ```powershell
 $env:Api__BaseUrl = 'http://127.0.0.1:52741/'
 .\Smurfs.UI.Console.API.exe login
-.\Smurfs.UI.Console.API.exe configure-repository --root 'C:\PhotoTest\Repository'
+.\Smurfs.UI.Console.API.exe initialize-repository --root 'C:\PhotoTest\Repository'
 ```
 
-**Choose one setup command.** For a new collection, run this once.
+Initialize only an empty directory and an empty photo catalog. You can append `--name "Family"`. To reconnect after a move, use `configure-repository --root PATH` instead. Keep the hidden marker with the originals. For an existing unpaired collection, start with `check-photos --legacy --repository-root PATH`, resolve discrepancies and run `configure-repository --root PATH --adopt`. See [repository pairing and interrupted setup](behavioral/api-console.md#repository-pairing).
+
+**Choose one source setup command.** For a new collection, run this once.
 
 ```powershell
 .\Smurfs.UI.Console.API.exe add-source --name Inbox --folder 'C:\PhotoTest\Inbox'
@@ -240,12 +242,30 @@ The `@preview` syntax passes the stored arguments to the console. For your own c
 
 ## 6. Register one example through the API
 
-Before trying managed import, this exercise uses PowerShell to call the [registration API](behavioral/http-api.md#register-a-managed-original) directly. **Only do this in the disposable database.** It creates a catalog reference to a hypothetical managed file. No copy is made, and this exercise does not establish that a managed original exists on disk.
+Before trying managed import, this exercise uses PowerShell to call the [registration API](behavioral/http-api.md#register-a-managed-original) directly. **Only do this in the disposable database.** The example initializes a disposable repository and copies one verified file before registration.
 
 Use the first offline row and the same source ID as in step 5. Generate a fresh operation ID once for this registration. Note the printed ID so you can check the result after reopening a terminal.
 
 ```powershell
+$root = Join-Path $lab 'Repository'
+[IO.Directory]::CreateDirectory($root) | Out-Null
+$env:SMURFS_PHOTO_CONFIG_DIR = Join-Path $lab 'Profile'
+if (Test-Path -LiteralPath (Join-Path $root '.smurfs-repository.json')) {
+    dotnet $app configure-repository --root $root
+} else {
+    dotnet $app initialize-repository --root $root --name Tutorial
+}
+if ($LASTEXITCODE) { throw 'Check repository pairing before continuing.' }
+$marker = Get-Content -Raw -LiteralPath (Join-Path $root '.smurfs-repository.json') | ConvertFrom-Json
+$headers['X-Smurfs-Repository-Id'] = $marker.repositoryId
 $first = $rows[0]
+$folder = Join-Path $root 'Originals/UnknownYear'
+[IO.Directory]::CreateDirectory($folder) | Out-Null
+$target = Join-Path $folder 'Photo.gif'
+if (-not (Test-Path -LiteralPath $target)) {
+    [IO.File]::Copy((Join-Path $source $first.path), $target)
+}
+if ((Get-FileHash -LiteralPath $target).Hash -ne $first.sha256) { throw 'Checksum mismatch.' }
 $operation = [guid]::NewGuid()
 $operation
 $body = @{
@@ -292,37 +312,9 @@ $after[-1].repository
 
 Expect **1 registered asset, 2 matching files, 1 proposed asset, 1 recorded source, 1 new source and 1 collision**. The preview has added no records. Repeat it to see the same counts. For a useful comparison, run `dotnet $app inventory-photos --source $source --repository` without the source ID. Matching assets remain visible but the source checks are blank.
 
-### Optional exercise with a local repository
-
-In Terminal A, create an empty sibling of the inbox. Use the same `$source` and `@preview` as before. If you have configured `PhotoRepository__Root` or `PhotoRepository:Root` in appsettings.json, that setting also affects earlier steps. Run the main exercise without a configured root for the expected results.
-
-```powershell
-$root = Join-Path $lab 'Repository'
-[IO.Directory]::CreateDirectory($root) | Out-Null
-dotnet $app inventory-photos --source $source --repository-root $root
-dotnet $app @preview --repository-root $root
-$LASTEXITCODE
-```
-
-The offline command reports `localStatus` of `available` for proposed files. The authenticated preview reports `missing` for both copies of the registered image and exits **1**. This is expected because step 6 recorded the original in SQLite without copying its bytes. The folder stays empty. See [local repository checks](behavioral/api-console.md#local-photo-repository) for the other results.
-
-### Copy the two originals
-
-**This exercise writes to disk.** Use the disposable inbox and repository from the previous exercise. Keep the same Terminal A open. The copy command works offline. The last preview uses the API.
-
-```powershell
-dotnet $app copy-photos --source $source --repository-root $root
-$LASTEXITCODE
-Get-ChildItem -LiteralPath $root -File -Recurse
-dotnet $app copy-photos --source $source --repository-root $root
-dotnet $app @preview --repository-root $root
-```
-
-Expect exit 0, two files under `Originals/UnknownYear` and one duplicate. The second copy run should report `copied = 0` and `reused = 2`. The two occurrences of the registered image should now show `verified`. The other image is still unregistered. Its occupied filename can cause the preview to suggest a further suffix. See [verified local copying](behavioral/api-console.md#verified-local-copying) for retry behavior.
-
 ### Import the collection into the disposable catalog
 
-**This step writes to the API.** Complete the preceding copy exercise first. Check that Terminal A still targets the disposable API from step 3. Use the same `$collection` from step 5. For a fresh collection you can run managed import directly after preview. This exercise needs the offline copies because step 6 deliberately registered a missing original.
+Keep the same Terminal A open. Check that the API and repository are the disposable pair from step 6. Use the same source ID from step 5. The console will reuse the verified file and copy the second distinct image. Offline `copy-photos` cannot write into this paired directory.
 
 ```powershell
 $base
@@ -342,10 +334,10 @@ dotnet $app @preview --repository-root $root
 
 | Run | Copied | Registered | Already recorded | Failures |
 | --- | ---: | ---: | ---: | ---: |
-| First | 0 | 2 | 1 | 0 |
+| First | 1 | 2 | 1 | 0 |
 | Repeat | 0 | 0 | 3 | 0 |
 
-Both exit codes should be 0. The first run records the renamed occurrence and registers the second distinct GIF. Both files already exist on disk. The final preview should show three verified, recorded occurrences for two assets. Keep the same collection ID on retries. See [managed photo import](behavioral/api-console.md#managed-photo-import) for metadata sent to the server and recovery after a failed request.
+Both exit codes should be 0. The first run records the renamed occurrence and registers the second distinct GIF. Both files now exist on disk. The final preview should show three verified, recorded occurrences for two assets. Keep the same collection ID on retries. See [managed photo import](behavioral/api-console.md#managed-photo-import) for metadata sent to the server and recovery after a failed request.
 
 ### Estimate space savings after import
 
@@ -555,6 +547,15 @@ if (Test-Path -LiteralPath $db -PathType Leaf) {
 2. Run [step 5](#5-preview-the-empty-photo-catalog) to reload the saved collection ID and rebuild `$preview`. If saving the ID failed on your first attempt, the block creates one. If the ID file is missing, the block checks the previous `repository.jsonl` report for the ID. If you already registered the sample and both files are missing, locate your original GUID before running step 5. A new ID represents a different collection.
 3. If you never submitted a registration, continue with [step 6](#6-register-one-example-through-the-api). If it succeeded, go straight to [step 7](#7-compare-the-same-files-again). The catalog will already contain one managed original.
 
+If step 6 already completed, restore the disposable profile in Terminal A before continuing with local checks.
+
+```powershell
+$root = Join-Path $lab 'Repository'
+$env:SMURFS_PHOTO_CONFIG_DIR = Join-Path $lab 'Profile'
+dotnet $app configure-repository --root $root
+if ($LASTEXITCODE) { throw 'Check the API and repository before continuing.' }
+```
+
 If you lost the response to a registration, check the operation ID you saved in step 6 before submitting anything else.
 
 ```powershell
@@ -617,4 +618,4 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 | No matches after registration | Check the API address and database. A new Terminal B setup creates a fresh database. Legacy registrations with only a path or hash are outside managed asset lookup. |
 | The scan appears slow | Every readable file is hashed. Repository mode buffers rows until the API checks complete. Start with a small local folder. |
 
-The authenticated preview checks registered destinations. Configure a local root to check for missing or changed originals. Both `copy-photos` and `import-photos` can write local originals. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).
+The authenticated preview checks registered destinations. Configure a local root to check for missing or changed originals. Use `import-photos` for paired storage. Offline `copy-photos` accepts only unpaired destinations. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).

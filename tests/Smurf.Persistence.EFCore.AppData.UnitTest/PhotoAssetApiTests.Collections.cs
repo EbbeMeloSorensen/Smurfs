@@ -69,7 +69,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(preview.Exit == 0, preview.Error);
             Assert.Contains(collection.Id.ToString(), preview.Output);
             Assert.Contains("\"localStatus\":\"available\"", preview.Output);
-            Assert.Empty(Directory.GetFileSystemEntries(root));
+            Assert.Equal(Path.Combine(root, Marker), Assert.Single(Directory.GetFileSystemEntries(root)));
             var import = await RunConfiguredAsync(lab, "import-photos");
             Assert.True(import.Exit == 0, import.Error);
             Assert.Contains("\"copied\":1", import.Output);
@@ -131,7 +131,7 @@ public sealed partial class PhotoAssetApiTests
             var rejected = await RunConfiguredAsync(lab, "import-photos");
             Assert.Equal(1, rejected.Exit);
             Assert.Contains("does not recognize", rejected.Error);
-            Assert.Empty(Directory.GetFileSystemEntries(options.RepositoryRoot!));
+            Assert.Equal(Path.Combine(options.RepositoryRoot!, Marker), Assert.Single(Directory.GetFileSystemEntries(options.RepositoryRoot!)));
             var other = await RunConfiguredAtAsync(lab, new Uri(_http.BaseAddress!, "other/"), "list-sources");
             Assert.Equal(0, other.Exit);
             Assert.DoesNotContain("Inbox", other.Output);

@@ -8,6 +8,7 @@ namespace Smurfs.API.Controllers;
 /// Registers verified local originals and resolves previous attempts by operation ID.
 /// </summary>
 [Authorize]
+[RequirePhotoRepository(false)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [ProducesResponseType(StatusCodes.Status400BadRequest)]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -17,6 +18,7 @@ public sealed class PhotoRegistrationsController : BaseApiController
     /// Commits a registration once or returns the prior result for an identical retry.
     /// </summary>
     [HttpPost]
+    [RequirePhotoRepository]
     [ProducesResponseType<PhotoRegistration>(StatusCodes.Status201Created)]
     [ProducesResponseType<PhotoRegistration>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

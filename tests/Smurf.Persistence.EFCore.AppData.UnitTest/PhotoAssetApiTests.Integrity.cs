@@ -72,6 +72,7 @@ public sealed partial class PhotoAssetApiTests
             }
 
             var catalog = await _client.GetPhotoManifestAsync();
+            MarkRepository(root.FullName);
             var clean = await RunIntegrityAsync(root, _client.GetAccessToken());
             Assert.True(clean.Exit == 0, clean.Error);
             Assert.Contains("\"registered\":5,\"verified\":5", clean.Output);
@@ -123,6 +124,7 @@ public sealed partial class PhotoAssetApiTests
         var root = Directory.CreateTempSubdirectory();
         try
         {
+            MarkRepository(root.FullName);
             var journal = Path.Combine(root.FullName, ".smurfs-import.json");
             File.WriteAllText(journal, "private checkpoint");
             var result = await RunIntegrityAsync(root, _client.GetAccessToken());

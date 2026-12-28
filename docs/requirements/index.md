@@ -213,6 +213,8 @@ Group identical original bytes by full SHA-256 across paths. Store one verified 
 
 ### FR-050 Import originals with their filenames
 
+Require one shared repository GUID per database and managed root. Authenticate initialization of an empty pair. Resume incomplete setup with its original GUID. Verify the marker on reconnect and before managed operations, including root overrides. Reject mismatches without replacing either identity. Allow explicit adoption only after complete verification of legacy originals.
+
 Preview destinations and import by verified copy. Use the accepted capture year or UnknownYear. Preserve original names and extensions. On a collision with different bytes, suffix the incoming stem with checksum characters and extend as needed. Never overwrite another image. Report successes, duplicates, uncertain metadata and failures.
 
 ### FR-051 Correct metadata and reconcile locations

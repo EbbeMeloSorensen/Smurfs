@@ -14,7 +14,7 @@ internal static class Program
 {
     private static Task<int> Main(string[] args) =>
         Parser.Default.ParseArguments<Login, Logout, CreateOptions, ListOptions, InventoryPhotos, CopyPhotos, ImportPhotos, CleanupPhotos, CheckPhotos,
-                RelocatePhoto, ConfigureRepository, AddPhotoSource, ListPhotoSources>(args)
+                RelocatePhoto, InitializeRepository, ConfigureRepository, AddPhotoSource, ListPhotoSources>(args)
             .MapResult(
                 (Login options) => RunAsync(console => console.LoginAsync(options)),
                 (Logout _) => RunAsync(console => console.LogoutAsync()),
@@ -26,6 +26,7 @@ internal static class Program
                 (CleanupPhotos options) => RunAsync(console => console.CleanupAsync(options)),
                 (CheckPhotos options) => RunAsync(console => console.CheckAsync(options)),
                 (RelocatePhoto options) => RunAsync(console => console.RelocateAsync(options)),
+                (InitializeRepository options) => RunAsync(console => console.InitializeRepositoryAsync(options)),
                 (ConfigureRepository options) => RunAsync(console => console.ConfigureRepositoryAsync(options)),
                 (AddPhotoSource options) => RunAsync(console => console.AddSourceAsync(options)),
                 (ListPhotoSources _) => RunAsync(console => console.ListSourcesAsync()),
@@ -40,6 +41,11 @@ internal static class Program
             {
                 System.Console.Error.WriteLine("Specify --source and configure a repository with --repository-root or PhotoRepository:Root.");
                 return Task.FromResult(2);
+            }
+
+            if (Infrastructure.Photos.RepositoryMarker.Read(root) != null)
+            {
+                throw new InvalidDataException("Use import-photos for a paired repository.");
             }
 
             return Task.FromResult(PhotoInventoryCommand.Copy(options.Source, root, System.Console.Out, System.Console.Error));

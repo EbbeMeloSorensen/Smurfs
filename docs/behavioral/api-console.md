@@ -4,9 +4,23 @@ Start with the [API Console user guide](../api-console-guide.md) for a hands-on 
 
 `Smurfs.UI.Console.API` realizes [UC-007 authentication](../requirements/use-cases.md#uc-007-authenticate-api-access), [UC-002 creation](../requirements/use-cases.md#uc-002-create-a-smurf), and [UC-003 listing](../requirements/use-cases.md#uc-003-list-smurfs). Like the direct-persistence console, it executes one command and exits. Login is retained between separate processes, rather than by a menu. Catalog commands never request credentials or other input. The server owns Identity, validation, and persistence.
 
+## Repository pairing
+
+Sign in first. Run `initialize-repository --root PATH [--name NAME]` once for an existing empty local directory and an unpaired catalog with no managed assets. Use `configure-repository --root PATH` after moving the whole directory or changing workstation. The console verifies the GUID with the API before saving the profile. `list-sources` reads local state only and labels the ID unchecked.
+
+Keep the version 1 `.smurfs-repository.json` with the originals. It contains repositoryId, name and createdAt in UTC alongside formatVersion. A missing or malformed marker requires investigation. Never copy a marker alone to bind unrelated files. A complete clone carries the same identity, so use only one writable copy.
+
+For an unmarked legacy repository and unpaired database, run `check-photos --legacy --repository-root PATH`. Resolve missing, changed, duplicate or unregistered files. Then run `configure-repository --root PATH --adopt`. Adoption rechecks every original and requires a nonempty manifest. It preserves paths and source IDs.
+
+Setup records the intended association in `.smurfs-pairing.json` before contacting the registration endpoint. If interrupted, repeat the same command against the same directory and endpoint. If the marker was completed but the profile was not saved, use configure-repository. Preserve conflicting files and investigate before continuing. A root override still requires agreement. Absolute folder inventory can run offline. Offline copy is restricted to unpaired destinations.
+
+![Repository setup](../_generated/diagrams/behavioral/diagrams/api-console-pairing.svg)
+
+[Diagram source](diagrams/api-console-pairing.puml)
+
 ## Named photo sources
 
-`configure-repository --root PATH` saves an existing local directory. With a valid login, `add-source --name NAME --folder PATH` resolves or creates a catalog name and binds the returned ID to a disjoint source directory. Use `--source-id GUID` once to name an older collection. The first local binding becomes the default. Repeat with `--default` to select another or `--update-folder` to explicitly rebind a moved source. Use `list-sources` to review local bindings.
+`configure-repository --root PATH` saves a verified local directory. With a valid login, `add-source --name NAME --folder PATH` resolves or creates a catalog name and binds the returned ID to a disjoint source directory. Use `--source-id GUID` once to name an older collection. The first local binding becomes the default. Repeat with `--default` to select another or `--update-folder` to explicitly rebind a moved source. Use `list-sources` to review local bindings.
 
 `inventory-photos` and `import-photos` use the default or accept `--source NAME`. Both check the name and ID with the authenticated catalog. Named inventory includes repository and provenance checks automatically. If the database changed, check the API URL and restore the correct catalog before retrying. An explicit folder still supports offline inventory and the explicit ID workflow below.
 
@@ -112,7 +126,7 @@ The command buffers scan records in memory until all catalog reads succeed. A fa
 
 ## Local photo repository
 
-Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable, the saved repository root for the selected API, or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Even an offline folder preview or `copy-photos` can use the saved root. Check `list-sources` before copying. The copy command interprets its source as a filesystem path. Use an absolute folder to avoid ambiguity.
+Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable, the saved repository root for the selected API, or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Offline preview can use the saved root. For standalone copying specify a separate unpaired destination. The copy command interprets its source as a filesystem path. Use an absolute folder to avoid ambiguity.
 
 ```powershell
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Inbox" --repository-root "D:\Photos"
@@ -134,7 +148,7 @@ Entries without a physical check omit this field. Missing or mismatched original
 dotnet run --project src/Smurfs.UI.Console.API -- copy-photos --source "D:\Inbox" --repository-root "D:\Photos"
 ```
 
-**This command writes files.** Use an existing, separate [local repository](#local-photo-repository) and keep both trees stable. The same root settings apply. Use a disposable or dedicated repository because this offline command cannot see catalog reservations or locate registered originals elsewhere. It never registers assets, moves sources or deletes originals.
+**This command writes files.** Use an existing, separate [local repository](#local-photo-repository) and keep both trees stable. The same root settings apply. Use an unpaired disposable directory because this offline command cannot see catalog reservations or locate registered originals elsewhere. It never registers assets, moves sources or deletes originals.
 
 A fresh scan completes before writing. Scan failures stop the run. For each distinct image with `read` or `partial` metadata, the console tests the normal filename and then the checksum suffixes. A matching size and full SHA-256 allow reuse at a candidate that preview would mark occupied. No repository-wide search is performed. Renaming a source or changing the collection may therefore produce another copy.
 

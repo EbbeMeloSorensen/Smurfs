@@ -128,6 +128,16 @@ public abstract class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new TermVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PlaceVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoRegistrationReceiptConfiguration());
+        modelBuilder.Entity<PhotoRepositoryIdentity>(repository =>
+        {
+            repository.ToTable("PhotoRepositories", table =>
+                table.HasCheckConstraint("CK_PhotoRepositories_Slot", "\"Slot\" = 1"));
+            repository.HasKey(row => row.Id);
+            repository.Property(row => row.Id).ValueGeneratedNever();
+            repository.Property(row => row.Name).HasMaxLength(100);
+            repository.Property<int>("Slot").HasDefaultValue(1);
+            repository.HasIndex("Slot").IsUnique();
+        });
         modelBuilder.Entity<PhotoSourceCollection>(collection =>
         {
             collection.ToTable("PhotoSourceCollections");

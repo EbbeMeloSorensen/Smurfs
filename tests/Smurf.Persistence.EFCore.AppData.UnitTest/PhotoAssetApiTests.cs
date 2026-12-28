@@ -39,6 +39,18 @@ public sealed partial class PhotoAssetApiTests : IAsyncLifetime
         CameraModel = "Example"
     };
 
+    private readonly PhotoRepositoryIdentity _repository = new(Guid.NewGuid(), null, DateTimeOffset.UtcNow);
+
+    private const string Marker = ".smurfs-repository.json";
+
+    private void MarkRepository(string root) =>
+        File.WriteAllText(Path.Combine(root, Marker), System.Text.Json.JsonSerializer.Serialize(new
+        {
+            formatVersion = 1,
+            repositoryId = _repository.Id,
+            createdAt = _repository.CreatedAt
+        }));
+
     private readonly Guid _sourceId = Guid.NewGuid();
 
     private IHost _host = null!;
@@ -66,6 +78,8 @@ public sealed partial class PhotoAssetApiTests : IAsyncLifetime
         await using var scope = _host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<SqliteContext>();
         await context.Database.MigrateAsync();
+        context.Add(_repository);
+        _http.DefaultRequestHeaders.Add(PhotoPairing.Header, _repository.Id.ToString("D"));
         context.PhotoImportSources.Add(new PhotoImportSource(_asset)
         {
             SourceId = _sourceId,

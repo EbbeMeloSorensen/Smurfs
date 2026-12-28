@@ -1,10 +1,11 @@
 @startuml
 actor Operator
 Operator -> Console : configure-repository --root PATH
+Console -> API : Authenticate and compare root marker GUID
 Console -> PhotoProfile : Save validated root for API URL
 Operator -> Console : add-source --name Inbox --folder PATH
 Console -> Console : Check folder overlap and existing binding
-Console -> API : Resolve Inbox with optional previous ID
+Console -> API : Verify expected GUID and resolve Inbox with optional previous ID
 API --> Console : Name and stable ID
 Console -> PhotoProfile : Save folder and select first default
 Operator -> Console : list-sources

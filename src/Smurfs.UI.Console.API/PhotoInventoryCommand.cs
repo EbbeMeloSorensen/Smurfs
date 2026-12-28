@@ -32,10 +32,10 @@ internal static class PhotoInventoryCommand
         return summary.Failures == 0 ? 0 : 1;
     }
 
-    internal static int Check(string root, IReadOnlyList<PhotoIntegrityAsset> manifest, TextWriter output)
+    internal static int Check(string root, IReadOnlyList<PhotoIntegrityAsset> manifest, TextWriter output, bool adopting = false)
     {
         var checksums = new Sha256PhotoChecksumCalculator();
-        var check = new PhotoIntegrityCheck(new LocalPhotoRepository(root, checksums), checksums);
+        var check = new PhotoIntegrityCheck(RepositoryMarker.Originals(root, checksums, adopting), checksums);
         var summary = check.Run(manifest, finding => output.WriteLine(JsonSerializer.Serialize(finding, JsonSerializerOptions.Web)));
         output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
         return summary.Verified == summary.Registered && summary.Unregistered == 0 &&

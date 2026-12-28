@@ -90,6 +90,7 @@ public static class ApplicationServiceExtensions
         });
 
         services.AddApplication();
+        services.AddScoped<IPhotoPairingStore, PhotoPairingStore>();
         services.AddHttpContextAccessor();
         services.AddScoped<IUserAccessor, UserAccessor>();
         services.AddScoped<IUnitOfWorkFactory, Persistence.EFCore.AppData.UnitOfWorkFactory>();

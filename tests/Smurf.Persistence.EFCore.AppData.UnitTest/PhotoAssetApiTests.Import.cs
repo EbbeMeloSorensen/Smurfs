@@ -108,7 +108,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(afterCommit ? 1 : 2, handler.Operations.Count);
             Assert.All(handler.Operations, id => Assert.Equal(operation, id));
             Assert.NotNull(await _client.FindPhotoRegistrationAsync(operation));
-            Assert.Single(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories));
+            Assert.Single(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray());
             await using var scope = _host.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<SqliteContext>();
             Assert.Equal(1, await db.PhotoVersions.CountAsync());
@@ -142,11 +142,11 @@ public sealed partial class PhotoAssetApiTests
                 if (valid)
                 {
                     Assert.Contains("\"registered\":1", await output);
-                    Assert.Single(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories));
+                    Assert.Single(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray());
                 }
                 else
                 {
-                    Assert.Empty(Directory.GetFileSystemEntries(options.RepositoryRoot!));
+                    Assert.Equal(Path.Combine(options.RepositoryRoot!, Marker), Assert.Single(Directory.GetFileSystemEntries(options.RepositoryRoot!)));
                 }
             }
         }
@@ -173,7 +173,7 @@ public sealed partial class PhotoAssetApiTests
             var result = await ImportAsync(options, new SmurfsApiClient(http));
             Assert.Equal(1, result.Exit);
             Assert.Contains("verification", result.Error);
-            Assert.Empty(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories));
+            Assert.Empty(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray());
             await using var scope = _host.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<SqliteContext>();
             Assert.Empty(await db.Set<PhotoRegistrationReceipt>().ToListAsync());
@@ -235,13 +235,14 @@ public sealed partial class PhotoAssetApiTests
             bytes[16] = 0;
             File.WriteAllBytes(Path.Combine(b.FullName, "Photo.gif"), bytes);
             Assert.Equal(0, PhotoInventoryCommand.Copy(options.Source, options.RepositoryRoot, TextWriter.Null, TextWriter.Null));
+            MarkRepository(options.RepositoryRoot);
             var first = await ImportAsync(options, _client);
             Assert.True(first.Exit == 0, first.Error);
             Assert.Contains("\"copied\":0,\"registered\":2,\"alreadyRecorded\":1", first.Output);
             var retry = await ImportAsync(options, _client);
             Assert.Equal(0, retry.Exit);
             Assert.Contains("\"copied\":0,\"registered\":0,\"alreadyRecorded\":3", retry.Output);
-            Assert.Equal(2, Directory.GetFiles(options.RepositoryRoot, "*", SearchOption.AllDirectories).Length);
+            Assert.Equal(2, Directory.GetFiles(options.RepositoryRoot, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray().Length);
         }
         finally
         {
@@ -273,6 +274,7 @@ public sealed partial class PhotoAssetApiTests
     {
         var inbox = lab.CreateSubdirectory("Inbox");
         File.WriteAllBytes(Path.Combine(inbox.FullName, "Scan.tif"), Convert.FromBase64String(PhotoInventoryTests.CameraFixture));
+        MarkRepository(lab.CreateSubdirectory("Repository").FullName);
         return new ImportPhotos
         {
             Source = inbox.FullName,

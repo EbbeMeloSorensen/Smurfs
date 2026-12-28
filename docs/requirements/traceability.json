@@ -34,8 +34,8 @@
       "status": "Proposed",
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Verified copying, managed registration and retry checks",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import", "import-recovery", "confirmed-capture-year"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160", "IT-163"],
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import", "import-recovery", "confirmed-capture-year", "repository-pairing"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160", "IT-163", "IT-167", "IT-168", "IT-169"],
       "note": "Import coordinates local publication and atomic API registration per occurrence."
     },
     "FR-051": {
@@ -1146,6 +1146,11 @@
       "path": "behavioral/api-console.md",
       "anchor": "verified-local-copying"
     },
+    "repository-pairing": {
+      "title": "Repository pairing",
+      "path": "behavioral/api-console.md",
+      "anchor": "repository-pairing"
+    },
     "local-photo-repository": {
       "title": "Local photo repository",
       "path": "behavioral/api-console.md",
@@ -2237,6 +2242,21 @@
       "title": "Retain a valid version 1 checkpoint from a different scope",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Baseline.cs",
       "symbol": "BaselinePhotoConsoleProtectsLegacyJournal"
+    },
+    "IT-167": {
+      "title": "Verify initialization, moves and rejection after catalog replacement",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Pairing.cs",
+      "symbol": "InitializeAndReconnectRepository"
+    },
+    "IT-168": {
+      "title": "Resume interrupted initialization with the committed GUID",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Pairing.cs",
+      "symbol": "RecoverRepositorySetup"
+    },
+    "IT-169": {
+      "title": "Adopt only verified legacy originals",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Pairing.cs",
+      "symbol": "AdoptVerifiedRepository"
     },
     "IT-166": {
       "title": "Check the original console verbs and distinguish inventory syntax and access failures",

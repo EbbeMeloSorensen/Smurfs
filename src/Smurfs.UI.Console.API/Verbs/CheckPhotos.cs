@@ -9,6 +9,12 @@ namespace Smurfs.UI.Console.API.Verbs;
 public sealed class CheckPhotos
 {
     /// <summary>
+    /// Gets or sets whether to assess unpaired legacy data before adoption.
+    /// </summary>
+    [Option("legacy", HelpText = "Assess an unpaired repository and catalog without adopting them.")]
+    public bool Legacy { get; set; }
+
+    /// <summary>
     /// Gets or sets the repository directory, overriding local settings.
     /// </summary>
     [Option("repository-root", HelpText = "Absolute local repository directory.")]

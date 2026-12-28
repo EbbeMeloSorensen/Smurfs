@@ -26,6 +26,7 @@ public sealed partial class PhotoAssetApiTests
             await db.PhotoImportSources.ExecuteDeleteAsync();
             await db.PhotoAssets.ExecuteDeleteAsync();
             var root = lab.CreateSubdirectory("Repository").FullName;
+            MarkRepository(root);
             var source = lab.CreateSubdirectory("Source");
             var a = source.CreateSubdirectory("A");
             var b = source.CreateSubdirectory("B");
@@ -62,7 +63,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(id, preview.GetProperty("sourceId").GetGuid());
             Assert.Equal(2, preview.GetProperty("proposedAssets").GetInt32());
             Assert.Equal(1, preview.GetProperty("destinationCollisions").GetInt32());
-            Assert.Empty(Directory.GetFileSystemEntries(root));
+            Assert.Equal(Path.Combine(root, Marker), Assert.Single(Directory.GetFileSystemEntries(root)));
             Assert.False(await db.PhotoAssets.AnyAsync());
 
             var first = await Summary("import-photos");
@@ -158,7 +159,7 @@ public sealed partial class PhotoAssetApiTests
             string[] verbs =
             [
                 "login", "logout", "createsmurf", "listsmurfs", "inventory-photos", "copy-photos",
-                "import-photos", "cleanup-photos", "check-photos", "relocate-photo", "configure-repository",
+                "import-photos", "cleanup-photos", "check-photos", "relocate-photo", "initialize-repository", "configure-repository",
                 "add-source", "list-sources"
             ];
             var help = await RunConfiguredAsync(lab, "--help");

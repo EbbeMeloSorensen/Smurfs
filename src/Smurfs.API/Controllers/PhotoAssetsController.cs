@@ -10,6 +10,7 @@ namespace Smurfs.API.Controllers;
 /// Queries managed originals and conditionally switches their registered locations.
 /// </summary>
 [Authorize]
+[RequirePhotoRepository(false)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [ProducesResponseType(StatusCodes.Status400BadRequest)]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -36,6 +37,7 @@ public sealed class PhotoAssetsController : BaseApiController
     /// Switches the registered path only for the expected asset, location and active version.
     /// </summary>
     [HttpPost("relocate")]
+    [RequirePhotoRepository]
     [ProducesResponseType<bool>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<bool>> Relocate([FromBody] SwitchPhotoPath command, CancellationToken cancellationToken)

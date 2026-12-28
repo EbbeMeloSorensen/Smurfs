@@ -90,6 +90,13 @@ entity "Photos" as PhotosTable {
   * CreatedAt : DateTimeOffset
   DeletedAt : DateTimeOffset?
 }
+entity "PhotoRepositories" as RepositoryIdentity {
+  * Id : Guid <<PK>>
+  * Slot : int <<unique, fixed 1>>
+  Name : string(100)
+  * CreatedAt : UTC
+}
+note right of RepositoryIdentity : Zero or one per catalog
 entity "PhotoAssets" as PhotoAssetsTable {
   * Id : Guid <<PK>>
   * CreatedAt : DateTimeOffset

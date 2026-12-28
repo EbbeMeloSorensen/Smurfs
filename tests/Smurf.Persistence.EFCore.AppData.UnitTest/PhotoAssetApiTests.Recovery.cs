@@ -47,7 +47,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Contains(operation.ToString(), await output);
             Assert.False(File.Exists(checkpoint));
             Assert.NotNull(await _client.FindPhotoRegistrationAsync(operation));
-            Assert.Single(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories));
+            Assert.Single(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray());
             await using var scope = _host.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<SqliteContext>();
             Assert.Equal(1, await db.PhotoVersions.CountAsync());
@@ -97,7 +97,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(retry.Exit == 0, retry.Error);
             Assert.Contains("\"status\":\"recovered\"", retry.Output);
             Assert.Equal(bytes, File.ReadAllBytes(target));
-            Assert.Equal(2, Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Length);
+            Assert.Equal(2, Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray().Length);
         }
         finally
         {
@@ -178,7 +178,7 @@ public sealed partial class PhotoAssetApiTests
             var result = await ImportAsync(options, _client);
             Assert.True(result.Exit == 0, result.Error);
             Assert.Contains("\"copied\":0,\"registered\":1", result.Output);
-            var original = Assert.Single(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories));
+            var original = Assert.Single(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray());
             Assert.Equal(Convert.FromBase64String(PhotoInventoryTests.CameraFixture), File.ReadAllBytes(original));
             Assert.Equal(File.ReadAllBytes(original), File.ReadAllBytes(Path.Combine(options.Source, "Scan.tif")));
         }

@@ -1,0 +1,25 @@
+@startuml
+actor Operator
+participant Console
+participant "Local repository" as Disk
+participant "Authenticated API" as API
+database Catalog
+Operator -> Console : initialize-repository or configure-repository --adopt
+Console -> API : Read current association and manifest
+Console -> Disk : Acquire lease and inspect root
+alt Legacy adoption
+  Console -> Disk : Verify all originals against manifest
+else Initialization
+  Console -> Disk : Require empty directory
+end
+Console -> Disk : Save or resume pairing intent
+opt No existing association
+  Console -> API : Request GUID and optional manifest digest
+  API -> Catalog : Check state and insert singleton transactionally
+  API --> Console : Confirm association
+end
+Console -> Disk : Publish marker without replacement and retire intent
+Console -> API : Verify marker GUID
+Console -> Console : Save root in endpoint profile
+Console --> Operator : Verified GUID
+@enduml

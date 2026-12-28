@@ -84,19 +84,63 @@ internal sealed class ApiConsole(
         return 0;
     }
 
-    public Task<int> ConfigureRepositoryAsync(ConfigureRepository options)
+    public Task<int> InitializeRepositoryAsync(InitializeRepository options) =>
+        SaveRepositoryAsync(options.Root, true, false, options.Name);
+
+    public Task<int> ConfigureRepositoryAsync(ConfigureRepository options) =>
+        SaveRepositoryAsync(options.Root, false, options.Adopt, null);
+
+    private Task<int> SaveRepositoryAsync(string root, bool initialize, bool adopt, string? name) => RunAuthenticatedAsync(async () =>
     {
-        var storage = new LocalPhotoRepository(options.Root, new Sha256PhotoChecksumCalculator());
+        var storage = new LocalPhotoRepository(root, new Sha256PhotoChecksumCalculator());
         var profile = PhotoProfile.Load(address);
         foreach (var binding in profile.Sources)
         {
             storage.ValidateSource(binding.Folder);
         }
 
-        profile.Root = Path.GetFullPath(options.Root);
+        if (initialize || adopt)
+        {
+            var current = (await api.GetPhotoPairingAsync()).Repository;
+            using var lease = storage.OpenRelocationLease();
+            string? digest = null;
+            if (initialize && current == null && (await api.GetPhotoManifestAsync()).Count != 0)
+            {
+                throw new InvalidDataException("This catalog contains managed originals. Verify the legacy repository before adoption.");
+            }
+
+            if (adopt)
+            {
+                var assets = await api.GetPhotoManifestAsync();
+                if (assets.Count == 0 || PhotoInventoryCommand.Check(root, assets, output, true) != 0)
+                {
+                    throw new InvalidDataException("Adoption requires a nonempty catalog and a clean integrity check.");
+                }
+
+                digest = PairPhotoRepository.Fingerprint(assets);
+            }
+
+            await RepositoryMarker.EstablishAsync(root, address, name, current, digest, request => api.PairPhotoRepositoryAsync(request));
+        }
+
+        await VerifyPairingAsync(root);
+        profile.Root = Path.GetFullPath(root);
         profile.Save(address);
         output.WriteLine($"Repository saved for {address}  {profile.Root}");
-        return Task.FromResult(0);
+        output.WriteLine($"Verified repository ID  {api.ExpectedRepositoryId}");
+        return 0;
+    });
+
+    private async Task VerifyPairingAsync(string root)
+    {
+        var local = RepositoryMarker.Read(root) ??
+            throw new InvalidDataException("Missing repository marker. Initialize an empty repository or explicitly adopt verified legacy originals.");
+        if ((await api.GetPhotoPairingAsync()).Repository?.Id != local.Id)
+        {
+            throw new InvalidDataException("The repository identity does not match the API catalog.");
+        }
+
+        api.ExpectedRepositoryId = local.Id;
     }
 
     public Task<int> ListSourcesAsync()
@@ -104,6 +148,11 @@ internal sealed class ApiConsole(
         var profile = PhotoProfile.Load(address);
         output.WriteLine($"API  {address}");
         output.WriteLine($"Repository  {Program.ResolveRoot(null, address) ?? "(not configured)"}");
+        if (Program.ResolveRoot(null, address) is { } root)
+        {
+            output.WriteLine($"Local repository ID (unchecked)  {RepositoryMarker.Read(root)?.Id.ToString() ?? "(unpaired)"}");
+        }
+
         foreach (var source in profile.Sources)
         {
             var marker = source.Name == profile.DefaultSource ? " (default)" : "";
@@ -123,6 +172,7 @@ internal sealed class ApiConsole(
             return 2;
         }
 
+        await VerifyPairingAsync(root);
         var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.Folder));
         new LocalPhotoRepository(root, new Sha256PhotoChecksumCalculator()).ValidateSource(folder);
         var profile = PhotoProfile.Load(address);
@@ -174,8 +224,11 @@ internal sealed class ApiConsole(
             return Task.FromResult(2);
         }
 
-        return RunAuthenticatedAsync(() =>
-            PhotoInventoryCommand.RelocateAsync(root, options.AssetId, options.Apply, api, output));
+        return RunAuthenticatedAsync(async () =>
+        {
+            await VerifyPairingAsync(root);
+            return await PhotoInventoryCommand.RelocateAsync(root, options.AssetId, options.Apply, api, output);
+        });
     }
 
     public Task<int> CheckAsync(CheckPhotos options)
@@ -188,7 +241,23 @@ internal sealed class ApiConsole(
         }
 
         return RunAuthenticatedAsync(async () =>
-            PhotoInventoryCommand.Check(root, await api.GetPhotoManifestAsync(), output));
+        {
+            if (options.Legacy)
+            {
+                if (RepositoryMarker.Read(root) != null || (await api.GetPhotoPairingAsync()).Repository != null)
+                {
+                    throw new InvalidDataException("Legacy assessment requires an unpaired directory and catalog.");
+                }
+
+                output.WriteLine("Legacy assessment only. Repository identity is unchecked.");
+            }
+            else
+            {
+                await VerifyPairingAsync(root);
+            }
+
+            return PhotoInventoryCommand.Check(root, await api.GetPhotoManifestAsync(), output);
+        });
     }
 
     public Task<int> ImportAsync(ImportPhotos options) => WithSourceAsync(options, (source, id, root) =>
@@ -211,6 +280,7 @@ internal sealed class ApiConsole(
 
         return RunAuthenticatedAsync(async () =>
         {
+            await VerifyPairingAsync(root);
             if (binding != null)
             {
                 await ValidateCollectionAsync(binding.Name, binding.Id);
@@ -222,6 +292,15 @@ internal sealed class ApiConsole(
 
     public Task<int> InventoryAsync(InventoryPhotos options) => RunAuthenticatedAsync(async () =>
     {
+        if (options.RepositoryRoot != null)
+        {
+            await VerifyPairingAsync(options.RepositoryRoot);
+        }
+        else if (options.CollectionName != null)
+        {
+            throw new InvalidDataException("Configure the repository before using a named collection.");
+        }
+
         if (options.CollectionName != null && options.SourceId is { } id)
         {
             await ValidateCollectionAsync(options.CollectionName, id);
