@@ -28,7 +28,7 @@ public sealed partial class PhotoAssetApiTests
             var interrupted = await ImportAsync(options, new SmurfsApiClient(http));
             Assert.Equal(1, interrupted.Exit);
             var operation = Assert.Single(handler.Operations);
-            var checkpoint = Path.Combine(options.RepositoryRoot!, ".smurfs-import.json");
+            var checkpoint = Path.Combine(options.RepositoryRoot!, ".smurfs", "import.json");
             var json = File.ReadAllText(checkpoint);
             Assert.Contains(operation.ToString(), json);
             Assert.DoesNotContain(_client.GetAccessToken(), json);
@@ -120,7 +120,7 @@ public sealed partial class PhotoAssetApiTests
             using var http = new HttpClient(handler) { BaseAddress = _http.BaseAddress };
             Assert.Equal(1, (await ImportAsync(options, new SmurfsApiClient(http))).Exit);
             var root = options.RepositoryRoot!;
-            var checkpoint = Path.Combine(root, ".smurfs-import.json");
+            var checkpoint = Path.Combine(root, ".smurfs", "import.json");
             var saved = File.ReadAllText(checkpoint);
             Directory.CreateDirectory(Path.Combine(options.Source, "Other"));
             Assert.Throws<InvalidDataException>(() =>
@@ -201,6 +201,15 @@ public sealed partial class PhotoAssetApiTests
     {
         /// <inheritdoc />
         public PendingPhotoImport? Pending => inner.Pending;
+
+        /// <inheritdoc />
+        public void Begin(int count) => inner.Begin(count);
+
+        /// <inheritdoc />
+        public void Advance() => inner.Advance();
+
+        /// <inheritdoc />
+        public void Finish() => inner.Finish();
 
         /// <inheritdoc />
         public void Save(PendingPhotoImport checkpoint)

@@ -349,7 +349,7 @@ The user can [correct the capture date or its evidence](../behavioral/http-api.m
 
 - **Actor and goal** — Catalog operator. Bring existing files or new contributions into managed storage.
 - **Scenario** — Review a dry run and run [managed photo import](../behavioral/api-console.md#managed-photo-import) with a stable source ID. Use the same directory and recursion options as the preview. Apply the [shared placement policy](../behavioral/api-console.md#placement-policy) to new originals. The console verifies local copies before registering each occurrence. Review the import report. The API registration step now accepts a stable operation ID and lets the caller recover a committed result after an interruption.
-- **Exceptions** — Resolve collisions without overwrite. Rerun the same command to [resume interrupted imports](../behavioral/api-console.md#recover-an-interrupted-import). Preserve unresolved checkpoints for reconciliation.
+- **Exceptions** — Resolve collisions without overwrite. Inspect [local or online recovery evidence](../behavioral/api-console.md#inspect-recovery). Rerun the same command to [resume interrupted imports](../behavioral/api-console.md#recover-an-interrupted-import). Preserve unresolved checkpoints for reconciliation.
 - [Pair the repository](../behavioral/api-console.md#repository-pairing) before import. Retry incomplete setup with the same arguments. Assess legacy originals before explicit adoption.
 - Reuse the saved repository and collection ID across imports and folder moves.
 - After import, [assess source copies](../behavioral/api-console.md#assess-source-cleanup) and estimate potential space savings while retaining all originals and provenance.

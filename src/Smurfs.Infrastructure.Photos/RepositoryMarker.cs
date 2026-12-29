@@ -110,11 +110,39 @@ public static class RepositoryMarker
     {
         public void ValidateLayout(string relativePath) => storage.ValidateLayout(relativePath);
 
-        public void VisitOriginals(Action<InventoryFile> visit, Action<string, string> report) =>
+        public void VisitOriginals(Action<InventoryFile> visit, Action<string, string> report)
+        {
+            var inspected = false;
             storage.VisitOriginals(file =>
             {
                 if ((file.Path == FileName && ReadMarker(root) != null) || (adopting && file.Path == Pending))
                 {
+                    return;
+                }
+
+                if (file.Path.StartsWith(RepositoryOperations.Admin + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (adopting && file.Path == Path.Combine(RepositoryOperations.Admin, RepositoryOperations.Gate))
+                    {
+                        return;
+                    }
+
+                    if (!inspected)
+                    {
+                        inspected = true;
+                        try
+                        {
+                            var state = PhotoRecovery.Inspect(root);
+                            report(file.Path, state.Blocked ?? (state.Active ? "Active writer. Repeat checks after completion."
+                                : "Pending batch. Use inspect-recovery before continuing."));
+                        }
+                        catch (Exception exception) when (exception is InvalidDataException or IOException or
+                            UnauthorizedAccessException or ArgumentException)
+                        {
+                            report(file.Path, "Invalid or unexpected administrative state. Run inspect-recovery.");
+                        }
+                    }
+
                     return;
                 }
 
@@ -126,6 +154,7 @@ public static class RepositoryMarker
                     report(path, message);
                 }
             });
+        }
     }
 
     private static PhotoRepositoryIdentity? ReadMarker(string root)

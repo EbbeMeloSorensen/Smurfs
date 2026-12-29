@@ -7,8 +7,34 @@ namespace Smurfs.UI.Console.API.Verbs;
 /// Requests verified copying and authenticated registration.
 /// </summary>
 [Verb("import-photos", HelpText = "Verify local originals and register each source occurrence with the API. Requires sign-in.")]
-public sealed class ImportPhotos : PhotoSourceOptions
+public sealed class ImportPhotos : PhotoPlacementOptions
 {
+}
+
+/// <summary>
+/// Supplies the same placement and evidence options for preview and recoverable import.
+/// </summary>
+public abstract class PhotoPlacementOptions : PhotoSourceOptions
+{
+    /// <summary>
+    /// Gets or sets the preferred capture year for new photos.
+    /// </summary>
+    [Option("year", HelpText = "Prefer this four-digit year for new photos and flag conflicts.")]
+    public string? Year { get; set; }
+
+    /// <summary>
+    /// Gets or sets one descriptive folder below the year.
+    /// </summary>
+    [Option("subfolder", HelpText = "Propose one descriptive folder beneath the year.")]
+    public string? Subfolder { get; set; }
+
+    /// <summary>
+    /// Gets or sets an explanation for the accepted date.
+    /// </summary>
+    [Option("date-evidence", HelpText = "Explain dating evidence, with or without a supplied year.")]
+    public string? DateEvidence { get; set; }
+
+    internal string? CollectionName { get; set; }
 }
 
 /// <summary>

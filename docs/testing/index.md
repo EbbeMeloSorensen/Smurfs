@@ -28,6 +28,8 @@ The copy tests run the console twice against disposable originals to check colli
 
 `PhotoAssetApiTests.Import` exercises the console with temporary folders, loopback HTTP, authentication and migrated SQLite. It checks catalog and disk collisions, duplicate provenance, reruns, missing and damaged originals, failed authentication and changed source bytes. HTTP handlers simulate failures before submission and after commit. The three-GIF exercise also covers reuse of offline copies.
 
+IT-185 through IT-188 exercise [recovery inspection](../behavioral/api-console.md#inspect-recovery) against isolated temporary repositories, including interrupted requests, rejected login, pairing mismatches, active locks, interrupted staging, batch-only progress and version 1 compatibility.
+
 `PhotoAssetApiTests.Recovery` interrupts both durable checkpoints, cancels after verification, changes scan order and restarts the console after request or acknowledgement loss. It checks writer exclusion, scope changes, damaged journals, missing published bytes and source changes against temporary local storage and SQLite.
 
 `PhotoAssetApiTests.Integrity` covers the authenticated manifest, an original without an active version, a clean repository, damaged and swapped content, moves, duplicates, unknown files, pending journal protection and invalid manifests. The console process runs against SQLite over loopback HTTP. `LocalPhotoRepositoryTests` checks that linked directories are skipped.

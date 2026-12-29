@@ -44,15 +44,17 @@ internal static class PhotoInventoryCommand
     }
 
     internal static async Task<int> ImportAsync(string source, Guid sourceId, string root, Uri address, IPhotoImportCatalog catalog,
-        TextWriter output, TextWriter error, PhotoSourceSelection selection)
+        TextWriter output, TextWriter error, PhotoSourceSelection selection, string? year = null, string? subfolder = null,
+        string? evidence = null, string? collection = null)
     {
         var checksums = new Sha256PhotoChecksumCalculator();
-        var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(selection), new PhotoMetadataReader(), checksums);
+        var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(selection), new PhotoMetadataReader(), checksums,
+            new PhotoPlacementPolicy(year == null ? null : PhotoPlacementPolicy.ParseYear(year), subfolder, evidence));
         var storage = new LocalPhotoRepository(root, checksums);
         IPhotoImportJournal checkpoint;
         try
         {
-            checkpoint = selection.OpenJournal(root, source, sourceId, address);
+            checkpoint = selection.OpenJournal(root, source, sourceId, address, year, subfolder, evidence, collection);
         }
         catch (InvalidDataException exception)
         {
@@ -80,7 +82,7 @@ internal static class PhotoInventoryCommand
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            error.WriteLine("Import cancelled. Rerun with the same source, collection ID, repository, API, directory and recursion options to resume.");
+            error.WriteLine("Import cancelled. Use inspect-recovery and repeat the original selection, placement and evidence to resume.");
             return (int) PhotoExit.Cancelled;
         }
         finally
@@ -124,10 +126,10 @@ internal static class PhotoInventoryCommand
         Format = "json"
     };
 
-    internal static PhotoPlacementPolicy Policy(InventoryPhotos options)
+    internal static PhotoPlacementPolicy Policy(PhotoPlacementOptions options)
     {
-        if (options.Format is not ("text" or "csv" or "json") ||
-            options.Show is not (null or "all" or "conflicts" or "duplicates" or "errors"))
+        if (options is InventoryPhotos preview && (preview.Format is not ("text" or "csv" or "json") ||
+            preview.Show is not (null or "all" or "conflicts" or "duplicates" or "errors")))
         {
             throw new ArgumentException("Use --format text, csv or json and --show all, conflicts, duplicates or errors.");
         }

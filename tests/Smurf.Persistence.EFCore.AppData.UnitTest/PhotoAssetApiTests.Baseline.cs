@@ -161,7 +161,7 @@ public sealed partial class PhotoAssetApiTests
         {
             string[] verbs =
             [
-                "login", "logout", "createsmurf", "listsmurfs", "inventory-photos", "copy-photos",
+                "login", "logout", "createsmurf", "listsmurfs", "inspect-recovery", "inventory-photos", "copy-photos",
                 "import-photos", "cleanup-photos", "check-photos", "relocate-photo", "initialize-repository", "configure-repository",
                 "add-source", "inspect-configuration", "reset-configuration", "update-source", "remove-source", "set-default-source"
             ];

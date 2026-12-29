@@ -1,0 +1,37 @@
+@startuml
+title API console - Inspect recovery without writing
+actor Operator
+participant ApiConsole as CLI
+participant PhotoRecovery as Local
+participant LocalPhotoImportJournal as Journal
+participant LocalPhotoRepository as Files
+participant SmurfsApiClient as Client
+participant "Smurfs API" as API
+Operator -> CLI : inspect-recovery [--repository-root PATH] [--online]
+CLI -> Local : Read marker and probe both existing locks
+alt Writer active
+  Local --> CLI : Provisional state
+else No active writer
+  Local -> Journal : Validate batch, checkpoint, checksum and legacy scope
+  opt Pending import
+    Local -> Files : Verify accessible original and source
+  end
+  Local --> CLI : Selection, progress, evidence and conflicts
+end
+CLI --> Operator : Local findings
+opt Online requested
+  CLI -> Client : Authenticate with existing credentials
+  Client -> API : Read pairing and applicable collection
+  opt Pending registration
+    Client -> API : Look up receipt and asset by digest and path
+    Client -> API : Read occurrence and current placement when available
+  end
+  Client --> CLI : Matches, conflicts or unavailable
+  CLI --> Operator : Report server confirmation separately
+end
+alt Safe original selection known
+  CLI --> Operator : Quote original retry command for review
+else Incomplete evidence or conflict
+  CLI --> Operator : Preserve evidence and resolve before retry
+end
+@enduml

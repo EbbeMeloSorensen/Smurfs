@@ -173,7 +173,9 @@ public sealed partial class PhotoAssetApiTests
             var result = await ImportAsync(options, new SmurfsApiClient(http));
             Assert.Equal(1, result.Exit);
             Assert.Contains("verification", result.Error);
-            Assert.Empty(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray());
+            Assert.Empty(Directory.GetFiles(options.RepositoryRoot!, "*", SearchOption.AllDirectories)
+                .Where(file => Path.GetFileName(file) is not (Marker or "batch.json")).ToArray());
+            Assert.True(File.Exists(Path.Combine(options.RepositoryRoot!, ".smurfs", "batch.json")));
             await using var scope = _host.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<SqliteContext>();
             Assert.Empty(await db.Set<PhotoRegistrationReceipt>().ToListAsync());

@@ -16,6 +16,21 @@ public interface IPhotoImportJournal : IDisposable
     PendingPhotoImport? Pending { get; }
 
     /// <summary>
+    /// Starts or reassesses the batch under the writer lease before publication.
+    /// </summary>
+    void Begin(int count);
+
+    /// <summary>
+    /// Records a confirmed item without retaining a work list.
+    /// </summary>
+    void Advance();
+
+    /// <summary>
+    /// Retires the batch when no item remains outstanding.
+    /// </summary>
+    void Finish();
+
+    /// <summary>
     /// Flushes a checkpoint before the next external side effect.
     /// </summary>
     void Save(PendingPhotoImport checkpoint);

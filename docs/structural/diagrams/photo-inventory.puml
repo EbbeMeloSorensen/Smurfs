@@ -64,6 +64,11 @@ component "Smurfs.Application" as App {
 }
 component "Smurfs.Infrastructure.Photos" as Infra {
   class LocalPhotoCleanup
+  class RepositoryOperations
+  class PhotoRecovery
+  class ImportScope
+  class PhotoBatch
+  class RepositoryMarker
   class LocalPhotoImportJournal
   class LocalPhotoRepository
   class PhotoSourceSelection
@@ -78,6 +83,8 @@ component "Smurfs.UI.Console.API" as CLI {
   class PhotoReport
   class InventoryReport
   enum PhotoExit
+  class InspectRecovery
+  class PhotoPlacementOptions
   class InventoryPhotos
   class PhotoSourceOptions
   class ImportPhotos
@@ -100,7 +107,26 @@ PhotoReport ..> ManagedPhotoPath
 PhotoAssetDto ..> RegisteredPhotoPlacement
 InventoryEntry ..> PhotoPlacementDecision
 PhotoInventory --> PhotoPlacementPolicy
-InventoryPhotos --|> PhotoSourceOptions
+InventoryPhotos --|> PhotoPlacementOptions
+PhotoPlacementOptions --|> PhotoSourceOptions
+Program ..> InspectRecovery
+ApiConsole ..> InspectRecovery
+ApiConsole ..> PhotoRecovery
+ApiConsole ..> ImportScope
+RepositoryMarker ..> PhotoRecovery
+PhotoRecovery ..> RepositoryMarker
+LocalPhotoImportJournal ..> RepositoryMarker
+PhotoRecovery ..> LocalPhotoImportJournal
+PhotoRecovery ..> RepositoryOperations
+PhotoRecovery ..> LocalPhotoRepository
+PhotoRecovery ..> PhotoBatch
+PhotoRecovery ..> PendingPhotoImport
+PhotoBatch ..> ImportScope
+LocalPhotoImportJournal ..> RepositoryOperations
+LocalPhotoImportJournal ..> PhotoBatch
+LocalPhotoImportJournal ..> ImportScope
+RepositoryOperations ..> PhotoBatch
+ImportScope ..> PhotoPlacementPolicy
 PhotoSourceOptions ..> PhotoSourceSelection
 Command ..> PhotoSourceSelection
 LocalPhotoCleanup ..> PhotoSourceSelection
@@ -110,7 +136,7 @@ PhotoSourceSelection ..> LocalPhotoImportJournal
 PhotoSourceSelection ..> IPhotoImportJournal
 LocalPhotoImportJournal ..> PhotoSourceSelection
 CleanupPhotos --|> PhotoSourceOptions
-ImportPhotos --|> PhotoSourceOptions
+ImportPhotos --|> PhotoPlacementOptions
 ApiConsole ..> CleanupPhotos
 ApiConsole ..> PhotoSourceOptions
 Program ..> CleanupPhotos

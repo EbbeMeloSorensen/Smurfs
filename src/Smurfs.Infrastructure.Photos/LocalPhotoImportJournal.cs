@@ -1,53 +1,47 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using Smurfs.Application.Encyclopedia.Inventory;
+using static Smurfs.Infrastructure.Photos.RepositoryOperations;
 
 namespace Smurfs.Infrastructure.Photos;
 
 /// <summary>
-/// Holds a repository-wide writer lease and atomically replaces a versioned, checksummed checkpoint.
+/// Holds both writer gates and preserves a legacy checkpoint in place until its receipt is confirmed.
 /// </summary>
 internal sealed class LocalPhotoImportJournal : IPhotoImportJournal
 {
-    private readonly FileStream _lease;
+    private readonly IDisposable _lease;
+
+    private readonly string _folder;
 
     private readonly string _path;
 
-    private readonly string _scope;
+    private readonly ImportScope _scope;
 
-    internal LocalPhotoImportJournal(string root, string source, Guid sourceId, Uri address, PhotoSourceSelection? selection = null)
+    private bool _legacy;
+
+    private PhotoBatch? _batch;
+
+    internal LocalPhotoImportJournal(string root, string source, Guid sourceId, Uri address, PhotoSourceSelection? selection = null,
+        string? year = null, string? subfolder = null, string? evidence = null, string? collection = null)
     {
-        // The original journal always represented a recursive scan of the entire source.
-        var original = Digest(new { root, source, sourceId, endpoint = address.AbsoluteUri });
-        _scope = selection == null || (selection.Directory == null && selection.Recursive)
-            ? original : Digest(new { original, selection.Directory, selection.Recursive });
-        _path = Path.Combine(root, ".smurfs-import.json");
-        _lease = AcquireLease(root);
-
+        _lease = Lock(root);
         try
         {
-            if (CheckFile(_path))
+            _folder = Folder(root)!;
+            var marker = RepositoryMarker.Read(root) ?? throw new InvalidDataException("A paired repository is required.");
+            _scope = new ImportScope(marker.Id, root, ImportScope.EndpointFor(address), sourceId, source,
+                selection?.Directory, selection?.Recursive ?? true, year, subfolder, evidence, collection);
+            _scope.Validate();
+            var state = Inspect(root, _folder);
+            _batch = state.Batch;
+            _legacy = state.Legacy;
+            _path = Path.Combine(_folder, Import);
+            Pending = state.Pending;
+            if ((_batch != null && _batch.Scope != _scope) ||
+                (_legacy && (state.Scope != _scope.LegacyDigest() || year != null || subfolder != null || evidence != null)) ||
+                (Pending != null && Pending.Command.SourceId != sourceId))
             {
-                using var input = File.OpenRead(_path);
-                var record = JsonSerializer.Deserialize<JournalRecord>(input);
-                if (record?.Version != 1 || record.Pending?.Command == null ||
-                    record.Checksum != Digest(new { record.Scope, record.Pending }))
-                {
-                    throw new InvalidDataException("Invalid import journal. Preserve it for reconciliation.");
-                }
-
-                if (record.Scope != _scope || record.Pending.Command.SourceId != sourceId)
-                {
-                    throw new InvalidDataException("Pending import belongs to another source, repository or API. Resume with the original settings, including --directory and --recursive.");
-                }
-
-                Pending = record.Pending;
+                throw new InvalidDataException("Pending import belongs to another source, repository or API. Resume with the original settings, including --directory and --recursive and placement options.");
             }
-        }
-        catch (JsonException exception)
-        {
-            _lease.Dispose();
-            throw new InvalidDataException("Unreadable import journal. Preserve it for reconciliation.", exception);
         }
         catch
         {
@@ -59,67 +53,119 @@ internal sealed class LocalPhotoImportJournal : IPhotoImportJournal
     /// <inheritdoc />
     public PendingPhotoImport? Pending { get; private set; }
 
-    /// <inheritdoc />
-    public void Save(PendingPhotoImport checkpoint)
+    internal static (PhotoBatch? Batch, PendingPhotoImport? Pending, string? Scope, bool Legacy) Inspect(string root, string? folder)
     {
-        if (Pending != null && (Pending.Command.OperationId != checkpoint.Command.OperationId || !checkpoint.Published))
+        var batch = folder == null ? null : ReadBatch(folder);
+        var legacy = Read<JournalRecord>(Path.Combine(root, LegacyJournal));
+        var current = folder == null ? null : Read<JournalRecord>(Path.Combine(folder, Import));
+        if (folder != null && CheckFile(Path.Combine(folder, Relocation)))
+        {
+            throw new InvalidDataException("Pending relocation.json. Preserve it and review the relocation preview before any write.");
+        }
+
+        if (folder != null && Directory.EnumerateFileSystemEntries(folder)
+            .Any(path => Path.GetFileName(path) is not (Gate or Batch or Import)))
+        {
+            throw new InvalidDataException("Unexpected operational file or abandoned stage under .smurfs. Preserve it and review before writing.");
+        }
+
+        if (current != null && legacy != null)
+        {
+            throw new InvalidDataException("Both legacy and current import checkpoints exist. Reconcile them before writing.");
+        }
+
+        var record = current ?? legacy;
+        if (record != null && (record.Version != (legacy == null ? 2 : 1) || record.Pending?.Command == null ||
+            record.Scope is not { Length: 64 } || !record.Scope.All(Uri.IsHexDigit) ||
+            record.Checksum != Digest(new { record.Scope, record.Pending }) ||
+            (current != null && (batch == null || record.Scope != Digest(new { batch.Id, batch.Scope }))) ||
+            (legacy != null && batch != null && record.Scope != batch.Scope.LegacyDigest()) ||
+            (batch != null && batch.Scope.SourceId != record.Pending.Command.SourceId)))
+        {
+            throw new InvalidDataException("Invalid import journal or scope. Preserve it for reconciliation.");
+        }
+
+        return (batch, record?.Pending, record?.Scope, legacy != null);
+    }
+
+    /// <inheritdoc />
+    public void Begin(int count)
+    {
+        var now = DateTimeOffset.UtcNow;
+        Persist(_batch == null ? new PhotoBatch(Guid.NewGuid(), "import-photos", _scope, now, now, count, count, 0)
+            : _batch with { Updated = now, PassCount = count, Confirmed = 0 });
+    }
+
+    /// <inheritdoc />
+    public void Advance()
+    {
+        var batch = _batch ?? throw new InvalidOperationException("No active batch.");
+        Persist(batch with { Updated = DateTimeOffset.UtcNow, Confirmed = batch.Confirmed + 1 });
+    }
+
+    private void Persist(PhotoBatch batch)
+    {
+        Write(Path.Combine(_folder, Batch), new BatchRecord(1, batch, Digest(batch)), _batch != null);
+        _batch = batch;
+    }
+
+    /// <inheritdoc />
+    public void Finish()
+    {
+        if (Pending != null)
         {
             throw new InvalidOperationException("Resolve the pending photo import first.");
         }
 
-        var record = new JournalRecord(1, _scope, checkpoint, Digest(new { Scope = _scope, Pending = checkpoint }));
-        var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        var created = false;
-        try
-        {
-            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                created = true;
-                JsonSerializer.Serialize(output, record);
-                output.Flush(flushToDisk: true);
-            }
+        File.Delete(Path.Combine(_folder, Batch));
+        _batch = null;
+    }
 
-            CheckFile(_path);
-            File.Move(temporary, _path, overwrite: Pending != null);
-            created = false;
-            Pending = checkpoint;
-        }
-        finally
+    /// <inheritdoc />
+    public void Save(PendingPhotoImport checkpoint)
+    {
+        if (Pending != null && (Digest(Pending.Command) != Digest(checkpoint.Command) || !checkpoint.Published))
         {
-            if (created)
-            {
-                File.Delete(temporary);
-            }
+            throw new InvalidOperationException("Resolve the pending photo import first.");
         }
+
+        var batch = _batch ?? throw new InvalidOperationException("No active batch.");
+        var legacy = _legacy;
+        var scope = legacy ? _scope.LegacyDigest() : Digest(new { batch.Id, batch.Scope });
+        var record = new JournalRecord(legacy ? 1 : 2, scope, checkpoint, Digest(new { Scope = scope, Pending = checkpoint }));
+        Write(legacy ? Path.Combine(_scope.Root, LegacyJournal) : _path, record, Pending != null);
+        Pending = checkpoint;
     }
 
     /// <inheritdoc />
     public void Complete()
     {
-        CheckFile(_path);
-        File.Delete(_path);
+        var path = _legacy ? Path.Combine(_scope.Root, LegacyJournal) : _path;
+        CheckFile(path);
+        File.Delete(path);
+        _legacy = false;
         Pending = null;
     }
 
     /// <inheritdoc />
     public void Dispose() => _lease.Dispose();
 
-    internal static FileStream AcquireLease(string root)
+    internal static IDisposable AcquireLease(string root)
     {
-        var gate = Path.Combine(root, ".smurfs-import.lock");
-        if (CheckFile(gate) && new FileInfo(gate).Length != 0)
-        {
-            throw new IOException("An unexpected file occupies the import lock path.");
-        }
-
+        var lease = Lock(root, setup: !File.Exists(Path.Combine(root, RepositoryMarker.FileName)));
         try
         {
-            return new FileStream(gate, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1,
-                FileOptions.DeleteOnClose);
+            if (HasState(root))
+            {
+                throw new IOException("Resolve pending repository work with inspect-recovery before relocation.");
+            }
+
+            return lease;
         }
-        catch (IOException exception)
+        catch
         {
-            throw new IOException("Cannot lock the repository. Check for another running import or relocation.", exception);
+            lease.Dispose();
+            throw;
         }
     }
 
@@ -141,9 +187,6 @@ internal sealed class LocalPhotoImportJournal : IPhotoImportJournal
             return false;
         }
     }
-
-    private static string Digest<T>(T value) =>
-        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));
 
     private sealed record JournalRecord(int Version, string Scope, PendingPhotoImport Pending, string Checksum);
 }

@@ -163,6 +163,12 @@ public sealed partial class PhotoAssetApiTests
                 typeof(PhotoInventoryCommand).Assembly.Location
             }
         };
+        if (arguments.FirstOrDefault() == "inspect-recovery")
+        {
+            info.StandardOutputEncoding = System.Text.Encoding.UTF8;
+            info.StandardErrorEncoding = System.Text.Encoding.UTF8;
+        }
+
         foreach (var argument in arguments)
         {
             info.ArgumentList.Add(argument);

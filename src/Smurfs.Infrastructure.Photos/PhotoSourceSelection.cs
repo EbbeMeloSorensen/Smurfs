@@ -52,12 +52,13 @@ public sealed class PhotoSourceSelection
     /// <summary>
     /// Locks the managed repository and verifies the selected scope before resuming an import.
     /// </summary>
-    public IPhotoImportJournal OpenJournal(string root, string source, Guid sourceId, Uri address)
+    public IPhotoImportJournal OpenJournal(string root, string source, Guid sourceId, Uri address,
+        string? year = null, string? subfolder = null, string? evidence = null, string? collection = null)
     {
         var storage = new LocalPhotoRepository(root, new Sha256PhotoChecksumCalculator());
         storage.ValidateSource(source);
         Resolve(source);
         return new LocalPhotoImportJournal(LocalPhotoRepository.CheckDirectory(root),
-            LocalPhotoRepository.CheckDirectory(source), sourceId, address, this);
+            LocalPhotoRepository.CheckDirectory(source), sourceId, address, this, year, subfolder, evidence, collection);
     }
 }

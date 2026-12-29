@@ -247,7 +247,7 @@ The system reports an input error for nonpositive page numbers or page sizes and
 
 #### RR-002 Recover interrupted photo operations
 
-Leave migration sources intact. Verify copies before success. Support cancellation, restart and reconciliation after local or remote failure without losing bytes, duplicating registrations or silently breaking references. Deletion and clearing never purge files automatically.
+Allow [read-only recovery inspection](../behavioral/api-console.md#inspect-recovery) between files and during an interrupted registration. Preserve original options without credentials. Verify receipts on request, protect legacy checkpoints and exclude concurrent writers across versions. Leave migration sources intact. Verify copies before success. Support cancellation, restart and reconciliation after local or remote failure without losing bytes, duplicating registrations or silently breaking references. Deletion and clearing never purge files automatically.
 
 #### RR-003 Verify and recover the family archive
 

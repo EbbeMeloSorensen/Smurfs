@@ -75,6 +75,8 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
             entries.Insert(0, row);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        journal.Begin(entries.Count);
         int copied = 0, registered = 0, recorded = 0, skipped = 0;
         var completed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in entries)
@@ -84,6 +86,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                 entry.Metadata.Status is not ("read" or "partial") || string.IsNullOrWhiteSpace(entry.Metadata.Format))
             {
                 skipped++;
+                journal.Advance();
                 emit(new(entry.Path, null, "skipped"));
                 continue;
             }
@@ -128,6 +131,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                 if (entry.Repository?.SourceRecorded == true && recovery == null)
                 {
                     recorded++;
+                    journal.Advance();
                     emit(new(entry.Path, target, "alreadyRecorded", null, entry.Repository.PhotoAssetId));
                 }
                 else
@@ -141,6 +145,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                     var receipt = await RegisterAsync(command, cancellationToken);
                     journal.Complete();
                     registered++;
+                    journal.Advance();
                     emit(new(entry.Path, target, recovery == null ? "registered" : "recovered", command.OperationId, receipt.PhotoAssetId));
                 }
 
@@ -159,6 +164,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
             }
         }
 
+        journal.Finish();
         return new(copied, registered, recorded, skipped, 0);
     }
 
@@ -207,7 +213,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
         var metadata = entry.Metadata;
         var relative = entry.Path.Replace('\\', '/');
         var identity = JsonSerializer.SerializeToUtf8Bytes(new { sourceId, relative, entry.Sha256, target });
-        var accepted = PhotoPlacementPolicy.Default.Decide(metadata).Accepted;
+        var accepted = (entry.Decision ?? PhotoPlacementPolicy.Default.Decide(metadata)).Accepted;
         return new RegisterPhoto.Command
         {
             OperationId = new Guid(SHA256.HashData(identity).AsSpan(0, 16)),

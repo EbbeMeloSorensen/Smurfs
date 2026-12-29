@@ -469,13 +469,15 @@ If you cancel with Ctrl+C, lose the API connection or close the terminal, keep t
 
 ```powershell
 $root = Join-Path $lab 'Repository'
-$journal = Join-Path $root '.smurfs-import.json'
+$journal = Join-Path $root '.smurfs\import.json'
+dotnet $app inspect-recovery --repository-root $root
+dotnet $app inspect-recovery --repository-root $root --online
 Test-Path -LiteralPath $journal
 $collection
 $base
 ```
 
-A result of `False` is normal after a successful import or a stop between files. Check the original collection ID and API address before resuming. Use the same command in either case.
+A result of `False` is normal after a successful import or a stop between files. Check the original collection ID and API address before resuming. Check [recovery status](behavioral/api-console.md#inspect-recovery) and retain the original options. Only retry after resolving any conflicts.
 
 ```powershell
 dotnet $app import-photos --source $source --recursive --repository-root $root --source-id $collection

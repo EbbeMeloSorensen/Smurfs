@@ -15,7 +15,7 @@ internal static class Program
     private static Task<int> Main(string[] args) =>
         Parser.Default.ParseArguments(args,
             typeof(Login), typeof(Logout), typeof(CreateOptions), typeof(ListOptions),
-            typeof(InventoryPhotos), typeof(CopyPhotos), typeof(ImportPhotos), typeof(CleanupPhotos),
+            typeof(InspectRecovery), typeof(InventoryPhotos), typeof(CopyPhotos), typeof(ImportPhotos), typeof(CleanupPhotos),
             typeof(CheckPhotos), typeof(RelocatePhoto), typeof(InitializeRepository), typeof(ConfigureRepository),
             typeof(AddPhotoSource), typeof(InspectConfiguration), typeof(ResetConfiguration), typeof(UpdateSource),
             typeof(RemoveSource), typeof(SetDefaultSource))
@@ -25,6 +25,7 @@ internal static class Program
                 Logout _ => RunAsync(console => console.LogoutAsync()),
                 CreateOptions options => RunAsync(console => console.CreateAsync(options)),
                 ListOptions options => RunAsync(console => console.ListAsync(options)),
+                InspectRecovery options => InspectAsync(options),
                 PhotoSourceOptions options => SourceAsync(options),
                 CopyPhotos options => CopyAsync(options),
                 CheckPhotos options => RunAsync(console => console.CheckAsync(options)),
@@ -39,6 +40,17 @@ internal static class Program
                 SetDefaultSource options => RunAsync(console => console.SetDefaultSourceAsync(options)),
                 _ => Task.FromResult(2)
             }, errors => Task.FromResult(errors.All(error => error.StopsProcessing) ? 0 : 2));
+
+    private static Task<int> InspectAsync(InspectRecovery options)
+    {
+        if (System.Console.IsOutputRedirected)
+        {
+            System.Console.OutputEncoding = new UTF8Encoding(false);
+        }
+
+        return ApiConsole.InspectRecoveryAsync(options, System.Console.Out, System.Console.Error,
+            state => RunAsync(console => console.VerifyRecoveryAsync(state)));
+    }
 
     private static Task<int> CopyAsync(CopyPhotos options)
     {
@@ -90,7 +102,7 @@ internal static class Program
         try
         {
             _ = options.Selection;
-            if (options is InventoryPhotos preview)
+            if (options is PhotoPlacementOptions preview)
             {
                 _ = PhotoInventoryCommand.Policy(preview);
             }

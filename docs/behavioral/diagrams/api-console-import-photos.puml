@@ -17,7 +17,7 @@ end
 CLI -> Client : UseAccessToken
 CLI -> Command : ImportAsync
 Command -> PhotoSourceSelection : Validate directory and open journal
-PhotoSourceSelection -> Journal : Lock repository and verify original selection scope
+PhotoSourceSelection -> Journal : Acquire legacy and current gates, verify scope and pairing
 Command -> Import : RunAsync
 Import -> Journal : Read pending command
 Import -> Plan : PlanAsync reserving pending destination
@@ -32,6 +32,7 @@ else valid plan
   opt pending operation
     Import -> Import : Check source identity and process pending occurrence first
   end
+  Import -> Journal : Begin or reassess batch
   loop Each eligible source occurrence
     opt new registration
       Import -> Disk : VerifySource
@@ -64,7 +65,7 @@ else valid plan
         Import -> Client : Confirm current asset and occurrence
       end
       alt registration confirmed
-        Import -> Journal : Complete and remove checkpoint
+        Import -> Journal : Remove confirmed checkpoint and advance batch
         Import -> Command : Report registered or recovered
       else failed or unresolved
         Import --> Command : Stop and retain verified original
@@ -72,6 +73,9 @@ else valid plan
     end
   end
 end
-Command -> Journal : Release lock on exit
+opt Batch completed
+  Import -> Journal : Retire batch after confirming progress
+end
+Command -> Journal : Release both locks on exit
 Command --> Operator : JSON results and totals
 @enduml

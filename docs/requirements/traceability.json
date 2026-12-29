@@ -85,8 +85,8 @@
       "status": "Proposed",
       "method": "Authenticated loopback HTTP and migrated SQLite integration tests",
       "implementation": "Verified copying, durable checkpoints, restart and API receipt confirmation",
-      "design": ["photo-management", "api-register-original", "import-recovery", "photo-relocation"],
-      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132", "IT-157", "IT-165"],
+      "design": ["photo-management", "api-register-original", "import-recovery", "recovery-inspection", "photo-relocation"],
+      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132", "IT-157", "IT-165", "IT-185", "IT-186", "IT-187", "IT-188"],
       "note": "Managed imports use durable checkpoints. Relocation resolves uncertain switches by reading the current placement."
     },
     "RR-003": {
@@ -1130,6 +1130,11 @@
       "title": "Check photo repository integrity",
       "path": "behavioral/api-console.md",
       "anchor": "check-photo-repository-integrity"
+    },
+    "recovery-inspection": {
+      "title": "Inspect recovery",
+      "path": "behavioral/api-console.md",
+      "anchor": "inspect-recovery"
     },
     "import-recovery": {
       "title": "Recover an interrupted import",
@@ -2272,6 +2277,26 @@
       "title": "Compare text, CSV and JSON Lines inventory counts and evidence",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoReportTests.cs",
       "symbol": "ComparesInventoryReports"
+    },
+    "IT-185": {
+      "title": "Inspect pending work offline and online across lost responses",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.RecoveryInspection.cs",
+      "symbol": "InspectsInterruptedImportWithoutWriting"
+    },
+    "IT-186": {
+      "title": "Inspect active writers and interrupted batches between files",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.RecoveryInspection.cs",
+      "symbol": "InspectsWriterAndBetweenItemState"
+    },
+    "IT-188": {
+      "title": "Resume the original operation after an interrupted staged copy",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.RecoveryInspection.cs",
+      "symbol": "InspectsInterruptedStaging"
+    },
+    "IT-187": {
+      "title": "Reconcile a matching legacy journal and preserve the original operation",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.RecoveryInspection.cs",
+      "symbol": "ResumesMatchingLegacyImport"
     },
     "IT-184": {
       "title": "Protect existing reports and discard cancelled exports",

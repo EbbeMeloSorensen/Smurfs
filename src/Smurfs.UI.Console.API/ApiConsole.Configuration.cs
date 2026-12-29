@@ -23,7 +23,8 @@ internal sealed partial class ApiConsole
                 continue;
             }
 
-            foreach (var file in new[] { ".smurfs-import.json", ".smurfs-pairing.json", ".smurfs-import.lock" })
+            foreach (var file in new[] { ".smurfs-import.json", ".smurfs-pairing.json", ".smurfs-import.lock",
+                ".smurfs/batch.json", ".smurfs/import.json", ".smurfs/relocation.json", ".smurfs/repository.lock" })
             {
                 var path = Path.Combine(root, file);
                 if (Path.Exists(path))

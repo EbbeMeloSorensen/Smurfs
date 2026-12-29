@@ -45,7 +45,7 @@ The console stores paths, names and IDs per API URL under `%LOCALAPPDATA%\Smurfs
 
 ## Placement policy
 
-The shared policy supports an optional four-digit year, one descriptive folder and an independent dating explanation. Use `--year YYYY`, `--subfolder NAME` and `--date-evidence TEXT` independently on `inventory-photos`. The current import command does not yet accept these options. Current imports still choose a flat year folder for new files. Selecting a source directory never sets the destination folder.
+The shared policy supports an optional four-digit year, one descriptive folder and an independent dating explanation. Use `--year YYYY`, `--subfolder NAME` and `--date-evidence TEXT` independently on `inventory-photos` and `import-photos`. Repeat the options explicitly during import. Without a descriptive folder, new files go directly into the year folder. Selecting a source directory never sets the destination folder.
 
 | Input for a new original | Accepted capture information |
 | --- | --- |
@@ -86,7 +86,7 @@ dotnet $app inventory-photos --source Inbox --format json --output "D:\Reports\i
 
 **Excel.** Choose `--format csv` and open the UTF-8 file using a comma delimiter. Fields containing quotes and commas are quoted. Text beginning with a spreadsheet formula marker receives an apostrophe. Prefer JSON Lines for exact strings. Both exports include every file, regardless of `--show`. Filter `recordType` for `file`, `error` (additional diagnostics) or `summary`. Nested CSV columns use dotted names. Calendar bounds are JSON inside a cell.
 
-**Interpretation.** Compare `metadata.originalDateText` and `metadata.captureYear` with `suppliedYear` and `accepted`. Review `embeddedYearConflict`, `catalogYearConflict` and `catalogFolderConflict` separately. A conflicting source date is a warning. A catalog match retains its registered path and accepted evidence. When active ownership is unavailable, the accepted placement remains unknown. Review `action`, `registeredPath`, `expectedFolder`, `suggestedDestination` and `message`. The proposal reflects scan time only. Never assume a supplied preview override will be used by the current import command.
+**Interpretation.** Compare `metadata.originalDateText` and `metadata.captureYear` with `suppliedYear` and `accepted`. Review `embeddedYearConflict`, `catalogYearConflict` and `catalogFolderConflict` separately. A conflicting source date is a warning. A catalog match retains its registered path and accepted evidence. When active ownership is unavailable, the accepted placement remains unknown. Review `action`, `registeredPath`, `expectedFolder`, `suggestedDestination` and `message`. The proposal reflects scan time only. Preview settings are not saved as import defaults.
 
 **Counts.** `recognized` includes readable and partial images. `metadataProblems` can overlap that count. `proposedAssets` and `additionalBytes` count proposed distinct originals once. Unchecked comparisons are identified by `catalogChecked`, `physicalChecked` and `provenanceChecked`. Only use `repository.recordedSources` and `newOccurrences` when provenance was checked. The latter includes proposed originals. `repository.newSources` counts new occurrences of registered assets only. `missing` and `changed` count affected occurrences when comparing registered originals on disk.
 
@@ -233,17 +233,47 @@ Each JSON result reports `path`, `destination`, `status`, `operationId` and `pho
 
 [Diagram source](diagrams/api-console-import-photos.puml)
 
+## Inspect recovery
+
+Run `inspect-recovery` before retrying an interrupted operation. The local check needs no login or running API. It reads the repository marker, writer state, batch and pending registration. When enough information is available it verifies the source and destination against the saved size and SHA-256. It never acquires the writer lease or confirms a pending item.
+
+```powershell
+dotnet $app inspect-recovery --repository-root $root
+dotnet $app inspect-recovery --repository-root $root --online
+```
+
+Omit `--repository-root` to use the configured root. The online check uses the current API and credentials. It verifies pairing, checks the original collection where available and reconciles the receipt with the catalog asset, occurrence and placement through read requests. No image bytes leave the machine.
+
+| Finding | Next action |
+| --- | --- |
+| Clear | No unfinished checkpoint was found. Restart interrupted read-only scans from the beginning. |
+| Active writer | Treat the result as provisional. Wait for the writer to finish and inspect again. |
+| Resumable | Review the displayed API, paths, collection and options. Repeat the quoted PowerShell command after confirming the original selection. Replace the executable prefix with `dotnet $app` when using a DLL. |
+| Unconfirmed | Offline inspection cannot establish a server commit. An online lookup with no receipt also leaves the checkpoint in place. Retry the original import to reconcile. |
+| Committed | The receipt, asset and occurrence agree. Repeat the original import to complete local reconciliation. |
+| Blocked or corrupt | Preserve all evidence. Reconcile the original scope or restore verified bytes before trying again. Do not remove the journal to force a retry. |
+
+Exit 0 includes active, resumable and confirmed work. A requested online check that cannot authenticate or connect returns 1 and leaves local findings visible. Invalid usage returns 2. A known conflict or corrupt record takes precedence and returns 4. A legacy checkpoint lacking the original options supplies no retry command.
+
+![Read-only recovery inspection](../_generated/diagrams/behavioral/diagrams/api-console-inspect-recovery.svg)
+
+[Diagram source](diagrams/api-console-inspect-recovery.puml)
+
 ## Recover an interrupted import
 
-Run the same `import-photos` command again, including the original `--directory` and `--recursive` choices. For a checkpoint created before source selection was introduced, specify `--recursive` at the source root. The console takes an exclusive repository lock for managed imports. It rescans the collection and resumes the pending occurrence first, even if a new arrival sorts before it. Other occurrences are planned from current files. Completed work is recognized from the catalog. Keep the original API database, endpoint, repository, source directory and collection GUID.
+Run the same `import-photos` command again, including the original `--directory`, `--recursive`, `--year`, `--subfolder` and `--date-evidence` choices. For a checkpoint created before source selection was introduced, specify `--recursive` at the source root. The console takes an exclusive repository lock for managed imports. It rescans the collection and resumes the pending occurrence first, even if a new arrival sorts before it. Other occurrences are planned from current files. Completed work is recognized from the catalog. Keep the original API database, endpoint, repository, source directory and collection GUID.
 
-| Durable state in `.smurfs-import.json` | Action on restart |
+The identity marker stays at the repository root. The operational directory `.smurfs` contains the shared `repository.lock`, `batch.json` and at most one `import.json`. A `relocation.json` blocks import and is reserved for batch relocation. Older clients use `.smurfs-import.lock` at the root. The new writer holds that gate too. Stop older clients before upgrading and keep them stopped until pending work is resolved.
+
+The batch records the original count, last pass size and confirmed progress, even between files. Counts are advisory. Each retry scans again. A root `.smurfs-import.json` remains in place until the original request is confirmed. Never combine legacy and new checkpoints. Use [inspect-recovery](#inspect-recovery) to review incomplete work.
+
+| Durable state in `.smurfs/import.json` | Action on restart |
 | --- | --- |
 | Absent | Plan a normal import. A previous run may already have registered some files. |
 | Prepared (`Published = false`) | Reserve the saved destination. Verify an existing copy or publish missing bytes from the unchanged source. |
 | Verified (`Published = true`) | Require the saved file to match. Resolve the operation receipt before sending the saved request. |
 
-The journal holds one versioned registration request, including relative paths and potentially sensitive metadata. The scope fingerprint covers the local paths, collection and API address. No access token is stored. The checksum detects accidental corruption. Protect the repository from untrusted writers. A replacement database behind the same URL cannot be identified by the scope fingerprint.
+The journal holds one versioned registration request, including relative paths and potentially sensitive metadata. The batch binds the repository ID, local paths, collection, API endpoint and supplied options to a batch ID. Treat the records and inspection output as private. No access token is stored. The checksum detects accidental corruption. Protect the repository from untrusted writers. A matching endpoint alone cannot establish identity. Verify the pairing and the corresponding database backup.
 
 After confirmation the journal is removed. A resumed result has status `recovered` and contributes to `registered`. A confirmed earlier commit can therefore count as recovered without a second POST. Press Ctrl+C to request cancellation. An active synchronous copy or hash can finish before cancellation takes effect. The next run checks any pending work.
 

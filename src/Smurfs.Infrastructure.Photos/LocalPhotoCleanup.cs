@@ -43,7 +43,8 @@ public static class LocalPhotoCleanup
     private static void EnsureIdle(string root)
     {
         if (LocalPhotoImportJournal.CheckFile(Path.Combine(root, ".smurfs-import.lock")) ||
-            LocalPhotoImportJournal.CheckFile(Path.Combine(root, ".smurfs-import.json")))
+            RepositoryOperations.HasState(root) ||
+            (RepositoryOperations.Folder(root) is { } folder && LocalPhotoImportJournal.CheckFile(Path.Combine(folder, RepositoryOperations.Gate))))
         {
             throw new IOException("Resolve pending imports or wait for repository operations before assessing cleanup.");
         }
