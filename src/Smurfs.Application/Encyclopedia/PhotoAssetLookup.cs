@@ -106,11 +106,12 @@ public sealed class PhotoAssetLookup(IUnitOfWorkFactory factory) :
     {
         await using var unit = factory.CreateUnitOfWork();
         var matches = await unit.PhotoAssets.FindByHashesAsync(request.FileHashes, cancellationToken);
-        var years = await unit.PhotoAssets.GetCaptureYearsAsync(matches.Values.Select(asset => asset.Id), cancellationToken);
+        var placements = await unit.PhotoAssets.GetPlacementsAsync(matches.Values.Select(asset => asset.Id), cancellationToken);
         return matches.Values.OrderBy(asset => asset.FileHash, StringComparer.Ordinal)
             .Select(asset => Map(asset) with
             {
-                ExpectedFolder = years.TryGetValue(asset.Id, out var year) ? ManagedPhotoPath.Folder(year, ManagedPhotoPath.Subfolder(asset.RelativePath)) : null
+                ExpectedFolder = placements.TryGetValue(asset.Id, out var placement)
+                    ? ManagedPhotoPath.Folder(placement.Year, placement.Folder) : null
             }).ToArray();
     }
 

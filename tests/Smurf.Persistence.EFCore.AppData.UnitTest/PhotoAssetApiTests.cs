@@ -224,6 +224,7 @@ public sealed partial class PhotoAssetApiTests : IAsyncLifetime
         Assert.Equal(result, await _client.FindPhotoRegistrationAsync(command.OperationId));
         var clear = new ClearEncyclopedia.Handler(scope.ServiceProvider.GetRequiredService<Smurfs.Persistence.IUnitOfWorkFactory>());
         await clear.Handle(new(DataScope.Photos), CancellationToken.None);
+        _http.DefaultRequestHeaders.Remove(PhotoPairing.Header);
         Assert.Null(await _client.FindPhotoRegistrationAsync(command.OperationId));
         Assert.False(await context.PhotoAssets.AnyAsync());
     }

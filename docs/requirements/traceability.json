@@ -461,7 +461,7 @@
         "api-clear-encyclopedia",
         "webclient-encyclopedia-data"
       ],
-      "automated": ["IT-035", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "WT-077"]
+      "automated": ["IT-035", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "IT-181", "WT-077"]
     },
     "FR-036": {
       "classification": "Functionality",
@@ -517,7 +517,7 @@
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-read-photo", "webclient-photos", "webclient-managed-details", "api-photo-asset-lookup", "webclient-photo-dates"],
-      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085", "WT-086", "IT-155", "IT-156", "WT-088"]
+      "automated": ["IT-073", "WT-074", "IT-133", "IT-134", "WT-081", "WT-082", "WT-083", "WT-084", "WT-085", "WT-086", "IT-155", "IT-156", "WT-088", "WT-098"]
     },
     "FR-042": {
       "classification": "Functionality",
@@ -617,7 +617,7 @@
       "method": "SQLite integration verification",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-import-native-encyclopedia", "webclient-encyclopedia-data", "calendar-dates-in-native-backups"],
-      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "WT-077", "IT-151", "IT-152", "IT-164"]
+      "automated": ["IT-041", "WT-043", "IT-058", "WT-059", "WT-066", "IT-076", "IT-097", "IT-181", "WT-077", "WT-099", "IT-151", "IT-152", "IT-164"]
     },
     "FR-025": {
       "classification": "Functionality",
@@ -2268,6 +2268,11 @@
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoPlacementPolicyTests.cs",
       "symbol": "ValidatePlacementOptions"
     },
+    "IT-181": {
+      "title": "Restore complete photo history with explicit repository pairing policy",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Catalog.cs",
+      "symbol": "RestoresCompletePhotoCatalog"
+    },
     "IT-180": {
       "title": "Preserve Folder Across Year Correction",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Relocation.cs",
@@ -2617,6 +2622,16 @@
       "title": "Confirm deletion of a term relation",
       "file": "src/Smurfs.WebClient/src/features/glossary/Glossary.test.tsx",
       "symbol": "confirms deletion of the relation without deleting a term"
+    },
+    "WT-098": {
+      "title": "Show a pending change to the desired folder",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "shows a pending folder change within the same year"
+    },
+    "WT-099": {
+      "title": "Select an independent restore without retaining pairing",
+      "file": "src/Smurfs.WebClient/src/features/people/EncyclopediaData.test.tsx",
+      "symbol": "restores an independent copy without activating the backup repository"
     },
     "WT-077": {
       "title": "Validate, restore and clear Photos separately",

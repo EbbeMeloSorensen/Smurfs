@@ -33,6 +33,7 @@ export interface PhotoContent {
 }
 
 export interface Photo extends PhotoContent {
+    desiredSubfolder?: string | null;
     id: string;
     createdAt: string;
     archiveId: string;

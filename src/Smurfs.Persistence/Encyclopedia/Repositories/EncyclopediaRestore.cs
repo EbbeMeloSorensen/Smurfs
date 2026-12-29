@@ -20,4 +20,7 @@ public sealed record EncyclopediaRestore(
     IReadOnlyCollection<PhotoVersion> PhotoVersions,
     IReadOnlyCollection<PhotoAsset> PhotoAssets,
     IReadOnlyCollection<PhotoImportSource> PhotoImportSources,
-    DataScope Scope);
+    DataScope Scope,
+    PhotoRepositoryIdentity? PhotoRepository,
+    IReadOnlyCollection<PhotoSourceCollection> PhotoSourceCollections,
+    IReadOnlyCollection<PhotoRegistrationReceipt> PhotoRegistrationReceipts);

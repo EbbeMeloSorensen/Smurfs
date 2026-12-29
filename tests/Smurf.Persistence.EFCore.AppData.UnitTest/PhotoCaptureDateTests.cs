@@ -67,14 +67,14 @@ public sealed class PhotoCaptureDateTests
         context.ChangeTracker.Clear();
         var json = JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), JsonSerializerOptions.Web);
         var snapshot = JsonSerializer.Deserialize<EncyclopediaExport>(json, JsonSerializerOptions.Web)!;
-        Assert.Equal(8, snapshot.FormatVersion);
+        Assert.Equal(9, snapshot.FormatVersion);
         Assert.Equal(dates.Length, snapshot.PhotoVersions!.Count);
         Assert.All(snapshot.PhotoVersions, row => Assert.Null(row.DateTaken));
         await clear.Handle(new(selection), ct);
         Assert.False(await context.Photos.AnyAsync(ct));
         Assert.Empty((await restore.Handle(new(snapshot, true, selection), ct)).Issues);
         Assert.False(await context.Photos.AnyAsync(ct));
-        Assert.NotEmpty((await restore.Handle(new(snapshot with { FormatVersion = 7 }, false, selection), ct)).Issues);
+        Assert.NotEmpty((await restore.Handle(new(snapshot with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, FormatVersion = 7 }, false, selection, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct)).Issues);
         foreach (var invalid in new[]
         {
             """{"precision":"Year","earliestDate":"1965-07-14","latestDate":"1965-12-31"}""",
@@ -89,7 +89,7 @@ public sealed class PhotoCaptureDateTests
             var document = JsonNode.Parse(json)!;
             document["photoVersions"]![0]!["captureDate"] = JsonNode.Parse(invalid);
             var bad = document.Deserialize<EncyclopediaExport>(JsonSerializerOptions.Web)!;
-            Assert.NotEmpty((await restore.Handle(new(bad, false, selection), ct)).Issues);
+            Assert.NotEmpty((await restore.Handle(new(bad, false, selection, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct)).Issues);
             Assert.False(await context.Photos.AnyAsync(ct));
         }
 
@@ -97,7 +97,7 @@ public sealed class PhotoCaptureDateTests
         conflict["photoVersions"]![1]!["dateTaken"] = "1965-07-14T11:00:00";
         var mixed = conflict.Deserialize<EncyclopediaExport>(JsonSerializerOptions.Web)!;
         Assert.NotEmpty((await restore.Handle(new(mixed, true, selection), ct)).Issues);
-        Assert.True((await restore.Handle(new(snapshot, false, selection), ct)).Restored);
+        Assert.True((await restore.Handle(new(snapshot, false, selection, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct)).Restored);
         Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), JsonSerializerOptions.Web));
         var stored = (await context.PhotoVersions.AsNoTracking().ToListAsync(ct)).OrderBy(v => v.RecordedAt).ToArray();
         Assert.Equal(dates, stored.Select(v => v.CaptureDate));
@@ -158,8 +158,8 @@ public sealed class PhotoCaptureDateTests
         Assert.Null(Assert.Single(export.PhotoVersions!).CaptureDate);
         var factory = new UnitOfWorkFactory(scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>());
         await new ClearEncyclopedia.Handler(factory).Handle(new(DataScope.Photos), ct);
-        var legacy = export with { FormatVersion = 7 };
-        var report = await new ImportEncyclopedia.Handler(factory).Handle(new(legacy, false, DataScope.Photos), ct);
+        var legacy = export with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, FormatVersion = 7 };
+        var report = await new ImportEncyclopedia.Handler(factory).Handle(new(legacy, false, DataScope.Photos, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct);
         Assert.True(report.Restored);
         await migrator.MigrateAsync("AddPhotoSourceCollections");
         await context.Database.MigrateAsync();

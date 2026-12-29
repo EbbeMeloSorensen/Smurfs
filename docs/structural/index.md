@@ -238,7 +238,7 @@ Set either `DateTaken` for a local timestamp or `CaptureDate` for calendar-only 
 
 The SQLite and PostgreSQL migration `AddPhotoCaptureDates` adds seven nullable columns to `PhotoVersions`. EF Core maps calendar-only information to `CapturePrecision`, `EarliestCaptureDate`, `LatestCaptureDate` and the optional `NominalYear`, `NominalMonth` and `NominalDay`. The seventh column stores evidence. An approximate year needs no invented month or day. A calendar day with unknown time leaves the timestamp column empty. Existing timestamps remain in place, so `PhotoReadService` applies `PhotoCaptureFilter` to the stored calendar bounds or the local day of `DateTaken` before projection, counting and paging. See [search photos by capture date](../behavioral/http-api.md#search-photos-by-capture-date).
 
-**Before downgrading**, save a [format 8 native backup](../behavioral/http-api.md#calendar-dates-in-native-backups). Rolling back this migration drops the seven columns and loses their contents. An older reader cannot restore format 8. Keep the matching application version available for recovery.
+**Before downgrading**, save a [format 9 native backup](../behavioral/http-api.md#calendar-dates-in-native-backups). Rolling back this migration drops the seven columns and loses their contents. An older reader cannot restore format 8. Keep the matching application version available for recovery.
 
 ## Uncertain calendar dates
 
@@ -285,7 +285,9 @@ The SQLite and PostgreSQL AddPhotoRepositoryIdentity migrations add PhotoReposit
 
 ## Named photo sources
 
-`PhotoSourceCollections` stores an ID, display name and unique normalized name. Lookup by source ID leaves older `PhotoImportSource` rows valid without a foreign key. `PhotoProfile` stores repository root, default and source folders per user and API address. The optional DefaultCleared field preserves an explicit decision to use no default, including after the last binding is removed. Older profiles load with their original IDs. A conditional update changes the display and normalized names together. Neither settings store participates in native photo backup.
+The SQLite and PostgreSQL `AddDesiredPhotoSubfolder` migrations add nullable `PhotoVersions.DesiredSubfolder` (maximum 255 characters). Existing rows remain null. Migration does not access the filesystem. Back up in format 9 before downgrading because rollback drops folder history. See [photo catalog recovery](../behavioral/http-api.md#photo-catalog-recovery).
+
+`PhotoSourceCollections` stores an ID, display name and unique normalized name. Lookup by source ID leaves older `PhotoImportSource` rows valid without a foreign key. `PhotoProfile` stores repository root, default and source folders per user and API address. The optional DefaultCleared field preserves an explicit decision to use no default, including after the last binding is removed. Older profiles load with their original IDs. A conditional update changes the display and normalized names together. Format 9 includes source definitions and excludes local profiles.
 
 ## Source cleanup assessment
 

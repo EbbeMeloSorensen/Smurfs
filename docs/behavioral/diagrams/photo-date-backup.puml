@@ -8,11 +8,11 @@ participant UncertainDate as Calendar
 database Catalog
 Operator -> API : Export Photos or Entire
 API -> Export : Read consistent snapshot
-Export -> Catalog : Include historical PhotoVersions
+Export -> Catalog : Read folder history, pairing, sources and receipts
 Export --> API : Local timestamps or calendar rows, plus evidence
-API --> Operator : Format 8 JSON
+API --> Operator : Format 9 JSON
 Operator -> API : Validate or restore snapshot
-API -> Restore : Check scope, format and history
+API -> Restore : Check scope, format, references and restore purpose
 loop Each photo version with calendar data
  Restore -> Calendar : Reconstruct through validated factories
  Calendar --> Restore : Value or validation error
@@ -20,7 +20,7 @@ end
 alt Validation error or dry run
  Restore --> API : Report without writes
 else Valid snapshot and empty target
- Restore -> Catalog : Restore all versions and links atomically
+ Restore -> Catalog : Restore catalog atomically\nRetain pairing only for disaster recovery
  Restore --> API : Report restored counts
 end
 API --> Operator : Restore report

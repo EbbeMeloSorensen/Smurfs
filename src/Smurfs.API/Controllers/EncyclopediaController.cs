@@ -59,7 +59,8 @@ public sealed class EncyclopediaController : BaseApiController
     [ProducesResponseType<ImportEncyclopedia.NativeImportReport>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ImportEncyclopedia.NativeImportReport>> Import(
         [FromBody] JsonElement body, [FromServices] IOptions<JsonOptions> jsonOptions,
-        CancellationToken cancellationToken, [FromQuery] bool dryRun = true, [FromQuery] DataScope scope = DataScope.People)
+        CancellationToken cancellationToken, [FromQuery] bool dryRun = true, [FromQuery] DataScope scope = DataScope.People,
+        [FromQuery] ImportEncyclopedia.RestorePurpose? purpose = null)
     {
         var options = new JsonSerializerOptions(jsonOptions.Value.JsonSerializerOptions)
         {
@@ -83,7 +84,7 @@ public sealed class EncyclopediaController : BaseApiController
             return ValidationProblem(ModelState);
         }
 
-        var report = await Mediator.Send(new ImportEncyclopedia.Command(snapshot, dryRun, scope), cancellationToken);
+        var report = await Mediator.Send(new ImportEncyclopedia.Command(snapshot, dryRun, scope, purpose), cancellationToken);
         if (report.Issues.Count > 0)
         {
             return BadRequest(report);

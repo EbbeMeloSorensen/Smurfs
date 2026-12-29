@@ -7,7 +7,7 @@ namespace Smurfs.Application.Encyclopedia.Inventory;
 /// Describes the registered bytes and the current photo version that determines their destination year.
 /// </summary>
 public sealed record PhotoPlacement(Guid AssetId, Guid PhotoId, Guid ArchiveId, string RelativePath,
-    string FileHash, long FileSize, int? CaptureYear);
+    string FileHash, long FileSize, int? CaptureYear, string? DesiredSubfolder = null);
 
 /// <summary>
 /// Queries the placement of an asset with exactly one active photograph.
@@ -37,7 +37,7 @@ public sealed class PhotoPlacementHandler(IUnitOfWorkFactory factory) :
             return null;
         }
 
-        return new(asset.Id, photoId, version.ArchiveId, asset.RelativePath, asset.FileHash, asset.FileSize, version.CaptureDate?.ConfirmedYear);
+        return new(asset.Id, photoId, version.ArchiveId, asset.RelativePath, asset.FileHash, asset.FileSize, version.CaptureDate?.ConfirmedYear, version.DesiredSubfolder);
     }
 
     /// <inheritdoc />
@@ -61,7 +61,7 @@ public sealed class PhotoPlacementHandler(IUnitOfWorkFactory factory) :
         var current = placement.RelativePath.Replace('\\', '/');
         var name = current.Split('/')[^1];
         var candidates = ManagedPhotoPath.Candidates(name, placement.CaptureYear, placement.FileHash,
-            ManagedPhotoPath.Subfolder(current), numericFallback: false).ToArray();
+            placement.DesiredSubfolder, numericFallback: false).ToArray();
         var first = candidates[0];
         if (current.Equals(first, StringComparison.OrdinalIgnoreCase))
         {

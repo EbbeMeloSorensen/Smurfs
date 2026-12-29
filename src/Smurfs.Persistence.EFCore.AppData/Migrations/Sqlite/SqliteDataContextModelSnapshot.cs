@@ -309,6 +309,10 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Sqlite
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DesiredSubfolder")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("FileHash")
                         .HasColumnType("TEXT");
 

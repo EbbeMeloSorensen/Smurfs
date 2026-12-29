@@ -12,9 +12,26 @@ namespace Smurfs.Application.Encyclopedia;
 public static class ImportEncyclopedia
 {
     /// <summary>
+    /// Determines whether an original repository association is restored.
+    /// </summary>
+    public enum RestorePurpose
+    {
+        /// <summary>
+        /// Restore the original installation including its active pairing.
+        /// </summary>
+        DisasterRecovery = 1,
+
+        /// <summary>
+        /// Restore history without enabling writes to the original repository.
+        /// </summary>
+        IndependentCopy = 2
+    }
+
+    /// <summary>
     /// Supplies a native snapshot and specifies whether to preview the restore.
     /// </summary>
-    public sealed record Command(EncyclopediaExport Snapshot, bool DryRun, DataScope Scope = DataScope.People) : IRequest<NativeImportReport>;
+    public sealed record Command(EncyclopediaExport Snapshot, bool DryRun, DataScope Scope = DataScope.People,
+        RestorePurpose? Purpose = null) : IRequest<NativeImportReport>;
 
     /// <summary>
     /// Identifies a validation problem by collection and one-based row number, when applicable.
@@ -27,13 +44,16 @@ public static class ImportEncyclopedia
     public sealed record NativeImportCounts(int People, int PersonVersions, int PersonRelations, int PersonRelationVersions,
         int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0,
         int TermRelations = 0, int TermRelationVersions = 0, int Photos = 0, int PhotoVersions = 0,
-        int PhotoAssets = 0, int PhotoImportSources = 0);
+        int PhotoAssets = 0, int PhotoImportSources = 0, int PhotoRepositories = 0,
+        int PhotoSourceCollections = 0, int PhotoRegistrationReceipts = 0, int UnnamedPhotoSourceIds = 0);
 
     /// <summary>
     /// Reports validation and restore outcomes without including personal data.
     /// </summary>
     public sealed record NativeImportReport(bool DryRun, NativeImportCounts Received, bool Restored, bool TargetNotEmpty, IReadOnlyList<NativeImportIssue> Issues,
-        bool LegacyEntire = false, bool MissingPhotos = false, bool MissingPhotoAssets = false);
+        bool LegacyEntire = false, bool MissingPhotos = false, bool MissingPhotoAssets = false,
+        bool MissingPhotoCatalog = false, Guid? BackupRepositoryId = null, bool RestorePairing = false,
+        string? Scope = null, string? Purpose = null);
 
     /// <summary>
     /// Checks the snapshot and delegates an atomic restore to the repository.
@@ -50,10 +70,12 @@ public static class ImportEncyclopedia
                 snapshot.Places?.Count ?? 0, snapshot.PlaceVersions?.Count ?? 0,
                 snapshot.TermRelations?.Count ?? 0, snapshot.TermRelationVersions?.Count ?? 0,
                 snapshot.Photos?.Count ?? 0, snapshot.PhotoVersions?.Count ?? 0,
-                snapshot.PhotoAssets?.Count ?? 0, snapshot.PhotoImportSources?.Count ?? 0);
+                snapshot.PhotoAssets?.Count ?? 0, snapshot.PhotoImportSources?.Count ?? 0,
+                snapshot.PhotoRepository == null ? 0 : 1, snapshot.PhotoSourceCollections?.Count ?? 0,
+                snapshot.PhotoRegistrationReceipts?.Count ?? 0, snapshot.UnnamedPhotoSourceIds?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
             var version = snapshot.FormatVersion;
-            var allScopesSupported = version is 6 or 7 or EncyclopediaExport.CurrentFormatVersion;
+            var allScopesSupported = version is 6 or 7 or 8 or EncyclopediaExport.CurrentFormatVersion;
             var supported = allScopesSupported || (request.Scope switch
             {
                 DataScope.People => version == 1,
@@ -71,6 +93,19 @@ public static class ImportEncyclopedia
             var missingPhotos = request.Scope == DataScope.Entire && version is 2 or 3 or 4;
             var includePhotos = request.Scope == DataScope.Photos || (request.Scope == DataScope.Entire && !missingPhotos);
             var withAssets = includePhotos && version >= 7;
+            var withCatalog = includePhotos && version >= 9;
+            var pairing = withCatalog && request.Purpose == RestorePurpose.DisasterRecovery ? snapshot.PhotoRepository : null;
+            NativeImportReport Report(bool restored = false, bool occupied = false) =>
+                new(request.DryRun, counts, restored, occupied, issues, legacyEntire, missingPhotos,
+                    includePhotos && !withAssets, includePhotos && !withCatalog, snapshot.PhotoRepository?.Id,
+                    pairing != null, request.Scope.ToString(), request.Purpose?.ToString());
+
+            if (request.Purpose is { } purpose && !Enum.IsDefined(purpose) ||
+                includePhotos && !request.DryRun && request.Purpose == null)
+            {
+                issues.Add(new("purpose", null, "Choose DisasterRecovery or IndependentCopy to restore photos."));
+            }
+
             var withRelations = glossary && version >= 4;
             if (!supported || snapshot.Scope != expectedScope ||
                 (!includePeople && allScopesSupported && (snapshot.People != null || snapshot.PersonVersions != null ||
@@ -78,6 +113,8 @@ public static class ImportEncyclopedia
                 (!withRelations && (snapshot.TermRelations != null || snapshot.TermRelationVersions != null)) ||
                 (!glossary && (snapshot.Terms != null || snapshot.TermVersions != null)) ||
                 (!includePlaces && (snapshot.Places != null || snapshot.PlaceVersions != null)) ||
+                (!withCatalog && (snapshot.PhotoRepository != null || snapshot.PhotoSourceCollections != null ||
+                    snapshot.PhotoRegistrationReceipts != null || snapshot.UnnamedPhotoSourceIds != null)) ||
                 (!withAssets && (snapshot.PhotoAssets != null || snapshot.PhotoImportSources != null)) ||
                 (!includePhotos && (snapshot.Photos != null || snapshot.PhotoVersions != null)) ||
                 (!includePeople &&
@@ -85,7 +122,7 @@ public static class ImportEncyclopedia
                         counts.PersonRelations != 0 || counts.PersonRelationVersions != 0)))
             {
                 issues.Add(new NativeImportIssue("formatVersion", null, "The file format or scope does not match the selected scope."));
-                return new NativeImportReport(request.DryRun, counts, false, false, issues);
+                return Report();
             }
 
             var terms = ReadRows(glossary ? snapshot.Terms : [], "terms", row => row.Id, issues, cancellationToken);
@@ -130,6 +167,48 @@ public static class ImportEncyclopedia
             var sources = ReadRows(withAssets ? snapshot.PhotoImportSources : [], "photoImportSources",
                 row => row.Id, issues, cancellationToken);
             ValidateAssets(assets, sources.Values, photoVersions.Values, issues, cancellationToken);
+            var collections = ReadRows(withCatalog ? snapshot.PhotoSourceCollections : [], "photoSourceCollections",
+                row => row.Id, issues, cancellationToken);
+            var receipts = ReadRows(withCatalog ? snapshot.PhotoRegistrationReceipts : [], "photoRegistrationReceipts",
+                row => row.OperationId, issues, cancellationToken);
+            if (withCatalog)
+            {
+                if (snapshot.PhotoRepository is { } repository && !PhotoPairing.Valid(repository))
+                {
+                    issues.Add(new("photoRepository", null, "Invalid repository identity, display name or UTC creation time."));
+                }
+
+                var names = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var (position, row) in collections.Values)
+                {
+                    if (!PhotoCollections.ValidName(row.Name) || row.NormalizedName != row.Name.ToUpperInvariant() ||
+                        !names.Add(row.NormalizedName))
+                    {
+                        issues.Add(new("photoSourceCollections", position, "Supply a unique normalized collection name."));
+                    }
+                }
+
+                var unnamed = sources.Values.Select(item => item.Row.SourceId).Except(collections.Keys).ToHashSet();
+                if (snapshot.UnnamedPhotoSourceIds is not { } ids || ids.Count != unnamed.Count || !unnamed.SetEquals(ids))
+                {
+                    issues.Add(new("unnamedPhotoSourceIds", null, "List each unnamed occurrence collection ID exactly once."));
+                }
+
+                var links = photoVersions.Values.Select(item => (item.Row.PhotoId, item.Row.PhotoAssetId)).ToHashSet();
+                foreach (var (position, receipt) in receipts.Values)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (receipt.RequestHash is not { Length: 64 } || !receipt.RequestHash.All(Uri.IsHexDigit) ||
+                        !photos.ContainsKey(receipt.PhotoId) || !assets.ContainsKey(receipt.PhotoAssetId) ||
+                        !sources.TryGetValue(receipt.PhotoImportSourceId, out var occurrence) ||
+                        occurrence.Row.PhotoAssetId != receipt.PhotoAssetId ||
+                        !links.Contains((receipt.PhotoId, receipt.PhotoAssetId)))
+                    {
+                        issues.Add(new("photoRegistrationReceipts", position,
+                            "Supply a valid request fingerprint and matching photo, asset and occurrence."));
+                    }
+                }
+            }
 
             var people = ReadRows(includePeople ? snapshot.People : [], "people", row => row.Id, issues, cancellationToken);
             var versions = ReadRows(includePeople ? snapshot.PersonVersions : [], "personVersions", row => row.ArchiveId, issues, cancellationToken);
@@ -178,7 +257,7 @@ public static class ImportEncyclopedia
 
             if (issues.Count > 0)
             {
-                return new NativeImportReport(request.DryRun, counts, false, false, issues);
+                return Report();
             }
 
             var restoredPeople = people.Values.ToDictionary(entry => entry.Row.Id,
@@ -258,10 +337,10 @@ public static class ImportEncyclopedia
                 restoredVersions, restoredRelations.Values, restoredRelationVersions, restoredTerms.Values,
                 restoredTermVersions, restoredPlaces.Values, restoredPlaceVersions, restoredTermRelations.Values,
                 restoredAssertions, restoredPhotos.Values, restoredPhotoVersions,
-                restoredAssets.Values, restoredSources, request.Scope),
+                restoredAssets.Values, restoredSources, request.Scope, pairing,
+                collections.Values.Select(item => item.Row).ToArray(), receipts.Values.Select(item => item.Row).ToArray()),
                 request.DryRun, cancellationToken);
-            return new NativeImportReport(request.DryRun, counts, empty && !request.DryRun, !empty, [], legacyEntire, missingPhotos,
-                includePhotos && !withAssets);
+            return Report(empty && !request.DryRun, !empty);
         }
 
         private static void ValidateHistory(string kind,

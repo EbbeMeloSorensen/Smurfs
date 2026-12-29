@@ -314,6 +314,10 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<string>("DesiredSubfolder")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<string>("FileHash")
                         .HasColumnType("text");
 

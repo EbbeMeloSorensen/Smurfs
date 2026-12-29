@@ -128,7 +128,8 @@ public static class RegisterPhoto
             PhotoImportSource? source = null;
             if (asset == null)
             {
-                if (!ManagedPhotoPath.IsValid(request.FilePath))
+                if (!ManagedPhotoPath.IsValid(request.FilePath) ||
+                    request.FolderSpecified && request.DesiredSubfolder != ManagedPhotoPath.Subfolder(request.FilePath))
                 {
                     return new(Error: "Supply a managed year, optional descriptive folder and filename under Originals.");
                 }

@@ -325,9 +325,11 @@ test("validates and restores Photos separately and requires CLEAR PHOTOS", async
     expect(screen.queryByRole("row", { name: "Terms 0" })).toBeNull();
     expect(screen.queryByRole("row", { name: "People 2" })).toBeNull();
     expect(importJson).toHaveBeenCalledWith(file, true, "Photos");
+    expect(screen.getByText("Restore Photos")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Restore purpose"), { target: { value: "DisasterRecovery" } });
     fireEvent.click(screen.getByText("Restore Photos"));
     await screen.findByText("Photos restored.");
-    expect(importJson).toHaveBeenCalledWith(file, false, "Photos");
+    expect(importJson).toHaveBeenCalledWith(file, false, "Photos", "DisasterRecovery");
     fireEvent.click(screen.getByText("Clear Photos"));
     const confirm = screen.getByLabelText("Type CLEAR PHOTOS to confirm");
     fireEvent.change(confirm, { target: { value: "CLEAR ENCYCLOPEDIA" } });
@@ -336,6 +338,19 @@ test("validates and restores Photos separately and requires CLEAR PHOTOS", async
     fireEvent.click(screen.getByText("Confirm clear"));
     await screen.findByText(/Photos cleared/);
     expect(agent.Encyclopedia.clear).toHaveBeenLastCalledWith("Photos");
+});
+
+test("restores an independent copy without activating the backup repository", async () => {
+    const report = { ...preview, backupRepositoryId: "original" };
+    importJson.mockResolvedValueOnce(report).mockResolvedValueOnce({ ...report, dryRun: false, restored: true, restorePairing: false });
+    render(<MemoryRouter><EncyclopediaData /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "Entire" } });
+    const file = chooseFile("all.json");
+    fireEvent.click(screen.getByText("Validate file"));
+    fireEvent.change(await screen.findByLabelText("Restore purpose"), { target: { value: "IndependentCopy" } });
+    fireEvent.click(screen.getByText("Restore Entire Encyclopedia"));
+    expect(await screen.findByText(/Catalog unpaired/)).toBeVisible();
+    expect(importJson).toHaveBeenCalledWith(file, false, "Entire", "IndependentCopy");
 });
 
 test("links place findings and warns about older combined backups", async () => {

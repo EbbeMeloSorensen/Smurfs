@@ -1,11 +1,21 @@
 export type DataScope = "People" | "Glossary" | "Places" | "Photos" | "Entire";
 
+export type RestorePurpose = "DisasterRecovery" | "IndependentCopy";
+
 export interface NativeImportReport {
+    missingPhotoCatalog?: boolean;
+    backupRepositoryId?: string;
+    restorePairing?: boolean;
+    purpose?: RestorePurpose;
     legacyEntire?: boolean;
     missingPhotos?: boolean;
     missingPhotoAssets?: boolean;
     dryRun: boolean;
     received: {
+        photoRepositories?: number;
+        photoSourceCollections?: number;
+        unnamedPhotoSourceIds?: number;
+        photoRegistrationReceipts?: number;
         people: number;
         personVersions: number;
         personRelations: number;

@@ -126,6 +126,7 @@ class PhotoVersion {
   +CaptureDate : UncertainDate?
   +TimeTaken : TimeOnly?
   +DateTakenEvidence : string?
+  +DesiredSubfolder : string?
   +UtcOffset : TimeSpan?
   +Latitude : double?
   +Longitude : double?

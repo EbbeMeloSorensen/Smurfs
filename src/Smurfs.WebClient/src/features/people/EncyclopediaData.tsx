@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Button, Form, Header, Icon, Message, Segment, Table } from "semantic-ui-react";
 import agent from "../../app/api/agent";
-import { DataScope, NativeImportReport } from "../../app/models/encyclopedia";
+import { DataScope, RestorePurpose, NativeImportReport } from "../../app/models/encyclopedia";
 import EncyclopediaDataCheck from "./EncyclopediaDataCheck";
 
 const scopes = {
@@ -44,6 +44,8 @@ export default function EncyclopediaData() {
         if (key.startsWith("photo")) return scope === "Photos";
         return scope === "People";
     });
+    const withPhotos = scope === "Photos" || scope === "Entire";
+    const [purpose, setPurpose] = useState<RestorePurpose>();
     const [file, setFile] = useState<File>();
     const [report, setReport] = useState<NativeImportReport>();
     const [importErrors, setImportErrors] = useState<string[]>([]);
@@ -54,7 +56,7 @@ export default function EncyclopediaData() {
     const [confirmation, setConfirmation] = useState<string>();
     const [clearStatus, setClearStatus] = useState<"success" | "failure">();
     const [checkRevision, setCheckRevision] = useState(0);
-    const canRestore = report?.dryRun && !report.targetNotEmpty && report.issues.length === 0;
+    const canRestore = (!withPhotos || !!purpose) && report?.dryRun && !report.targetNotEmpty && report.issues.length === 0;
 
     async function download() {
         setExporting(true);
@@ -88,7 +90,9 @@ export default function EncyclopediaData() {
         if (dryRun) setReport(undefined);
         setImportErrors([]);
         try {
-            const result = await agent.Encyclopedia.importJson(file, dryRun, scope);
+            const result = !dryRun && withPhotos
+                ? await agent.Encyclopedia.importJson(file, false, scope, purpose)
+                : await agent.Encyclopedia.importJson(file, dryRun, scope);
             if ("received" in result) {
                 setReport(result);
                 if (result.restored) setCheckRevision(revision => revision + 1);
@@ -136,6 +140,7 @@ export default function EncyclopediaData() {
                         <label htmlFor="data-scope">Scope</label>
                         <select id="data-scope" value={scope} disabled={!!pending || exporting}
                             onChange={event => {
+                                setPurpose(undefined);
                                 setScope(event.target.value as DataScope);
                                 setReport(undefined);
                                 setImportErrors([]);
@@ -151,7 +156,7 @@ export default function EncyclopediaData() {
                 <p style={{ marginTop: "0.75em" }}>Includes {includes}.</p>
                 {(scope === "Photos" || scope === "Entire") &&
                     <p>Photo backups include file paths and metadata. Back up the image files separately.
-                        Clearing registrations leaves the files on disk.</p>}
+                        Clearing registrations leaves the files on disk. It removes all photo history, source names, receipts and the repository pairing. Local settings and markers remain.</p>}
             </Segment>
             <Segment>
                 <Header as="h2">Export</Header>
@@ -166,6 +171,7 @@ export default function EncyclopediaData() {
                         <label htmlFor="encyclopedia-file">Import JSON</label>
                         <input id="encyclopedia-file" type="file" accept=".json,application/json" disabled={!!pending}
                             onChange={event => {
+                                setPurpose(undefined);
                                 setFile(event.currentTarget.files?.[0]);
                                 setReport(undefined);
                                 setImportErrors([]);
@@ -176,6 +182,22 @@ export default function EncyclopediaData() {
                 {importErrors.length > 0 && <Message negative role="alert" list={importErrors} />}
                 {report && (
                     <>
+                        {withPhotos && <>
+                            <p>Backup repository ID {report.backupRepositoryId ?? "unavailable"}. Named sources {report.received.photoSourceCollections ?? 0},
+                                unnamed sources {report.received.unnamedPhotoSourceIds ?? 0}, receipts {report.received.photoRegistrationReceipts ?? 0}.</p>
+                            {report.missingPhotoCatalog && <Message warning role="alert"
+                                content="This legacy backup lacks repository identity, source names and registration receipts. Restore leaves the catalog unpaired." />}
+                            {report.dryRun && <label>Restore purpose
+                                <select disabled={!!pending} value={purpose ?? ""} onChange={event =>
+                                    setPurpose((event.target.value || undefined) as RestorePurpose | undefined)}>
+                                    <option value="">Choose a purpose</option>
+                                    <option value="DisasterRecovery">Disaster recovery — retain the original pairing if available</option>
+                                    <option value="IndependentCopy">Independent copy — start unpaired</option>
+                                </select>
+                            </label>}
+                            {report.restored && <p>{report.restorePairing ? "Original pairing restored. Verify the repository marker."
+                                : "Catalog unpaired. Adopt a verified, separate repository before file operations."}</p>}
+                        </>}
                         {report.legacyEntire && <Message warning role="alert"
                             content="This older backup contains no Places. Export any existing places before clearing the Encyclopedia." />}
                         {report.missingPhotos && <Message warning role="alert"

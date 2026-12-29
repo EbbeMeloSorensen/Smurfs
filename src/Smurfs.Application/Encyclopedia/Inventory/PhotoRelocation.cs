@@ -52,7 +52,7 @@ public sealed class PhotoRelocation(IPhotoRelocationCatalog catalog, IPhotoReloc
         var path = original.RelativePath.Replace('\\', '/');
         RequireVerified(original, path);
         var name = path.Split('/')[^1];
-        foreach (var target in ManagedPhotoPath.Candidates(name, original.CaptureYear, original.FileHash, ManagedPhotoPath.Subfolder(path)))
+        foreach (var target in ManagedPhotoPath.Candidates(name, original.CaptureYear, original.FileHash, original.DesiredSubfolder))
         {
             token.ThrowIfCancellationRequested();
             if (path.Equals(target, StringComparison.OrdinalIgnoreCase))

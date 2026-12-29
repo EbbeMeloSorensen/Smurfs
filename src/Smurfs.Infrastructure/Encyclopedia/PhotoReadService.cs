@@ -145,6 +145,7 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
             DateTaken = version.DateTaken,
             CaptureDate = EncyclopediaExport.CaptureDateRow.FromVersion(version),
             DateTakenEvidence = version.DateTakenEvidence,
+            DesiredSubfolder = version.DesiredSubfolder,
             UtcOffset = version.UtcOffset,
             Latitude = version.Latitude,
             Longitude = version.Longitude,

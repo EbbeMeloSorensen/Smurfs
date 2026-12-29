@@ -217,7 +217,7 @@ An existing managed digest must have the same size, a matching registered destin
 
 After a timeout, call `GET /api/photoregistrations/{operationId}` with the original ID. A 200 response supplies the stored result. A 404 means no receipt is visible yet. The initial request may still be running. Recheck before retrying and keep the original ID and payload. The client exposes `RegisterPhotoAsync` and `FindPhotoRegistrationAsync` without automatic retries.
 
-Receipts belong to the live database. Soft deletion preserves them. Clearing Photos or Entire removes them and native JSON backups omit them. After a restore, reconcile the asset and source before resuming an old operation. Never assume a missing receipt proves that a registration never existed.
+Soft deletion preserves receipts. Clearing Photos or Entire removes them. Format 9 backs them up with their request fingerprints. After a restore, reconcile the asset and source before resuming an old operation. Never assume a missing receipt proves that a registration never existed.
 
 ![Registration and recovery](../_generated/diagrams/behavioral/diagrams/api-register-original.svg)
 
@@ -261,7 +261,7 @@ For [UC-041](../requirements/use-cases.md#uc-041-update-a-photo), [read the curr
 }
 ```
 
-Include every optional value you want to keep. Omission clears existing values except for [captureDate and dateTakenEvidence](#correct-the-interpretation), which require explicit nulls to clear. The [photo creation rules](#create-a-photo) apply to the path and metadata. Updating the path does not move or modify the image file.
+Include every optional value you want to keep. Omission clears existing values except for `desiredSubfolder` and [captureDate and dateTakenEvidence](#correct-the-interpretation), which require explicit nulls to clear. The [photo creation rules](#create-a-photo) apply to the path and metadata. Updating the path does not move or modify the image file.
 
 A successful update returns `201 Created` with the stable `id` and new `archiveId`. Earlier knowledge snapshots retain the previous content. Invalid or unchanged input returns 400. Missing authentication returns 401. Unknown or deleted photos return 404. A stale archive ID returns 409. Reload and review the current photo before retrying.
 
@@ -440,15 +440,26 @@ The server sets `DeletedAt` in UTC and preserves every version. Current lists ex
 
 Send an authenticated `GET /api/encyclopedia/export?scope=Entire` for one consistent JSON snapshot. The export, check and native import routes accept the same `scope` query parameter. Omitting it retains the original People behavior.
 
-Every new export uses `formatVersion` 8 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
+Every new export uses `formatVersion` 9 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
 
 | Scope | File | Contents |
 | --- | --- | --- |
 | `People` | `people.json` | `people`, `personVersions`, `personRelations` and `personRelationVersions` |
 | `Glossary` | `glossary.json` | `terms`, `termVersions`, `termRelations` and `termRelationVersions` |
 | `Places` | `places.json` | `places` and `placeVersions` |
-| `Photos` | `photos.json` | `photos`, `photoVersions`, `photoAssets` and `photoImportSources` |
-| `Entire` | `encyclopedia.json` | All fourteen arrays |
+| `Photos` | `photos.json` | `photos`, `photoVersions`, `photoAssets`, `photoImportSources`, `photoSourceCollections`, `unnamedPhotoSourceIds`, `photoRegistrationReceipts` and optional `photoRepository` |
+| `Entire` | `encyclopedia.json` | All seventeen arrays and optional `photoRepository` |
+
+### Photo catalog recovery
+
+The optional version field `desiredSubfolder` names one safe component below the year. Omission on edit retains the previous value. Explicit null selects the year alone. New managed registrations default to the folder in the managed path. A version edit leaves `PhotoAsset.RelativePath` and the original file unchanged.
+
+For Photos or Entire, validate with `POST /api/encyclopedia/import?scope=Photos&dryRun=true` using the exported JSON as the body. Replace `Photos` with `Entire` for a combined file. Check `backupRepositoryId`, counts, omissions, issues and target occupancy. Validation checks normalized names, unnamed IDs and receipt links even for an independent copy. Choose **Restore purpose** in Data tools or supply one of the following query values with `dryRun=false`.
+
+- `purpose=DisasterRecovery` restores the original pairing when present. Recover the matching physical repository separately and verify it with `check-photos`.
+- `purpose=IndependentCopy` restores history without activating the original identity. Copy the originals into a separate unmarked root. Run `configure-repository --root PATH --adopt` against the independent API to verify the copy and assign a new identity.
+
+Older photo backups report `missingPhotoCatalog` and restore without invented names, receipts or pairing. Even a repository row or unused source name blocks restore. Clearing Photos or Entire removes all these records in one transaction. Back up files and local configuration separately. Clear and restore leave credentials, source bindings, defaults, journals, markers and image bytes alone.
 
 Glossary and combined exports preserve both term IDs, the description and recording interval of every assertion, including deleted relationships and superseded assertions.
 
@@ -462,7 +473,7 @@ Findings include missing versions, invalid or overlapping intervals, gaps in lif
 
 ### Calendar dates in native backups
 
-Format 8 preserves [capture dates and supporting evidence](../structural/index.md#photo-capture-date-storage) for each current and historical photo version in Photos and Entire. A version can carry a local `dateTaken` timestamp or a `captureDate` object. When both are absent or null the date is unknown. A timestamp retains its original local time and separate `utcOffset`.
+Formats 8 and 9 preserve [capture dates and supporting evidence](../structural/index.md#photo-capture-date-storage) for each current and historical photo version in Photos and Entire. A version can carry a local `dateTaken` timestamp or a `captureDate` object. When both are absent or null the date is unknown. A timestamp retains its original local time and separate `utcOffset`.
 
 This fragment represents a photograph estimated to be from 1965 with possible dates from 1963 through 1967.
 
@@ -493,13 +504,13 @@ Validation and restore reject inconsistent bounds, competing date representation
 
 Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term and place histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
 
-The importer accepts formats 6, 7 and 8 for every matching scope. It also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
+The importer accepts formats 6 through 9 for every matching scope. It also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
 
 Glossary and Entire Encyclopedia backups preserve `category` and `source` on each term version, including earlier versions. Null values are omitted from JSON. Missing fields in older backups restore as null.
 
 Each place version records its name, nullable latitude and nullable longitude. Coordinates must satisfy the same bounds as [place creation](#create-a-place). Older format 2 `Entire` files remain supported. The report sets `legacyEntire` to true for these files and the WebClient warns that they contain no Places. Combined files in formats 2, 3 and 4 set `missingPhotos` to true. The WebClient warns that these backups cannot restore photo registrations. All four collections must be empty before any combined restore.
 
-Formats 7 and 8 include unlinked assets. Each non-null `photoAssetId` on a version and every source occurrence must reference an included asset. Asset and source arrays are ordered by ID. Validation checks SHA-256 uniqueness, file sizes, UTC timestamps, relative paths and source occurrences. Managed paths ignore case and separator differences. Original paths preserve case. A source collection, normalized original path and asset identify one occurrence.
+Formats 7 through 9 include unlinked assets. Each non-null `photoAssetId` on a version and every source occurrence must reference an included asset. Asset and source arrays are ordered by ID. Validation checks SHA-256 uniqueness, file sizes, UTC timestamps, relative paths and source occurrences. Managed paths ignore case and separator differences. Original paths preserve case. A source collection, normalized original path and asset identify one occurrence.
 
 Photos and Entire files from formats 5 and 6 set `missingPhotoAssets` in the restore report. They restore registrations without managed links. Older formats cannot include asset or source arrays or non-null asset links. Existing assets alone block restore. Clearing Photos or Entire removes source occurrences and assets in the same transaction as registrations.
 

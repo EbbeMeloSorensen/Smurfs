@@ -93,7 +93,7 @@ public sealed class TermRelationRepositoryTests
         foreach (var selection in new[] { DataScope.Glossary, DataScope.Entire })
         {
             var snapshot = await reads.ExportAsync(ct, selection);
-            Assert.Equal(8, snapshot.FormatVersion);
+            Assert.Equal(9, snapshot.FormatVersion);
             Assert.Equal(3, snapshot.TermRelationVersions?.Count);
             var counts = await clear.Handle(new(selection), ct);
             Assert.Equal(2, counts.TermRelations);
@@ -106,7 +106,7 @@ public sealed class TermRelationRepositoryTests
             Assert.Empty(preview.Issues);
             Assert.Equal(2, preview.Received.TermRelations);
             Assert.Equal(3, preview.Received.TermRelationVersions);
-            var result = await restore.Handle(new(input, false, selection), ct);
+            var result = await restore.Handle(new(input, false, selection, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct);
             Assert.True(result.Restored);
             Assert.Equal(preview.Received, result.Received);
             Assert.Equal(JsonSerializer.Serialize(snapshot), JsonSerializer.Serialize(await reads.ExportAsync(ct, selection)));

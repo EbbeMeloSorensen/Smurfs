@@ -134,6 +134,7 @@ entity "PhotoVersions" as PhotoVersionsTable {
   Photographer, Copyright : string?
   DateTaken : DateTime?
   DateTakenEvidence : string?
+  DesiredSubfolder : string?
   CapturePrecision : string?
   EarliestCaptureDate, LatestCaptureDate : DateOnly?
   NominalYear, NominalMonth, NominalDay : int?

@@ -107,8 +107,9 @@ public sealed partial class PhotoAssetApiTests
         var restore = new ImportEncyclopedia.Handler(factory);
         var preview = await restore.Handle(new(snapshot, true, DataScope.Photos), CancellationToken.None);
         Assert.Empty(preview.Issues);
+        Assert.True(preview.MissingPhotoCatalog);
         Assert.False(await db.PhotoAssets.AnyAsync());
-        var result = await restore.Handle(new(snapshot, false, DataScope.Photos), CancellationToken.None);
+        var result = await restore.Handle(new(snapshot, false, DataScope.Photos, ImportEncyclopedia.RestorePurpose.DisasterRecovery), CancellationToken.None);
         Assert.True(result.Restored);
         var version = await db.PhotoVersions.AsNoTracking().SingleAsync();
         Assert.Equal(Assert.Single(snapshot.PhotoVersions!).ArchiveId, version.ArchiveId);
@@ -118,6 +119,8 @@ public sealed partial class PhotoAssetApiTests
         var occurrence = await db.PhotoImportSources.AsNoTracking().SingleAsync(row => row.OriginalRelativePath == "Scan.tif");
         Assert.Equal(Guid.Parse("c31c6893-5d60-445e-bd41-419bfe05d38e"), occurrence.SourceId);
         Assert.Equal("Originals/2020/Scan.tif", (await db.PhotoAssets.SingleAsync(row => row.Id == occurrence.PhotoAssetId)).RelativePath);
+        Assert.Null(version.DesiredSubfolder);
+        _http.DefaultRequestHeaders.Remove(PhotoPairing.Header);
         Assert.Empty(await _client.ListPhotoSourcesAsync());
         Assert.False(await db.Set<PhotoRegistrationReceipt>().AnyAsync());
     }

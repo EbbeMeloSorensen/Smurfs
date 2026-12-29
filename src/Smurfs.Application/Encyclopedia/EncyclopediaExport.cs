@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Smurfs.Domain.Encyclopedia;
+using Smurfs.Persistence.Encyclopedia.Repositories;
 
 namespace Smurfs.Application.Encyclopedia;
 
@@ -22,12 +23,16 @@ public sealed record EncyclopediaExport(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.IdentityRow>? Photos = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoVersionRow>? PhotoVersions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoAssetRow>? PhotoAssets = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoImportSourceRow>? PhotoImportSources = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EncyclopediaExport.PhotoImportSourceRow>? PhotoImportSources = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PhotoRepositoryIdentity? PhotoRepository = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PhotoSourceCollection>? PhotoSourceCollections = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? UnnamedPhotoSourceIds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PhotoRegistrationReceipt>? PhotoRegistrationReceipts = null)
 {
     /// <summary>
     /// Identifies the native JSON format written for every export scope.
     /// </summary>
-    public const int CurrentFormatVersion = 8;
+    public const int CurrentFormatVersion = 9;
 
     /// <summary>
     /// Stores inclusive calendar bounds and only the nominal components actually supplied.
@@ -110,6 +115,11 @@ public sealed record EncyclopediaExport(
 
         internal string? ValidateVersion(int format)
         {
+            if (format < 9 && DesiredSubfolder != null)
+            {
+                return "Descriptive folders require format 9.";
+            }
+
             if (format < 8 && (CaptureDate != null || DateTakenEvidence != null))
             {
                 return "Calendar dates and dating evidence require format 8.";

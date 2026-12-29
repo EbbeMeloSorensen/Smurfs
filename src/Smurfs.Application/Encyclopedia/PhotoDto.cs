@@ -91,6 +91,11 @@ public sealed class PhotoDto
     public string? DateTakenEvidence { get; init; }
 
     /// <summary>
+    /// Gets the desired descriptive folder for this version independently of the managed asset location.
+    /// </summary>
+    public string? DesiredSubfolder { get; init; }
+
+    /// <summary>
     /// Gets the offset from UTC at capture, or null if unknown.
     /// </summary>
     public TimeSpan? UtcOffset { get; init; }

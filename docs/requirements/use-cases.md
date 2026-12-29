@@ -126,7 +126,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-014 Clear Encyclopedia
 
 - **Actor and goal** — An authenticated operator permanently clears a selected scope.
-- **Scenario** — In **Data tools**, choose People, Glossary, Places, Photos or Entire Encyclopedia. Type the displayed scope-specific phrase and confirm. Clearing removes the selected identities and all history in one transaction, including legacy references for People. Clearing Photos leaves image files untouched. The selected file remains available for fresh validation.
+- **Scenario** — In **Data tools**, choose People, Glossary, Places, Photos or Entire Encyclopedia. Type the displayed scope-specific phrase and confirm. Clearing removes the selected identities and all history in one transaction, including legacy references for People. Clearing Photos removes receipts, source definitions and pairing while retaining files and local bindings. The selected file remains available for fresh validation.
 - **Exceptions** — A database failure rolls back the operation. Clearing an empty dataset succeeds with zero counts.
 - **Requirements** — See the [UC-014 mapping](../_generated/traceability.md#uc-014).
 
@@ -171,7 +171,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-020 Export the Encyclopedia dataset
 
 - **Actor and goal** — An authenticated operator downloads the native Encyclopedia dataset.
-- **Scenario** — Select **Export JSON** in **Data tools**. The API reads the selected collections in one snapshot and returns versioned, indented JSON with original IDs and temporal fields. It includes soft-deleted identities and superseded versions. Photo backups include managed assets, source occurrences and version links, including original paths and metadata. Format 8 preserves calendar precision, bounds, estimates and dating evidence for every photo version. Image files require a separate backup. Identities are ordered by creation time and versions by recording time, oldest first, with IDs resolving ties.
+- **Scenario** — Select **Export JSON** in **Data tools**. The API reads the selected collections in one snapshot and returns versioned, indented JSON with original IDs and temporal fields. It includes soft-deleted identities and superseded versions. Photo backups include managed assets, source occurrences and version links, including original paths and metadata. Format 9 includes source definitions, unnamed IDs, registration receipts, optional pairing and desired folder history. [Choose a restore purpose](../behavioral/http-api.md#photo-catalog-recovery) before executing a photo restore. It preserves calendar precision, bounds, estimates and dating evidence for every photo version. Image files require a separate backup. Identities are ordered by creation time and versions by recording time, oldest first, with IDs resolving ties.
 - **Requirements** — See the [UC-020 mapping](../_generated/traceability.md#uc-020).
 
 ## UC-021 Restore a native Encyclopedia export

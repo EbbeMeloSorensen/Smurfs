@@ -37,7 +37,7 @@ Source trees must be disjoint from one another and the repository. Siblings such
 
 `inventory-photos` and `import-photos` use the default or accept `--source NAME`. Both check the name and ID with the authenticated catalog. Named inventory includes repository and provenance checks automatically. If the database changed, check the API URL and restore the correct catalog before retrying. An explicit folder still supports offline inventory and the explicit ID workflow below.
 
-The console stores paths, names and IDs per API URL under `%LOCALAPPDATA%\Smurfs\Photos` on Windows. Set `SMURFS_PHOTO_CONFIG_DIR` to isolate a practice session. Credentials are stored separately. Native backups omit these settings and the catalog name directory. Keep a record of source names and IDs for restoring bindings on another catalog.
+The console stores paths, names and IDs per API URL under `%LOCALAPPDATA%\Smurfs\Photos` on Windows. Set `SMURFS_PHOTO_CONFIG_DIR` to isolate a practice session. Credentials are stored separately. Format 9 includes source names and IDs but omits these machine settings. See [photo catalog recovery](http-api.md#photo-catalog-recovery). Keep a record of source names and IDs for restoring bindings on another catalog.
 
 ![Configure a source](../_generated/diagrams/behavioral/diagrams/api-console-photo-sources.svg)
 

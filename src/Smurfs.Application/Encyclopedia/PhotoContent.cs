@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Smurfs.Application.Encyclopedia.Inventory;
 using Smurfs.Domain.Encyclopedia;
 
 namespace Smurfs.Application.Encyclopedia;
@@ -11,6 +12,24 @@ public abstract class PhotoContent
     private readonly EncyclopediaExport.CaptureDateRow? _captureDate;
 
     private readonly string? _dateTakenEvidence;
+
+    private readonly string? _desiredSubfolder;
+
+    /// <summary>
+    /// Gets a single desired descriptive folder. Omission preserves the previous version and explicit null clears it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DesiredSubfolder
+    {
+        get => _desiredSubfolder;
+        init
+        {
+            _desiredSubfolder = value;
+            FolderSpecified = true;
+        }
+    }
+
+    internal bool FolderSpecified { get; private init; }
 
     /// <summary>
     /// Gets the required file path to record without opening the file.
@@ -147,6 +166,11 @@ public abstract class PhotoContent
 
     internal string? Validate()
     {
+        if (DesiredSubfolder != null && !ManagedPhotoPath.ValidSubfolder(DesiredSubfolder))
+        {
+            return "Supply one portable descriptive folder or null.";
+        }
+
         if (string.IsNullOrWhiteSpace(FilePath))
         {
             return "FilePath is required.";
@@ -218,6 +242,7 @@ public abstract class PhotoContent
             DateTaken == current.DateTaken &&
             calendar == CalendarOf(current) &&
             evidence == current.DateTakenEvidence &&
+            (!FolderSpecified || DesiredSubfolder == current.DesiredSubfolder) &&
             UtcOffset == current.UtcOffset &&
             Latitude == current.Latitude &&
             Longitude == current.Longitude &&
@@ -249,6 +274,8 @@ public abstract class PhotoContent
             DateTaken = DateTaken,
             CaptureDate = ResolveCalendar(previous),
             DateTakenEvidence = ResolveEvidence(previous),
+            DesiredSubfolder = FolderSpecified ? DesiredSubfolder : previous?.DesiredSubfolder ??
+                (archiveId == null && previous == null && asset != null ? ManagedPhotoPath.Subfolder(asset.RelativePath) : null),
             UtcOffset = UtcOffset,
             Latitude = Latitude,
             Longitude = Longitude,

@@ -4,7 +4,7 @@ import { history } from '../..';
 import { CreateSmurfRequest, Smurf } from '../models/smurf';
 import { PaginatedResult } from '../models/pagination';
 import { CreatePersonRequest, Person, PersonCorrection, PersonRelation, PersonSummary, PersonVersion, PersonVersionUpdate, RelationProfile } from '../models/person';
-import { DataScope, DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
+import { DataScope, RestorePurpose, DataCheckReport, NativeImportProblem, NativeImportReport } from '../models/encyclopedia';
 import { Term, TermContent, TermRelation } from '../models/term';
 import { Place, PlaceContent } from '../models/place';
 import { Photo, PhotoAsset, PhotoContent, PhotoImportSource } from '../models/photo';
@@ -180,9 +180,9 @@ const Encyclopedia = {
         axios.get<DataCheckReport>('/encyclopedia/check', { params: { scope } }).then(responseBody),
     exportJson: (scope: DataScope) =>
         axios.get<Blob>('/encyclopedia/export', { params: { scope }, responseType: 'blob' }).then(responseBody),
-    importJson: (file: File, dryRun: boolean, scope: DataScope) =>
+    importJson: (file: File, dryRun: boolean, scope: DataScope, purpose?: RestorePurpose) =>
         axios.post<NativeImportReport | NativeImportProblem>('/encyclopedia/import', file, {
-            params: { dryRun, scope },
+            params: { dryRun, scope, purpose },
             headers: { 'Content-Type': 'application/json' },
             validateStatus: status => status === 200 || status === 400 || status === 409
         }).then(responseBody)

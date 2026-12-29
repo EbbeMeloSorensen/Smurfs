@@ -255,7 +255,8 @@ public sealed class SmurfsApiClient : ISmurfReadService, IPhotoImportCatalog, IP
         var result = await ReadJsonAsync<PhotoPlacement>(response, cancellationToken);
         if (result.AssetId != assetId || result.PhotoId == Guid.Empty || result.ArchiveId == Guid.Empty ||
             result.FileHash is not { Length: 64 } || !result.FileHash.All(Uri.IsHexDigit) || result.FileSize < 0 ||
-            result.CaptureYear is < 1 or > 9999)
+            result.CaptureYear is < 1 or > 9999 ||
+            result.DesiredSubfolder != null && !ManagedPhotoPath.ValidSubfolder(result.DesiredSubfolder))
         {
             throw new InvalidDataException("Invalid photo placement response.");
         }

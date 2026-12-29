@@ -220,11 +220,28 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
 
         if (scope is DataScope.Photos or DataScope.Entire)
         {
+            if (!context.Database.IsSqlite())
+            {
+                await LockPhotoCatalogAsync(cancellationToken);
+            }
+
+            var receipts = await context.Set<PhotoRegistrationReceipt>().ExecuteDeleteAsync(cancellationToken);
             var versions = await context.PhotoVersions.ExecuteDeleteAsync(cancellationToken);
             var photos = await context.Photos.ExecuteDeleteAsync(cancellationToken);
             var sources = await context.PhotoImportSources.ExecuteDeleteAsync(cancellationToken);
             var assets = await context.PhotoAssets.ExecuteDeleteAsync(cancellationToken);
-            result = result with { Photos = photos, PhotoVersions = versions, PhotoAssets = assets, PhotoImportSources = sources };
+            var collections = await context.Set<PhotoSourceCollection>().ExecuteDeleteAsync(cancellationToken);
+            var repositories = await context.Set<PhotoRepositoryIdentity>().ExecuteDeleteAsync(cancellationToken);
+            result = result with
+            {
+                Photos = photos,
+                PhotoVersions = versions,
+                PhotoAssets = assets,
+                PhotoImportSources = sources,
+                PhotoRepositories = repositories,
+                PhotoSourceCollections = collections,
+                PhotoRegistrationReceipts = receipts
+            };
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -312,8 +329,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
 
             if (includePhotos)
             {
-                await context.Database.ExecuteSqlRawAsync(
-                    """LOCK TABLE "Photos", "PhotoVersions", "PhotoAssets", "PhotoImportSources" IN SHARE ROW EXCLUSIVE MODE""", cancellationToken);
+                await LockPhotoCatalogAsync(cancellationToken);
             }
         }
 
@@ -342,7 +358,10 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         if (includePhotos && (await context.Photos.AnyAsync(cancellationToken) ||
             await context.PhotoVersions.AnyAsync(cancellationToken) ||
             await context.PhotoAssets.AnyAsync(cancellationToken) ||
-            await context.PhotoImportSources.AnyAsync(cancellationToken)))
+            await context.PhotoImportSources.AnyAsync(cancellationToken) ||
+            await context.Set<PhotoRepositoryIdentity>().AnyAsync(cancellationToken) ||
+            await context.Set<PhotoSourceCollection>().AnyAsync(cancellationToken) ||
+            await context.Set<PhotoRegistrationReceipt>().AnyAsync(cancellationToken)))
         {
             return false;
         }
@@ -377,6 +396,12 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
                 context.PhotoAssets.AddRange(rows.PhotoAssets);
                 context.PhotoImportSources.AddRange(rows.PhotoImportSources);
                 context.PhotoVersions.AddRange(rows.PhotoVersions);
+                context.AddRange(rows.PhotoSourceCollections);
+                context.AddRange(rows.PhotoRegistrationReceipts);
+                if (rows.PhotoRepository != null)
+                {
+                    context.Add(rows.PhotoRepository);
+                }
             }
 
             await context.SaveChangesAsync(cancellationToken);
@@ -385,6 +410,13 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
+
+    private Task LockPhotoCatalogAsync(CancellationToken token) =>
+        context.Database.ExecuteSqlRawAsync(
+            """
+            LOCK TABLE "Photos", "PhotoVersions", "PhotoAssets", "PhotoImportSources",
+                "PhotoRepositories", "PhotoSourceCollections", "PhotoRegistrationReceipts" IN SHARE ROW EXCLUSIVE MODE
+            """, token);
 
     private IQueryable<PersonVersion> CurrentVersions(Guid id)
     {

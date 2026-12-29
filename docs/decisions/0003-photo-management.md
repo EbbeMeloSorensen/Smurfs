@@ -8,7 +8,7 @@ Date: 2026-12-22
 
 The family needs to preserve original photographs and their meaning even after Smurfs is retired. The existing Images tree and its synchronized copy may contain duplicates, misfiled photographs and useful event names. Neither copy is a migration target.
 
-**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 8 preserves registrations, historical capture dates and evidence, managed asset links and import provenance. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console now also supports [offline inventory](../behavioral/api-console.md#offline-photo-inventory). Verified copying and managed import are available through separate commands.
+**Implemented today.** A stable `Photo` has transaction-time `PhotoVersion` records. The API accepts a required file path and optional metadata including a hash, local camera time, offset and coordinates. The WebClient edits registrations and plots coordinates. Native format 9 preserves source definitions, receipts, repository identity, desired folders, registrations, historical capture dates and evidence, managed asset links and import provenance. It contains no image bytes. Check data validates registrations. Deleting a registration or clearing Photos leaves files alone. The API console now also supports [offline inventory](../behavioral/api-console.md#offline-photo-inventory). Verified copying and managed import are available through separate commands.
 
 ## Options
 

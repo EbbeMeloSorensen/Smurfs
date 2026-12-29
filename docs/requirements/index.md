@@ -74,7 +74,7 @@ An authenticated API caller can supply a valid date and knowledge instant indepe
 
 ### FR-017 Clear Encyclopedia
 
-An authenticated API caller can permanently remove People, Glossary, Places, Photos or all four in one operation, including archived versions and soft-deleted identities. A failed clear preserves all rows. Other AppData models, Identity, and migration history remain available.
+An authenticated API caller can permanently remove People, Glossary, Places, Photos or all four in one operation, including archived versions and soft-deleted identities. Photos includes receipts, source definitions and repository identity. Files and machine settings survive. A failed clear preserves all rows. Other AppData models, Identity, and migration history remain available.
 
 ### FR-018 Create a person relation
 
@@ -102,7 +102,7 @@ The authenticated HTTP API shall download one versioned JSON snapshot containing
 
 ### FR-024 Restore a native Encyclopedia export
 
-The authenticated HTTP API shall validate native export files in a dry run by default. An explicit restore shall preserve all exported identities, values, and history in one transaction and shall require an empty selected scope and a matching backup.
+The authenticated HTTP API shall validate native export files in a dry run by default. An explicit restore shall preserve all exported catalog data and version history subject to the selected pairing policy in one transaction and shall require an empty selected scope and a matching backup. Photos and Entire require a [restore purpose](../behavioral/http-api.md#photo-catalog-recovery). Only disaster recovery can reinstate the original pairing.
 
 ### FR-025 Check current Encyclopedia data
 

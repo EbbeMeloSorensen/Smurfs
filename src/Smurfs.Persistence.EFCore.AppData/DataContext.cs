@@ -150,6 +150,7 @@ public abstract class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new PhotoAssetConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoImportSourceConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoVersionConfiguration());
+        modelBuilder.Entity<PhotoVersion>().Property(version => version.DesiredSubfolder).HasMaxLength(255);
         modelBuilder.ApplyConfiguration(new PersonRelationVersionConfiguration());
         modelBuilder.ApplyConfiguration(new TermRelationVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PersonImportReferenceConfiguration());
