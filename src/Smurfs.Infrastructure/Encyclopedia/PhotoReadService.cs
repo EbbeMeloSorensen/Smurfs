@@ -15,7 +15,7 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
     /// <inheritdoc />
     public async Task<PagedList<PhotoDto>> GetAsOfPageAsync(DateTimeOffset knownAt, int pageNumber, int pageSize,
         CancellationToken cancellationToken, string? filePath = null, string? title = null, bool newestFirst = false,
-        PhotoCaptureFilter? capture = null)
+        PhotoCaptureFilter? capture = null, bool pendingRelocation = false)
     {
         var matches = PhotosKnownAt(knownAt, capture);
         if (!string.IsNullOrWhiteSpace(filePath))
@@ -30,11 +30,9 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
             matches = matches.Where(version => version.Title != null && version.Title.ToLower().Contains(search));
         }
 
-        var count = await matches.CountAsync(cancellationToken);
-        var offset = (pageNumber - 1L) * pageSize;
-        if (offset >= count)
+        if (pendingRelocation)
         {
-            return new PagedList<PhotoDto>([], count, pageNumber, pageSize);
+            matches = matches.Where(photo => photo.PhotoAssetId != null);
         }
 
         var ordered = matches.OrderBy(version => version.FilePath);
@@ -45,7 +43,36 @@ public sealed class PhotoReadService(DataContext context) : IPhotoReadService
                 : matches.OrderByDescending(version => version.CreatedAt);
         }
 
-        var rows = await ordered.ThenBy(version => version.Id).Skip((int) offset).Take(pageSize)
+        var sorted = ordered.ThenBy(version => version.Id);
+        var offset = (pageNumber - 1L) * pageSize;
+        if (pendingRelocation)
+        {
+            // Use the portable folder policy on both providers. Retain only the requested page.
+            var pending = new List<PhotoDto>();
+            var total = 0;
+            await foreach (var photo in sorted.AsAsyncEnumerable().WithCancellation(cancellationToken))
+            {
+                if (photo.DiffersFromExpectedFolder)
+                {
+                    if (total >= offset && pending.Count < pageSize)
+                    {
+                        pending.Add(photo);
+                    }
+
+                    total++;
+                }
+            }
+
+            return new PagedList<PhotoDto>(pending, total, pageNumber, pageSize);
+        }
+
+        var count = await matches.CountAsync(cancellationToken);
+        if (offset >= count)
+        {
+            return new PagedList<PhotoDto>([], count, pageNumber, pageSize);
+        }
+
+        var rows = await sorted.Skip((int) offset).Take(pageSize)
             .ToListAsync(cancellationToken);
         return new PagedList<PhotoDto>(rows, count, pageNumber, pageSize);
     }

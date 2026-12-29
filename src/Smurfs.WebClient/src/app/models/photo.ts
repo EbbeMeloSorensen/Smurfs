@@ -8,6 +8,7 @@ export interface CaptureDate {
 }
 
 export interface PhotoContent {
+    desiredSubfolder?: string | null;
     captureDate?: CaptureDate | null;
     dateTakenEvidence?: string | null;
     filePath: string;
@@ -33,7 +34,8 @@ export interface PhotoContent {
 }
 
 export interface Photo extends PhotoContent {
-    desiredSubfolder?: string | null;
+    expectedFolder?: string | null;
+    differsFromExpectedFolder?: boolean;
     id: string;
     createdAt: string;
     archiveId: string;

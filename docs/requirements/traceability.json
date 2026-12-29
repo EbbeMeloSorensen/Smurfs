@@ -509,7 +509,7 @@
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-update-photo", "webclient-photos", "webclient-photo-dates"],
-      "automated": ["IT-074", "WT-075", "IT-155", "IT-156", "IT-158", "WT-090", "WT-091", "WT-092", "WT-094"]
+      "automated": ["IT-074", "WT-075", "IT-155", "IT-156", "IT-158", "WT-090", "WT-091", "WT-092", "WT-094", "IT-182", "WT-100", "WT-101"]
     },
     "FR-043": {
       "classification": "Functionality",
@@ -525,7 +525,7 @@
       "method": "SQLite integration and HTTP verification and WebClient tests",
       "implementation": "Implemented in the authenticated HTTP API and WebClient",
       "design": ["api-list-photos", "webclient-photos", "webclient-photo-dates", "webclient-photo-search"],
-      "automated": ["IT-072", "WT-073", "IT-155", "WT-088", "IT-162", "WT-095", "WT-096", "WT-097"]
+      "automated": ["IT-072", "WT-073", "IT-155", "WT-088", "IT-162", "WT-095", "WT-096", "WT-097", "IT-182", "WT-102"]
     },
     "FR-041": {
       "classification": "Functionality",
@@ -2268,6 +2268,11 @@
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoPlacementPolicyTests.cs",
       "symbol": "ValidatePlacementOptions"
     },
+    "IT-182": {
+      "title": "Select pending placements across photo versions before paging",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Pending.cs",
+      "symbol": "FiltersPendingRelocationsBeforePaging"
+    },
     "IT-181": {
       "title": "Restore complete photo history with explicit repository pairing policy",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Catalog.cs",
@@ -2627,6 +2632,21 @@
       "title": "Show a pending change to the desired folder",
       "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
       "symbol": "shows a pending folder change within the same year"
+    },
+    "WT-100": {
+      "title": "Keep the descriptive folder draft after a stale save",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "edits a descriptive folder and preserves the draft on a stale save"
+    },
+    "WT-101": {
+      "title": "Clear a descriptive folder explicitly",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "clears a managed descriptive folder with an explicit null"
+    },
+    "WT-102": {
+      "title": "Return to pending relocation search results",
+      "file": "src/Smurfs.WebClient/src/features/photos/Photos.test.tsx",
+      "symbol": "selects pending relocations and preserves the selection on return"
     },
     "WT-099": {
       "title": "Select an independent restore without retaining pairing",

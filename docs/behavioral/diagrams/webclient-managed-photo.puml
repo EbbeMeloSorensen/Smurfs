@@ -25,7 +25,7 @@ else managed registration
     Assets --> Panel : Current occurrences and extracted metadata
   end
   alt current knowledge
-    Panel -> Panel : Compare registered folder to confirmed snapshot year or UnknownYear
+    Panel -> Panel : Compare registered folder with accepted year and desired folder
   else historical snapshot
     Panel -> Panel : Label current data separately from the snapshot
   end

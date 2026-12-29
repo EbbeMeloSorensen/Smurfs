@@ -18,7 +18,12 @@ else authenticated
     Query -> Read : Read page at knownAt
     Read -> Read : Select versions visible at knownAt
     Read -> Read : Match path, title and capture category\nApply overlap or containment on camera-local days
-    Read -> Read : Count matching versions, sort and page
+    alt Pending relocations in current knowledge
+      Read -> Read : Stream sorted managed versions
+      Read -> Read : Compare directories, count differences and retain requested page
+    else Ordinary query
+      Read -> Read : Count matching versions, sort and page
+    end
     Read --> Query : Page with version dates, evidence and counts
     Query --> API : Query result
     API --> Caller : 200 with array and Pagination header

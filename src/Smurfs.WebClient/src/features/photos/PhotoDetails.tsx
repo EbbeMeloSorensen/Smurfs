@@ -6,7 +6,7 @@ import { Photo } from "../../app/models/photo";
 import CaptureFields from "./CaptureFields";
 import { captureText } from "./captureDate";
 import ManagedPhotoDetails from "./ManagedPhotoDetails";
-import { Draft, draftFrom, groups, parseDraft } from "./photoFields";
+import { Draft, draftFrom, groups, parseDraft, proposedFolder } from "./photoFields";
 
 export default function PhotoDetails() {
     const { id } = useParams<{ id?: string }>();
@@ -104,6 +104,20 @@ function PhotoPage({ id, search, knownAt }: { id?: string; search: string; known
                 {editing ? (
                     <Form className="person-profile-form" onSubmit={save}>
                         {photo?.photoAssetId && <Message visible info content="The recorded path, byte size and SHA-256 are read-only. Use the API Console to relocate a managed original." />}
+                        {photo?.photoAssetId && <Form.Field error={!!errors.desiredSubfolder}>
+                            <label htmlFor="photo-folder">Descriptive folder</label>
+                            <div>
+                                <input id="photo-folder" value={draft.desiredSubfolder ?? ""} disabled={busy}
+                                    aria-invalid={!!errors.desiredSubfolder} aria-describedby="photo-folder-help"
+                                    placeholder="Holiday in Italy" onChange={event => setDraft({ ...draft, desiredSubfolder: event.target.value })} />
+                                <p id="photo-folder-help">Leave blank to use the year folder alone. Saving changes the catalog only.</p>
+                                {errors.desiredSubfolder && <p role="alert">{errors.desiredSubfolder}</p>}
+                                <p>Current managed path <code>{photo.managedRelativePath || "Unavailable"}</code></p>
+                                {!Object.keys(errors).length && <p>Proposed folder <code>{proposedFolder(content)}</code></p>}
+                                <Button type="button" size="small" disabled={busy || !draft.desiredSubfolder}
+                                    onClick={() => setDraft({ ...draft, desiredSubfolder: "" })}>Clear folder</Button>
+                            </div>
+                        </Form.Field>}
                         {groups.map(group => <React.Fragment key={group.heading}>
                             <Header as="h3" dividing>{group.heading}</Header>
                             {group.heading === "Capture" && <CaptureFields draft={draft} errors={errors} busy={busy} setDraft={setDraft} />}

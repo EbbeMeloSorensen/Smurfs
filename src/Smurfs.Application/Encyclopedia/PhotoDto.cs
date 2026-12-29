@@ -1,3 +1,5 @@
+using Smurfs.Application.Encyclopedia.Inventory;
+
 namespace Smurfs.Application.Encyclopedia;
 
 /// <summary>
@@ -94,6 +96,29 @@ public sealed class PhotoDto
     /// Gets the desired descriptive folder for this version independently of the managed asset location.
     /// </summary>
     public string? DesiredSubfolder { get; init; }
+
+    /// <summary>
+    /// Gets the managed folder implied by this version's accepted capture date and descriptive folder.
+    /// </summary>
+    public string? ExpectedFolder => PhotoAssetId == null ? null : ManagedPhotoPath.Folder(ConfirmedCaptureYear, DesiredSubfolder);
+
+    /// <summary>
+    /// Compares the registered directory with this version's expected folder without accessing the filesystem.
+    /// </summary>
+    public bool DiffersFromExpectedFolder
+    {
+        get
+        {
+            if (ManagedRelativePath == null || ExpectedFolder is not { } expected)
+            {
+                return false;
+            }
+
+            var path = ManagedRelativePath.Replace('\\', '/');
+            var separator = path.LastIndexOf('/');
+            return separator < 0 || !path.AsSpan(0, separator).Equals(expected, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 
     /// <summary>
     /// Gets the offset from UTC at capture, or null if unknown.

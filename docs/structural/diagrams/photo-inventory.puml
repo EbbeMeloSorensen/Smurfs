@@ -221,6 +221,7 @@ Reader ..> CalendarRow
 CalendarRow ..> UncertainDate
 PhotoMetadata ..> CalendarRow
 PhotoDto ..> CalendarRow
+PhotoDto ..> ManagedPhotoPath : expected folder
 PhotoAssetLookup ..> ManagedPhotoPath : expected folder
 PhotoAssetLookup ..> PhotoAssetDto
 IPhotoInventorySource ..> InventoryFile : visits

@@ -123,7 +123,7 @@ An authenticated operator can retrieve a term by its stable identifier at the cu
 
 ### FR-029 Update a glossary term
 
-An authenticated operator can s’s name and description using the current archive ID. The update preserves the term ID and previous knowledge snapshots. Stale or unchanged submissions create no versions.
+An authenticated operator can s’s name and description using the current archive ID. The update preserves the term ID and previous knowledge snapshots. Stale or unchanged submissions create no versions. For a managed original, the operator can add, rename or explicitly clear one descriptive folder without moving files. Changing the date alone retains the folder.
 
 ### FR-030 Delete a glossary term
 
@@ -143,7 +143,7 @@ An authenticated operator can retrieve a place by its stable identifier at the c
 
 ### FR-034 Update a place
 
-An authenticated operator can replace a place’s name and coordinates using the current archive ID. The update preserves the place ID and previous knowledge snapshots. Stale or unchanged submissions create no versions.
+An authenticated operator can replace a place’s name and coordinates using the current archive ID. The update preserves the place ID and previous knowledge snapshots. Stale or unchanged submissions create no versions. For a managed original, the operator can add, rename or explicitly clear one descriptive folder without moving files. Changing the date alone retains the folder.
 
 ### FR-035 Delete a place
 
@@ -175,7 +175,7 @@ An authenticated operator can register a photo by file path with optional metada
 
 ### FR-042 List photos
 
-An authenticated operator can page through photos at a selected knowledge instant, filter by file path, title, capture category and possible or definite capture period, and order by path or creation time. Page counts reflect the filtered result.
+An authenticated operator can page through photos at a selected knowledge instant, filter by file path, title, capture category and possible or definite capture period, and order by path or creation time. Page counts reflect the filtered result. Current knowledge can be restricted to managed photos whose registered directory differs from the accepted year and optional descriptive folder.
 
 ### FR-043 Read a photo
 
@@ -183,7 +183,7 @@ An authenticated operator can retrieve one photo by its stable identifier at the
 
 ### FR-044 Update a photo
 
-An authenticated operator can replace a photo file path and metadata using the current archive ID. The system preserves the stable photo ID and earlier knowledge snapshots. Stale or unchanged submissions create no versions.
+An authenticated operator can replace a photo file path and metadata using the current archive ID. The system preserves the stable photo ID and earlier knowledge snapshots. Stale or unchanged submissions create no versions. For a managed original, the operator can add, rename or explicitly clear one descriptive folder without moving files. Changing the date alone retains the folder.
 
 ### FR-045 Delete a photo
 

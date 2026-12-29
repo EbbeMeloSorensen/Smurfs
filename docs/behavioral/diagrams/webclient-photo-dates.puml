@@ -2,9 +2,9 @@
 actor User
 participant WebClient
 participant "Photos API" as API
-User -> WebClient : Edit current capture date or evidence
-WebClient -> WebClient : Validate precision and inclusive limits
-alt Invalid date
+User -> WebClient : Edit date, evidence or descriptive folder
+WebClient -> WebClient : Validate date and folder, preview proposed location
+alt Invalid date or folder
  WebClient --> User : Show field errors and retain draft
 else Valid edit
  WebClient -> API : POST /api/photos/{id}/versions with expectedArchiveId
@@ -15,7 +15,7 @@ else Valid edit
   API --> WebClient : Success
   WebClient -> API : Reload photo
   API --> WebClient : New version and confirmed capture year
-  WebClient --> User : Show updated date and evidence
+  WebClient --> User : Show updated evidence, current path and expected folder
  end
 end
 note over API : No repository files move

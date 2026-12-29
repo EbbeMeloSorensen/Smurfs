@@ -1,4 +1,4 @@
-import { PhotoContent } from "../../app/models/photo";
+import { Photo, PhotoContent } from "../../app/models/photo";
 
 import { CalendarDraft, CalendarErrors, calendarDraft, parseCalendar, sameCalendar } from "./captureDate";
 
@@ -49,7 +49,7 @@ export const groups: { heading: string; fields: Field[] }[] = [
 const fields = groups.flatMap(group => group.fields);
 
 export function draftFrom(photo: PhotoContent) {
-    const draft: Draft = calendarDraft(photo);
+    const draft: Draft = { ...calendarDraft(photo), desiredSubfolder: photo.desiredSubfolder ?? "" };
     for (const { key } of fields) draft[key] = String(photo[key] ?? "");
     return draft;
 }
@@ -69,7 +69,21 @@ function offset(value: string) {
     return value.replace(/^\+/, "") + (match[4] ? "" : ":00");
 }
 
-export function parseDraft(draft: Draft, photo?: PhotoContent) {
+export function proposedFolder(content: PhotoContent) {
+    const first = content.captureDate?.earliestDate?.slice(0, 4);
+    const last = content.captureDate?.latestDate?.slice(0, 4);
+    const year = content.dateTaken?.slice(0, 4) || (first && first === last ? first : "UnknownYear");
+    return "Originals/" + year + (content.desiredSubfolder ? "/" + content.desiredSubfolder : "");
+}
+
+function validFolder(name: string) {
+    const stem = name.split(".")[0].trimEnd();
+    return name.length <= 255 && name === name.trim() && !name.endsWith(".") &&
+        !/[\\/:*?"<>|]/.test(name) && !Array.from(name, c => c.charCodeAt(0)).some(code => code < 32 || (code >= 127 && code <= 159)) &&
+        !/^(con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9¹²³])$/i.test(stem);
+}
+
+export function parseDraft(draft: Draft, photo?: Photo) {
     const errors: Errors = {};
     const captureDate = parseCalendar(draft, errors);
     const values: Partial<Record<Key, string | number | null>> = {};
@@ -100,7 +114,13 @@ export function parseDraft(draft: Draft, photo?: PhotoContent) {
         }
     }
 
-    const unchanged = photo && sameCalendar(captureDate, photo.captureDate) && fields.every(({ key }) => values[key] === (photo[key] ?? null));
+    const folder = draft.desiredSubfolder || null;
+    if (photo?.photoAssetId) {
+        if (folder && !validFolder(folder)) errors.desiredSubfolder = "Enter one valid folder name without a path, outer spaces or a trailing dot.";
+        values.desiredSubfolder = folder;
+    }
+    const unchanged = photo && (!photo.photoAssetId || folder === (photo.desiredSubfolder ?? null)) &&
+        sameCalendar(captureDate, photo.captureDate) && fields.every(({ key }) => values[key] === (photo[key] ?? null));
     const valid = !!values.filePath && !Object.keys(errors).length && !unchanged;
     return { content: { ...values, captureDate } as PhotoContent, errors, valid };
 }

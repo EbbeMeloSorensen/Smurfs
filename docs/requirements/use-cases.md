@@ -302,7 +302,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 ## UC-039 List photos
 
 - **Actor and goal** — An authenticated operator browses registered photographs.
-- **Scenario** — Select a page, optional file path, title and [capture date filters](../behavioral/http-api.md#search-photos-by-capture-date), order and knowledge instant. The API returns matching photo versions, their capture interpretations and pagination metadata.
+- **Scenario** — Select a page, optional file path, title and [capture date filters](../behavioral/http-api.md#search-photos-by-capture-date), order and knowledge instant. The API returns matching photo versions, their capture interpretations and pagination metadata. In current knowledge select [pending relocations](../behavioral/http-api.md#review-pending-relocations) to compare registered paths with proposed folders.
 - **Exceptions** — Invalid paging, ordering, capture filters or timestamps prevent the query.
 - **Requirements** — See the [UC-039 mapping](../_generated/traceability.md#uc-039).
 
@@ -319,7 +319,7 @@ The separate API console realizes UC-007 through login/logout with endpoint-scop
 The user can [correct the capture date or its evidence](../behavioral/http-api.md#edit-capture-dates-in-the-webclient) without moving the original.
 
 - **Actor and goal** — An authenticated operator corrects a photo registration.
-- **Scenario** — Submit the current archive ID, file path and replacement metadata. A [dating correction](../behavioral/http-api.md#correct-the-interpretation) can change the evidence alone. The API saves a new version and returns its archive ID.
+- **Scenario** — Submit the current archive ID, file path and replacement metadata. For a managed original, preview the proposed folder and enter or clear its descriptive name. A [dating correction](../behavioral/http-api.md#correct-the-interpretation) can change the evidence alone. The API saves a new version and returns its archive ID.
 - **Exceptions** — Invalid or unchanged content, missing or deleted photos and stale edits prevent the update.
 - **Requirements** — See the [UC-041 mapping](../_generated/traceability.md#uc-041).
 

@@ -110,6 +110,8 @@ The [capture search](../behavioral/http-api.md#search-photos-by-capture-date) te
 
 ## P04 shared placement
 
+IT-182 checks [pending relocations](../behavioral/http-api.md#review-pending-relocations) before pagination, same-year refinement, uncertain spans, folder changes, historical reads and stale saves. WT-100 through WT-102 cover folder validation, drafts after conflicts, explicit clearing and returning to filtered results.
+
 IT-181 exercises [photo catalog recovery](../behavioral/http-api.md#photo-catalog-recovery) on isolated SQLite for Photos and Entire. Verify both restore purposes, omitted and cleared folders, invalid references, receipt lookup and physical file preservation. Repeat migration against disposable PostgreSQL before release.
 
 IT-176 through IT-179 verify year conflicts, retained precision, evidence without a year, known registrations, path validation and collision order. IT-180 verifies relocation across years with an existing folder. WebClient tests cover folder display after a date correction. Batch command options, detailed exports and versioned desired folders remain future work.

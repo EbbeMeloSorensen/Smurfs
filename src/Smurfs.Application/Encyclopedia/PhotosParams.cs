@@ -38,6 +38,11 @@ public sealed class PhotosParams : PagingParams
     public string CaptureKind { get; set; } = "any";
 
     /// <summary>
+    /// Limits current results to managed photos outside the accepted folder.
+    /// </summary>
+    public bool PendingRelocation { get; set; }
+
+    /// <summary>
     /// Gets or sets the order, either filePath or created.
     /// </summary>
     public string Sorting { get; set; } = "filePath";

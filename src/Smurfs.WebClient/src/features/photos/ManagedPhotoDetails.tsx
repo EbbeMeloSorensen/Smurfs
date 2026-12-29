@@ -80,7 +80,7 @@ export default function ManagedPhotoDetails({ assetId, photo, historical }: {
     const parts = location?.replace(/\\/g, "/").split("/");
     const folder = photo.desiredSubfolder !== undefined ? (photo.desiredSubfolder ? "/" + photo.desiredSubfolder : "")
         : parts?.length === 4 && parts[0].toLowerCase() === "originals" ? "/" + parts[2] : "";
-    const expected = "Originals/" + (year || "UnknownYear") + folder;
+    const expected = photo.expectedFolder ?? "Originals/" + (year || "UnknownYear") + folder;
     const directory = parts?.slice(0, -1).join("/");
     const matches = directory?.toLowerCase() === expected.toLowerCase();
 
@@ -90,6 +90,7 @@ export default function ManagedPhotoDetails({ assetId, photo, historical }: {
         <dl className="photo-properties">
             <dt>Photo asset ID</dt><dd><code>{assetId}</code></dd>
             <dt>Recorded path</dt><dd>{photo.filePath}</dd>
+            <dt>Descriptive folder</dt><dd>{photo.desiredSubfolder ?? (folder.slice(1) || "Year folder only")}</dd>
             <dt>Current managed path</dt><dd>{location || "Unavailable"}</dd>
             <dt>{historical ? "Folder for snapshot date" : "Expected folder"}</dt><dd>{expected}</dd>
             {!historical && location && <>

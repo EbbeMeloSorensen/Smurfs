@@ -348,6 +348,57 @@ test("preserves the date for evidence-only edits and refreshes the version", asy
     }));
 });
 
+test("edits a descriptive folder and preserves the draft on a stale save", async () => {
+    photos.details.mockResolvedValue({ ...managed, desiredSubfolder: "Italy" });
+    photos.asset.mockResolvedValue(asset);
+    photos.sources.mockResolvedValue([]);
+    photos.update.mockRejectedValueOnce({ response: { status: 409 } });
+    openPhotos("/photos/1");
+    fireEvent.click(await screen.findByText("Edit photo"));
+    expect(screen.getByLabelText("Descriptive folder")).toHaveValue("Italy");
+    for (const invalid of ["../Rome", "NUL.jpg", "trailing.", " leading", "a".repeat(256)]) {
+        enter("Descriptive folder", invalid);
+        expect(screen.getByText("Save changes")).toBeDisabled();
+    }
+    enter("Descriptive folder", "Rome 2020");
+    expect(screen.getByText("Originals/2020/Rome 2020")).toBeVisible();
+    fireEvent.click(screen.getByText("Save changes"));
+    await screen.findByText("Reload photo");
+    expect(photos.update).toHaveBeenCalledWith("1", expect.objectContaining({ expectedArchiveId: "a1", desiredSubfolder: "Rome 2020" }));
+    expect(screen.getByLabelText("Descriptive folder")).toHaveValue("Rome 2020");
+    expect(screen.getByText("Save changes")).toBeDisabled();
+});
+
+test("clears a managed descriptive folder with an explicit null", async () => {
+    photos.details.mockResolvedValue({ ...managed, desiredSubfolder: "Italy" });
+    photos.asset.mockResolvedValue(asset);
+    photos.sources.mockResolvedValue([]);
+    openPhotos("/photos/1");
+    fireEvent.click(await screen.findByText("Edit photo"));
+    fireEvent.click(screen.getByText("Clear folder"));
+    expect(screen.getByText("Originals/2020")).toBeVisible();
+    fireEvent.click(screen.getByText("Save changes"));
+    await screen.findByText("Edit photo");
+    expect(photos.update).toHaveBeenCalledWith("1", expect.objectContaining({ desiredSubfolder: null }));
+});
+
+test("selects pending relocations and preserves the selection on return", async () => {
+    const row = { ...managed, expectedFolder: "Originals/2020/Italy", differsFromExpectedFolder: true };
+    photos.list.mockResolvedValue({ ...page, data: [row] });
+    openPhotos();
+    await screen.findByText("Oslo");
+    fireEvent.click(screen.getByLabelText("Pending relocations only"));
+    fireEvent.click(screen.getByText("Search"));
+    expect(await screen.findByText(/Pending relocations · 1/)).toBeVisible();
+    expect(photos.list.mock.calls[1][0].get("pendingRelocation")).toBe("true");
+    expect(screen.getByText("Originals/2020/Italy")).toBeVisible();
+    fireEvent.click(screen.getByRole("link", { name: "Oslo" }));
+    fireEvent.click(await screen.findByText("Back to Photos"));
+    expect(await screen.findByLabelText("Pending relocations only")).toBeChecked();
+    enter("Known at", "historical");
+    expect(screen.queryByLabelText("Pending relocations only")).toBeNull();
+});
+
 test("explicitly clears the calendar and evidence on a managed original", async () => {
     photos.details.mockResolvedValue({ ...estimated, photoAssetId: "asset1" });
     photos.asset.mockResolvedValue(asset);

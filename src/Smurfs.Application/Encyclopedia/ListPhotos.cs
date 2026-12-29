@@ -27,6 +27,11 @@ public static class ListPhotos
                 return Result<PagedList<PhotoDto>>.Failure("Page number and page size must be positive.");
             }
 
+            if (parameters.PendingRelocation && parameters.KnownAt != null)
+            {
+                return Result<PagedList<PhotoDto>>.Failure("Pending relocation requires current knowledge.");
+            }
+
             var sorting = parameters.Sorting?.Trim().ToLowerInvariant() ?? "filepath";
             if (sorting is not ("filepath" or "created"))
             {
@@ -45,7 +50,7 @@ public static class ListPhotos
             var capture = new PhotoCaptureFilter(kind, parameters.CaptureFrom, parameters.CaptureTo, match == "definite");
             var page = await photos.GetAsOfPageAsync(parameters.KnownAt ?? DateTimeOffset.UtcNow,
                 parameters.PageNumber, parameters.PageSize, cancellationToken, parameters.FilePath,
-                parameters.Title, sorting == "created", capture);
+                parameters.Title, sorting == "created", capture, parameters.PendingRelocation);
             return Result<PagedList<PhotoDto>>.Success(page);
         }
     }

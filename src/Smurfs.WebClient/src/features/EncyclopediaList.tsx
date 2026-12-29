@@ -15,7 +15,7 @@ interface Props<T extends NamedItem> {
     path: string;
     noun: string;
     primaryField?: "name" | "filePath";
-    summary?: (item: T) => string;
+    summary?: (item: T, historical: boolean) => React.ReactNode;
     list: (params: URLSearchParams) => Promise<PaginatedResult<T[]>>;
 }
 
@@ -31,6 +31,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
         const params = new URLSearchParams(searchParams);
         const sorting: Sorting = params.get("sorting") === "created" ? "created" : primaryField;
         return {
+            pending: primaryField === "filePath" && !params.get("knownAt") && params.get("pendingRelocation") === "true",
             capture: readCapture(primaryField === "filePath" ? params : new URLSearchParams()),
             name: params.get(primaryField) ?? "",
             title: primaryField === "filePath" ? params.get("title") ?? "" : "",
@@ -39,6 +40,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
             page: 1
         };
     });
+    const [pending, setPending] = useState(request.pending);
     const [capture, setCapture] = useState(request.capture);
     const draft = captureQuery(capture);
     const invalidSearch = !!captureQuery(request.capture).error;
@@ -64,6 +66,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
             pageSize: String(paging.pageSize),
             sorting: request.sorting
         });
+        if (request.pending) params.set("pendingRelocation", "true");
         if (request.knownAt) params.set("knownAt", request.knownAt);
         if (request.name) {
             params.set(primaryField, request.name);
@@ -99,6 +102,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
             params.set(primaryField, name.trim());
         }
 
+        if (pending && !historical) params.set("pendingRelocation", "true");
         if (titleFilter.trim()) params.set("title", titleFilter.trim());
 
         draft.params.forEach((value, key) => params.set(key, value));
@@ -142,6 +146,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
                     </Link>}
                 </div>
                 {request.knownAt && <Message info content="Historical snapshot. Read-only." />}
+                {request.pending && pagination && <p role="status">Pending relocations · {pagination.totalItems} matching photos</p>}
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
                     <List divided>
@@ -150,7 +155,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
                                 <List.Header as={Link} to={{ pathname: `${path}/${item.id}`, search: searchParams }}>
                                     {"filePath" in item ? item.filePath : item.name}
                                 </List.Header>
-                                {summary && <List.Description>{summary(item)}</List.Description>}
+                                {summary && <List.Description>{summary(item, !!request.knownAt)}</List.Description>}
                             </List.Item>
                         ))}
                     </List>
@@ -190,6 +195,9 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
                         <label htmlFor="encyclopedia-title-filter">Title contains</label>
                         <input id="encyclopedia-title-filter" value={titleFilter}
                             onChange={event => setTitleFilter(event.target.value)} />
+                    </Form.Field>}
+                    {primaryField === "filePath" && !historical && <Form.Field>
+                        <label><input type="checkbox" checked={pending} onChange={event => setPending(event.target.checked)} /> Pending relocations only</label>
                     </Form.Field>}
                     {primaryField === "filePath" && <CaptureFilter value={capture} change={setCapture} />}
                     <fieldset style={{ border: 0, margin: 0, padding: 0 }}>

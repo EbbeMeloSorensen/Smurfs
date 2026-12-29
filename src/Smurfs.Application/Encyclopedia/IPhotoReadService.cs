@@ -18,7 +18,7 @@ public interface IPhotoReadService
     /// </summary>
     Task<PagedList<PhotoDto>> GetAsOfPageAsync(DateTimeOffset knownAt, int pageNumber, int pageSize,
         CancellationToken cancellationToken, string? filePath = null, string? title = null, bool newestFirst = false,
-        PhotoCaptureFilter? capture = null);
+        PhotoCaptureFilter? capture = null, bool pendingRelocation = false);
 
     /// <summary>
     /// Finds the version visible at the supplied instant, defaulting to now, or null if unavailable.
