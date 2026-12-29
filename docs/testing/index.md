@@ -24,9 +24,11 @@ The plan covers console and desktop workflows, JWT API access, WebClient create/
 
 `LocalPhotoRepositoryTests` runs the console with temporary sibling folders and exercises configuration precedence, suffix selection, source separation, unsafe paths, blocked directories and junctions or symbolic links. `InventoryChecksPhysicalOriginals` combines the SQLite API fixture with local files to distinguish missing, verified, truncated and same-length altered originals.
 
-The copy tests run the console twice against disposable originals to check collision handling, duplicate suppression, sidecar exclusion and reuse. They also exercise blocked paths, junctions, changed source bytes, staged corruption, interruption and a competing writer.
+The managed import tests run twice against disposable originals to check collision handling, duplicate suppression, sidecar exclusion and reuse. They also exercise blocked paths, junctions, changed source bytes, staged corruption, interruption and a competing writer.
 
-`PhotoAssetApiTests.Import` exercises the console with temporary folders, loopback HTTP, authentication and migrated SQLite. It checks catalog and disk collisions, duplicate provenance, reruns, missing and damaged originals, failed authentication and changed source bytes. HTTP handlers simulate failures before submission and after commit. The three-GIF exercise also covers reuse of offline copies.
+`PhotoAssetApiTests.Import` exercises the console with temporary folders, loopback HTTP, authentication and migrated SQLite. It checks catalog and disk collisions, duplicate provenance, reruns, missing and damaged originals, failed authentication and changed source bytes. HTTP handlers simulate failures before submission and after commit. The three-GIF exercise starts empty and yields two publications and three registrations. Repeating it adds neither.
+
+IT-112 and IT-113 check the retired copy verb, low and unknown capacity, duplicate paths and reuse across collections. IT-189 and IT-190 compare preview CSV and [import reports](../behavioral/api-console.md#import-reports) with the catalog for year-only, evidence-only, matching, conflicting and invalid dates, and simulate login expiry after one registration.
 
 IT-185 through IT-188 exercise [recovery inspection](../behavioral/api-console.md#inspect-recovery) against isolated temporary repositories, including interrupted requests, rejected login, pairing mismatches, active locks, interrupted staging, batch-only progress and version 1 compatibility.
 
@@ -118,7 +120,7 @@ IT-182 checks [pending relocations](../behavioral/http-api.md#review-pending-rel
 
 IT-181 exercises [photo catalog recovery](../behavioral/http-api.md#photo-catalog-recovery) on isolated SQLite for Photos and Entire. Verify both restore purposes, omitted and cleared folders, invalid references, receipt lookup and physical file preservation. Repeat migration against disposable PostgreSQL before release.
 
-IT-176 through IT-179 verify year conflicts, retained precision, evidence without a year, known registrations, path validation and collision order. IT-180 verifies relocation across years with an existing folder. WebClient tests cover folder display after a date correction. Batch command options, detailed exports and versioned desired folders remain future work.
+IT-176 through IT-179 verify year conflicts, retained precision, evidence without a year, known registrations, path validation and collision order. IT-180 verifies relocation across years with an existing folder. WebClient tests cover folder display after a date correction.
 
 ## P03 source selection
 

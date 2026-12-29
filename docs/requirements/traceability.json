@@ -34,8 +34,8 @@
       "status": "Proposed",
       "method": "Console, local filesystem and authenticated SQLite import tests",
       "implementation": "Verified copying, managed registration and retry checks",
-      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "verified-copy", "managed-import", "import-recovery", "confirmed-capture-year", "repository-pairing", "placement-policy"],
-      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160", "IT-163", "IT-167", "IT-168", "IT-169", "IT-174", "IT-175", "IT-176", "IT-177", "IT-178", "IT-179", "IT-180"],
+      "design": ["photo-management", "api-console-inventory", "inventory-architecture", "local-photo-repository", "import-reports", "managed-import", "import-recovery", "confirmed-capture-year", "repository-pairing", "placement-policy"],
+      "automated": ["IT-083", "IT-084", "IT-077", "IT-081", "IT-106", "IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-189", "IT-190", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123", "IT-159", "IT-160", "IT-163", "IT-167", "IT-168", "IT-169", "IT-174", "IT-175", "IT-176", "IT-177", "IT-178", "IT-179", "IT-180"],
       "note": "Import coordinates local publication and atomic API registration per occurrence."
     },
     "FR-051": {
@@ -102,9 +102,9 @@
       "classification": "++ Architecture",
       "status": "Proposed",
       "method": "Temporary filesystem and SQLite integration tests",
-      "implementation": "Local repository validation and verified offline copying",
-      "design": ["photo-management", "local-photo-repository", "verified-copy", "managed-import", "import-recovery"],
-      "automated": ["IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123"],
+      "implementation": "Local repository validation, capacity preflight and managed publication",
+      "design": ["photo-management", "local-photo-repository", "import-reports", "managed-import", "import-recovery"],
+      "automated": ["IT-109", "IT-110", "IT-111", "IT-112", "IT-113", "IT-189", "IT-190", "IT-114", "IT-115", "IT-116", "IT-117", "IT-118", "IT-119", "IT-120", "IT-121", "IT-122", "IT-123"],
       "note": "Managed import uses a repository-local journal and authenticated receipt checks."
     },
     "FR-001": {
@@ -1146,10 +1146,10 @@
       "path": "behavioral/api-console.md",
       "anchor": "managed-photo-import"
     },
-    "verified-copy": {
-      "title": "Verified local copying",
+    "import-reports": {
+      "title": "Import reports",
       "path": "behavioral/api-console.md",
-      "anchor": "verified-local-copying"
+      "anchor": "import-reports"
     },
     "placement-policy": {
       "title": "Placement policy",
@@ -2044,14 +2044,14 @@
       "symbol": "RejectsLinkedDirectories"
     },
     "IT-112": {
-      "title": "Copy distinct originals and reuse verified candidates",
+      "title": "Reject the retired standalone copy command",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/LocalPhotoRepositoryTests.cs",
-      "symbol": "CopiesOriginalsOnce"
+      "symbol": "RejectsRetiredCopyVerb"
     },
     "IT-113": {
-      "title": "Reject unsafe copy layouts",
-      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/LocalPhotoRepositoryTests.cs",
-      "symbol": "CopyRejectsUnsafeLayout"
+      "title": "Check capacity and reuse distinct originals",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ImportReports.cs",
+      "symbol": "ImportCapacityCountsDistinctMissingOriginals"
     },
     "IT-115": {
       "title": "Import verified originals and track distinct occurrences",
@@ -2288,6 +2288,16 @@
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.RecoveryInspection.cs",
       "symbol": "InspectsWriterAndBetweenItemState"
     },
+    "IT-189": {
+      "title": "Compare preview, import CSV and retained capture evidence",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ImportReports.cs",
+      "symbol": "ImportReportsPreservePlacement"
+    },
+    "IT-190": {
+      "title": "Recover after authentication expires between registrations",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.ImportReports.cs",
+      "symbol": "ImportReportsExpiredSession"
+    },
     "IT-188": {
       "title": "Resume the original operation after an interrupted staged copy",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.RecoveryInspection.cs",
@@ -2504,7 +2514,7 @@
       "symbol": "ManagedImportRecoversCancellation"
     },
     "IT-119": {
-      "title": "Import the tutorial collection and reuse offline copies",
+      "title": "Import three GIFs and repeat without new originals",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Import.cs",
       "symbol": "ManagedImportCompletesTutorial"
     },

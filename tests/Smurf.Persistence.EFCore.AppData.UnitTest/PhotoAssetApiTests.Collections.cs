@@ -70,7 +70,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Contains(collection.Id.ToString(), preview.Output);
             Assert.Contains("\"localStatus\":\"available\"", preview.Output);
             Assert.Equal(Path.Combine(root, Marker), Assert.Single(Directory.GetFileSystemEntries(root)));
-            var import = await RunConfiguredAsync(lab, "import-photos");
+            var import = await RunConfiguredAsync(lab, "import-photos", "--format", "json");
             Assert.True(import.Exit == 0, import.Error);
             Assert.Contains("\"copied\":1", import.Output);
             var hash = Convert.ToHexStringLower(SHA256.HashData(Convert.FromBase64String(PhotoInventoryTests.CameraFixture)));
@@ -87,7 +87,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(2, (await RunConfiguredAsync(lab, "add-source", "--name", "Inbox", "--folder", moved)).Exit);
             var update = await RunConfiguredAsync(lab, "update-source", "--name", "inbox", "--folder", moved);
             Assert.True(update.Exit == 0, update.Error);
-            var retry = await RunConfiguredAsync(lab, "import-photos", "--source", "INBOX");
+            var retry = await RunConfiguredAsync(lab, "import-photos", "--format", "json", "--source", "INBOX");
             Assert.True(retry.Exit == 0, retry.Error);
             Assert.Contains("\"alreadyRecorded\":1", retry.Output);
             Assert.Equal(occurrence, Assert.Single(await _client.GetPhotoImportSourcesAsync(asset.Id)));
@@ -97,7 +97,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(0, (await RunConfiguredAsync(lab, "set-default-source", "--name", "Other")).Exit);
             Assert.Contains("Other (default)", (await RunConfiguredAsync(lab, "inspect-configuration")).Output);
             Assert.Contains("\"files\":0", (await RunConfiguredAsync(lab, "inventory-photos", "--format", "json")).Output);
-            Assert.Equal(2, (await RunConfiguredAsync(lab, "import-photos", "--source", "unknown")).Exit);
+            Assert.Equal(2, (await RunConfiguredAsync(lab, "import-photos", "--format", "json", "--source", "unknown")).Exit);
             Assert.Equal(1, (await RunConfiguredAsync(lab, "add-source", "--name", "Overlap", "--folder", root)).Exit);
             Assert.Equal(2, (await _client.ListPhotoSourcesAsync()).Count);
             var profile = Assert.Single(lab.GetFiles("*.json", SearchOption.TopDirectoryOnly));
@@ -129,7 +129,7 @@ public sealed partial class PhotoAssetApiTests
             await using var scope = _host.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<SqliteContext>();
             await db.Set<PhotoSourceCollection>().ExecuteDeleteAsync();
-            var rejected = await RunConfiguredAsync(lab, "import-photos");
+            var rejected = await RunConfiguredAsync(lab, "import-photos", "--format", "json");
             Assert.Equal(1, rejected.Exit);
             Assert.Contains("does not recognize", rejected.Error);
             Assert.Equal(Path.Combine(options.RepositoryRoot!, Marker), Assert.Single(Directory.GetFileSystemEntries(options.RepositoryRoot!)));

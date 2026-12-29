@@ -66,10 +66,10 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(Path.Combine(root, Marker), Assert.Single(Directory.GetFileSystemEntries(root)));
             Assert.False(await db.PhotoAssets.AnyAsync());
 
-            var first = await Summary("import-photos", "--recursive");
+            var first = await Summary("import-photos", "--format", "json", "--recursive");
             Assert.Equal(2, first.GetProperty("copied").GetInt32());
             Assert.Equal(3, first.GetProperty("registered").GetInt32());
-            var retry = await Summary("import-photos", "--recursive", "--source", "familyarchive");
+            var retry = await Summary("import-photos", "--format", "json", "--recursive", "--source", "familyarchive");
             Assert.Equal(0, retry.GetProperty("copied").GetInt32());
             Assert.Equal(0, retry.GetProperty("registered").GetInt32());
             Assert.Equal(3, retry.GetProperty("alreadyRecorded").GetInt32());
@@ -161,7 +161,7 @@ public sealed partial class PhotoAssetApiTests
         {
             string[] verbs =
             [
-                "login", "logout", "createsmurf", "listsmurfs", "inspect-recovery", "inventory-photos", "copy-photos",
+                "login", "logout", "createsmurf", "listsmurfs", "inspect-recovery", "inventory-photos",
                 "import-photos", "cleanup-photos", "check-photos", "relocate-photo", "initialize-repository", "configure-repository",
                 "add-source", "inspect-configuration", "reset-configuration", "update-source", "remove-source", "set-default-source"
             ];

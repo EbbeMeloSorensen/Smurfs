@@ -201,8 +201,7 @@ internal sealed partial class ApiConsole(
     }
 
     public Task<int> ImportAsync(ImportPhotos options) => WithSourceAsync(options, (source, id, root) =>
-        PhotoInventoryCommand.ImportAsync(source, id, root, address, api, output, error, options.Selection,
-            options.Year, options.Subfolder, options.DateEvidence, options.CollectionName));
+        PhotoInventoryCommand.ImportAsync(source, id, root, address, api, output, error, options));
 
     public Task<int> CleanupAsync(CleanupPhotos options) => WithSourceAsync(options, async (source, id, root) =>
         PhotoInventoryCommand.Assess(source, root, await api.GetCleanupManifestAsync(id), output, error, options.Selection));

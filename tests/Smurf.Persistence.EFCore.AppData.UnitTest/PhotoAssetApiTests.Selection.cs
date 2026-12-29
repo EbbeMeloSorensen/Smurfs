@@ -44,7 +44,7 @@ public sealed partial class PhotoAssetApiTests
             var explicitScan = await Rows("inventory-photos", "--format", "json", "--source", options.Source, "--directory", child, "--recursive");
             Assert.Equal(2, explicitScan[^1].GetProperty("files").GetInt32());
             Assert.Equal(expected, explicitScan[0].GetProperty("path").GetString());
-            var imported = await Rows("import-photos", "--directory", child);
+            var imported = await Rows("import-photos", "--format", "json", "--directory", child);
             Assert.Equal(1, imported[^1].GetProperty("registered").GetInt32());
             var collection = Assert.Single(await _client.ListPhotoSourcesAsync());
             var manifest = Assert.Single(await _client.GetCleanupManifestAsync(collection.Id));
@@ -58,7 +58,7 @@ public sealed partial class PhotoAssetApiTests
             var childCheck = await Rows("cleanup-photos", "--directory", child);
             Assert.Equal(2, childCheck.Length);
             Assert.Equal(1, childCheck[^1].GetProperty("eligible").GetInt32());
-            var recursive = await Rows("import-photos", "--directory", "1973", "--recursive");
+            var recursive = await Rows("import-photos", "--format", "json", "--directory", "1973", "--recursive");
             Assert.Equal(1, recursive[^1].GetProperty("alreadyRecorded").GetInt32());
             Assert.Equal(1, recursive[^1].GetProperty("registered").GetInt32());
             var full = await Rows("cleanup-photos", "--recursive");

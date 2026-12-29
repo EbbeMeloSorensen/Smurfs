@@ -337,7 +337,7 @@ Expect **1 registered asset, 2 matching files, 1 proposed asset, 1 recorded sour
 
 ### Import the collection into the disposable catalog
 
-Keep the same Terminal A open. Check that the API and repository are the disposable pair from step 6. Use the same source ID from step 5. The console will reuse the verified file and copy the second distinct image. Offline `copy-photos` cannot write into this paired directory.
+Keep the same Terminal A open. Check that the API and repository are the disposable pair from step 6. Use the same source ID from step 5. The console will reuse the verified file and copy the second distinct image.
 
 ```powershell
 $base
@@ -345,7 +345,7 @@ $root
 $collection
 ```
 
-After checking the values, run the import twice and preview again.
+After checking the values, run the import twice and preview again. The first run checks available space for one additional GIF. The repeat should require zero additional image bytes. For a complete [import report](behavioral/api-console.md#import-reports), add `--format csv --output $report` with a fresh path outside both trees. Scripts that parse JSON Lines must specify `--format json`.
 
 ```powershell
 dotnet $app import-photos --source $source --recursive --repository-root $root --source-id $collection
@@ -645,4 +645,4 @@ For `inventory-photos`, choose `--format json` to use these fields. The final JS
 | No matches after registration | Check the API address and database. A new Terminal B setup creates a fresh database. Legacy registrations with only a path or hash are outside managed asset lookup. |
 | The scan appears slow | Every readable file is hashed. Repository mode buffers rows until the API checks complete. Start with a small local folder. |
 
-The authenticated preview checks registered destinations. Configure a local root to check for missing or changed originals. Use `import-photos` for paired storage. Offline `copy-photos` accepts only unpaired destinations. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).
+The authenticated preview checks registered destinations. Configure a local root to check for missing or changed originals. Use `import-photos` for paired storage. For the planned workflow see [photo management decisions](decisions/0003-photo-management.md).

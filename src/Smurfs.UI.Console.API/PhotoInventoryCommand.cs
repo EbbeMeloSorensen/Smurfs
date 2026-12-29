@@ -6,7 +6,7 @@ using Smurfs.UI.Console.API.Verbs;
 
 namespace Smurfs.UI.Console.API;
 
-internal static class PhotoInventoryCommand
+internal static partial class PhotoInventoryCommand
 {
     internal static async Task<int> RelocateAsync(string root, Guid assetId, bool apply,
         IPhotoRelocationCatalog catalog, TextWriter output)
@@ -43,67 +43,6 @@ internal static class PhotoInventoryCommand
             summary.Duplicates == 0 && summary.Failures == 0 ? 0 : 1;
     }
 
-    internal static async Task<int> ImportAsync(string source, Guid sourceId, string root, Uri address, IPhotoImportCatalog catalog,
-        TextWriter output, TextWriter error, PhotoSourceSelection selection, string? year = null, string? subfolder = null,
-        string? evidence = null, string? collection = null)
-    {
-        var checksums = new Sha256PhotoChecksumCalculator();
-        var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(selection), new PhotoMetadataReader(), checksums,
-            new PhotoPlacementPolicy(year == null ? null : PhotoPlacementPolicy.ParseYear(year), subfolder, evidence));
-        var storage = new LocalPhotoRepository(root, checksums);
-        IPhotoImportJournal checkpoint;
-        try
-        {
-            checkpoint = selection.OpenJournal(root, source, sourceId, address, year, subfolder, evidence, collection);
-        }
-        catch (InvalidDataException exception)
-        {
-            error.WriteLine(exception.Message);
-            return (int) PhotoExit.RecoveryRequired;
-        }
-
-        using var journal = checkpoint;
-        var import = new ManagedPhotoImport(inventory, storage, catalog, journal);
-        using var cancellation = new CancellationTokenSource();
-        void Cancel(object? sender, ConsoleCancelEventArgs args)
-        {
-            args.Cancel = true;
-            cancellation.Cancel();
-        }
-
-        System.Console.CancelKeyPress += Cancel;
-        try
-        {
-            var summary = await import.RunAsync(source, sourceId,
-                entry => output.WriteLine(JsonSerializer.Serialize(entry, JsonSerializerOptions.Web)),
-                (path, message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}"), cancellation.Token);
-            output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
-            return summary.RecoveryRequired ? (int) PhotoExit.RecoveryRequired : summary.Failures == 0 ? 0 : 1;
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            error.WriteLine("Import cancelled. Use inspect-recovery and repeat the original selection, placement and evidence to resume.");
-            return (int) PhotoExit.Cancelled;
-        }
-        finally
-        {
-            System.Console.CancelKeyPress -= Cancel;
-        }
-    }
-
-    internal static int Copy(string source, string root, TextWriter output, TextWriter error)
-    {
-        var checksums = new Sha256PhotoChecksumCalculator();
-        var inventory = new PhotoInventory(new FileSystemPhotoInventorySource(new PhotoSourceSelection(recursive: true)),
-            new PhotoMetadataReader(), checksums);
-        var copy = new PhotoCopy(inventory, new LocalPhotoRepository(root, checksums));
-        var summary = copy.Run(source,
-            entry => output.WriteLine(JsonSerializer.Serialize(entry, JsonSerializerOptions.Web)),
-            (path, message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}"));
-        output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
-        return summary.Failures == 0 ? 0 : 1;
-    }
-
     internal static int Run(string source, TextWriter output, TextWriter error, string? root = null,
         PhotoSourceSelection? selection = null) =>
         PreviewAsync(Options(source, root, selection), null, output, error).GetAwaiter().GetResult();
@@ -128,8 +67,8 @@ internal static class PhotoInventoryCommand
 
     internal static PhotoPlacementPolicy Policy(PhotoPlacementOptions options)
     {
-        if (options is InventoryPhotos preview && (preview.Format is not ("text" or "csv" or "json") ||
-            preview.Show is not (null or "all" or "conflicts" or "duplicates" or "errors")))
+        if (options.Format is not ("text" or "csv" or "json") ||
+            options.Show is not (null or "all" or "conflicts" or "duplicates" or "errors"))
         {
             throw new ArgumentException("Use --format text, csv or json and --show all, conflicts, duplicates or errors.");
         }

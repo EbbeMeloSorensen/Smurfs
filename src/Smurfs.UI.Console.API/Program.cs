@@ -15,7 +15,7 @@ internal static class Program
     private static Task<int> Main(string[] args) =>
         Parser.Default.ParseArguments(args,
             typeof(Login), typeof(Logout), typeof(CreateOptions), typeof(ListOptions),
-            typeof(InspectRecovery), typeof(InventoryPhotos), typeof(CopyPhotos), typeof(ImportPhotos), typeof(CleanupPhotos),
+            typeof(InspectRecovery), typeof(InventoryPhotos), typeof(ImportPhotos), typeof(CleanupPhotos),
             typeof(CheckPhotos), typeof(RelocatePhoto), typeof(InitializeRepository), typeof(ConfigureRepository),
             typeof(AddPhotoSource), typeof(InspectConfiguration), typeof(ResetConfiguration), typeof(UpdateSource),
             typeof(RemoveSource), typeof(SetDefaultSource))
@@ -27,7 +27,6 @@ internal static class Program
                 ListOptions options => RunAsync(console => console.ListAsync(options)),
                 InspectRecovery options => InspectAsync(options),
                 PhotoSourceOptions options => SourceAsync(options),
-                CopyPhotos options => CopyAsync(options),
                 CheckPhotos options => RunAsync(console => console.CheckAsync(options)),
                 RelocatePhoto options => RunAsync(console => console.RelocateAsync(options)),
                 InitializeRepository options => RunAsync(console => console.InitializeRepositoryAsync(options)),
@@ -50,31 +49,6 @@ internal static class Program
 
         return ApiConsole.InspectRecoveryAsync(options, System.Console.Out, System.Console.Error,
             state => RunAsync(console => console.VerifyRecoveryAsync(state)));
-    }
-
-    private static Task<int> CopyAsync(CopyPhotos options)
-    {
-        try
-        {
-            var root = ResolveRoot(options.RepositoryRoot);
-            if (string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(options.Source))
-            {
-                System.Console.Error.WriteLine("Specify --source and configure a repository with --repository-root or PhotoRepository:Root.");
-                return Task.FromResult(2);
-            }
-
-            if (Infrastructure.Photos.RepositoryMarker.Read(root) != null)
-            {
-                throw new InvalidDataException("Use import-photos for a paired repository.");
-            }
-
-            return Task.FromResult(PhotoInventoryCommand.Copy(options.Source, root, System.Console.Out, System.Console.Error));
-        }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            System.Console.Error.WriteLine(exception.Message);
-            return Task.FromResult(1);
-        }
     }
 
     internal static string? ResolveRoot(string? root, Uri? endpoint = null)
@@ -105,6 +79,10 @@ internal static class Program
             if (options is PhotoPlacementOptions preview)
             {
                 _ = PhotoInventoryCommand.Policy(preview);
+                if (System.Console.IsOutputRedirected)
+                {
+                    System.Console.OutputEncoding = new UTF8Encoding(preview.Format == "csv");
+                }
             }
         }
         catch (ArgumentException exception)

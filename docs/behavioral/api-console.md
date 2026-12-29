@@ -12,7 +12,7 @@ Keep the version 1 `.smurfs-repository.json` with the originals. It contains rep
 
 For an unmarked legacy repository and unpaired database, run `check-photos --legacy --repository-root PATH`. Resolve missing, changed, duplicate or unregistered files. Then run `configure-repository --root PATH --adopt`. Adoption rechecks every original and requires a nonempty manifest. It preserves paths and source IDs.
 
-Setup records the intended association in `.smurfs-pairing.json` before contacting the registration endpoint. If interrupted, repeat the same command against the same directory and endpoint. If the marker was completed but the profile was not saved, use configure-repository. Preserve conflicting files and investigate before continuing. A root override still requires agreement. Absolute folder inventory can run offline. Offline copy is restricted to unpaired destinations.
+Setup records the intended association in `.smurfs-pairing.json` before contacting the registration endpoint. If interrupted, repeat the same command against the same directory and endpoint. If the marker was completed but the profile was not saved, use configure-repository. Preserve conflicting files and investigate before continuing. A root override still requires agreement. Absolute folder inventory can run offline.
 
 ![Repository setup](../_generated/diagrams/behavioral/diagrams/api-console-pairing.svg)
 
@@ -60,7 +60,7 @@ The policy retains raw metadata separately. A registered original keeps its acce
 
 `inventory-photos`, `import-photos` and `cleanup-photos` use the same selection. Choose the default, a named source or an absolute folder with its required options. Only files directly inside the selected directory are included by default. Add `--recursive` to include descendants. Use `--directory "1973/Holiday in Italy"` to start within the source. Both slash styles work. Omit the option for the source root. Absolute child paths, empty components, dot segments, parent traversal and linked escapes are rejected.
 
-The selected directory limits which files are examined. It does not choose a destination. For a selected child, `1973/Holiday in Italy/Beach.jpg` remains the occurrence path relative to the collection root. A recursive scan from the parent recognizes the same occurrence. Cleanup eligibility applies only to examined files. Unexamined child directories have no clearance. Repository integrity checks always examine the whole repository. The separate legacy `copy-photos` command still scans recursively.
+The selected directory limits which files are examined. It does not choose a destination. For a selected child, `1973/Holiday in Italy/Beach.jpg` remains the occurrence path relative to the collection root. A recursive scan from the parent recognizes the same occurrence. Cleanup eligibility applies only to examined files. Unexamined child directories have no clearance. Repository integrity checks always examine the whole repository.
 
 ## Offline photo inventory
 
@@ -178,7 +178,7 @@ The command buffers scan records in memory until all catalog reads succeed. A fa
 
 ## Local photo repository
 
-Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable, the saved repository root for the selected API, or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Offline preview can use the saved root. For standalone copying specify a separate unpaired destination. The copy command interprets its source as a filesystem path. Use an absolute folder to avoid ambiguity.
+Use an existing absolute local directory outside the source tree. The console reads the first configured value from `--repository-root`, the `PhotoRepository__Root` environment variable, the saved repository root for the selected API, or `PhotoRepository:Root` in `appsettings.json` beside the console executable. For example, add `"PhotoRepository": { "Root": "D:/Photos" }` at the top level. Offline preview can use the saved root.
 
 ```powershell
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Inbox" --repository-root "D:\Photos"
@@ -194,44 +194,41 @@ The root alone works offline. Add `--repository` for authenticated catalog check
 
 Entries without a physical check omit this field. Missing or mismatched originals lose their suggestion and count as failures per occurrence, with exit code 1. Unsafe paths or failed filesystem access can stop the preview before output. The preview creates no folders, reserves no filenames and does not test write permissions. Managed import revalidates before copying.
 
-## Verified local copying
-
-```powershell
-dotnet run --project src/Smurfs.UI.Console.API -- copy-photos --source "D:\Inbox" --repository-root "D:\Photos"
-```
-
-**This command writes files.** Use an existing, separate [local repository](#local-photo-repository) and keep both trees stable. The same root settings apply. Use an unpaired disposable directory because this offline command cannot see catalog reservations or locate registered originals elsewhere. It never registers assets, moves sources or deletes originals.
-
-A fresh scan completes before writing. Scan failures stop the run. For each distinct image with `read` or `partial` metadata, the console tests the normal filename and then the checksum suffixes. A matching size and full SHA-256 allow reuse at a candidate that preview would mark occupied. No repository-wide search is performed. Renaming a source or changing the collection may therefore produce another copy.
-
-New originals are streamed into exclusive `.smurfs-*.tmp` files in the destination folder. After flushing, both the stage and source must match the inventoried length and SHA-256. Publication uses a same-directory move without replacement. A failure stops the run and attempts to remove its pending stage. Earlier completed copies remain. Review leftover stages after an abrupt shutdown. Retry with unchanged inputs to reuse verified candidates.
-
-Each JSON line identifies the relative source path, SHA-256, destination and status (`copied`, `reused`, `duplicate`, `skipped` or `failed`). The final counts include failures. Skipped sidecars are left in the source. Exit 0 means success, 1 indicates an operational failure and 2 indicates invalid arguments or missing configuration. Setup errors may occur before any JSON output.
-
-![Verified local copying](../_generated/diagrams/behavioral/diagrams/api-console-copy-photos.svg)
-
-[Diagram source](diagrams/api-console-copy-photos.puml)
-
 ## Managed photo import
 
-**This command writes to disk and the signed-in catalog.** Select the API that owns the repository. Use a separate, existing [local root](#local-photo-repository) and a persistent GUID per inbox or source collection. Preview first. Keep both trees stable while importing.
+**This command writes to disk and the signed-in catalog.** Select the API that owns the repository. Use a separate, existing [local root](#local-photo-repository) and a persistent GUID per inbox or source collection. Preview is recommended and optional. Keep both trees stable while importing.
 
 ```powershell
 dotnet $app inventory-photos --source $source --repository-root $root --repository --source-id $collection
 dotnet $app import-photos --source $source --repository-root $root --source-id $collection
 ```
 
-The importer scans again and checks the authenticated catalog for matching digests, occupied paths and recorded occurrences. Any scan failure or missing or mismatched registered original stops the plan before copying. The importer can reuse verified files at eligible candidate paths, including files left by [offline copying](#verified-local-copying). A preview treats those unregistered paths as occupied, so its suggestions can differ.
+The importer scans again and checks the authenticated catalog for matching digests, occupied paths and recorded occurrences. Any scan failure or missing or mismatched registered original stops the plan before copying. The importer can reuse verified files at eligible candidate paths, including files left by an interrupted import. A preview treats those unregistered paths as occupied, so its suggestions can differ.
 
 New originals use verified staging and publication without overwrite. Before registering each eligible occurrence the importer checks the destination and source against the scan. Duplicate bytes share one original. Each distinct source path can contribute provenance to the same asset. Unsupported sidecars are skipped. The [atomic registration endpoint](http-api.md#register-a-managed-original) receives relative paths, the source ID, hash, size, format and extracted metadata, which can include GPS coordinates, camera details and timestamps. Image bytes and the absolute repository root stay local.
 
-Each JSON result reports `path`, `destination`, `status`, `operationId` and `photoAssetId` when available. Totals distinguish physical files copied, occurrences registered, occurrences already recorded, skipped files and failures. Exit 0 indicates success, 1 indicates an operational failure and 2 indicates invalid arguments or missing repository configuration. Cancellation returns 3. A corrupt journal or incompatible pending operation returns 4. Setup and lookup failures can precede JSON output.
+**Capacity check.** Under the writer lock the importer totals the logical sizes of missing originals once per distinct digest. Registered originals and verified reusable candidates require no new image bytes. Insufficient available space stops the run before publication. Unknown capacity produces a warning and the import continues. The estimate excludes filesystem allocation overhead, reports and journals. Free space can change during the run. Keep independent backups and use [recovery inspection](#inspect-recovery) after a failure.
 
 **Retry after interruption.** Keep the same collection ID, source paths, bytes, repository and API. The operation ID is derived from the collection ID, normalized relative source path, digest and selected destination. The importer looks up the receipt before posting and again after an uncertain response. A recovered receipt must match the current asset and occurrence. If the result remains unresolved, the command stops and reports the operation ID. Keep the verified file and rerun after correcting the problem. Earlier registrations remain committed. Local publication and the API transaction are separate. A changed layout or a different catalog requires manual review.
 
 ![Managed photo import](../_generated/diagrams/behavioral/diagrams/api-console-import-photos.svg)
 
 [Diagram source](diagrams/api-console-import-photos.puml)
+
+### Import reports
+
+The default text summary includes the selection, directories examined and omitted, file counts, estimated and available bytes, publication and registration outcomes and up to ten exceptional file details. Use `--show all`, `conflicts`, `duplicates` or `errors` for text detail. These filters never limit an export. Progress and diagnostics go to standard error.
+
+```powershell
+dotnet $app import-photos --source FamilyArchive --directory '1973/Holiday in Italy' --year 1973 --subfolder 'Holiday in Italy' --date-evidence 'Album label' --format csv --output 'D:/Reports/Italy.csv'
+```
+
+This example writes to the paired repository and catalog. Choose an existing report directory outside both trees and a fresh filename. Treat paths and evidence as private. Use `--format json` for JSON Lines. Both formats include file outcomes with accepted dates, evidence and conflict flags, error records when applicable and a final summary. `copy-photos` has been retired. Review scripts before switching to authenticated import.
+
+- `copied` counts newly published originals. `reused` counts successful occurrences using an existing verified file, including duplicates in this run.
+- `registered` counts confirmed registrations, including the `recovered` subset. `newProvenance` counts confirmations absent from the initial catalog scan. A recovered receipt already present in the scan adds no new provenance. `alreadyRecorded` counts paths needing no registration.
+- `newPhotos` counts distinct newly registered originals relative to the scan. `overrides` counts these photos where a supplied year conflicted with embedded evidence. A known asset keeps its accepted date, evidence and folder.
+- Require exit 0 and `completed=true` for success. Check `pending` for an outstanding item checkpoint. A batch can also stop between files. Inspect recovery before retrying. Exit 1 indicates an operational failure, 2 invalid usage, 3 cancellation and 4 blocked recovery. Setup failures or cancellation can leave no final report. A report failure cannot undo confirmed imports.
 
 ## Inspect recovery
 
@@ -447,4 +444,4 @@ Source: [api-console-create.puml](diagrams/api-console-create.puml). See [AT-012
 
 ## Milestone boundary
 
-The console can list and create Smurfs, manage a login, preview photos, copy, import, check and relocate originals. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).
+The console can list and create Smurfs, manage a login, preview photos, import verified originals, inspect recovery, check integrity and relocate originals. The [photo registration API](http-api.md#register-a-managed-original) and [native restore API](http-api.md#restore-a-native-encyclopedia-export) are available separately. The console has no dataset upload, edit or delete verb. The server owns migration and commit boundaries. See [architecture](../structural/index.md#http-api-client) and [AT-011](../testing/acceptance.md#at-011-api-console-login-and-paging).

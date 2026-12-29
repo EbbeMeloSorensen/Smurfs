@@ -42,9 +42,6 @@ component "Smurfs.Application" as App {
   class "RegisterPhoto.Command" as Registration
   class PhotoRegistration
   interface IPhotoPublisher
-  class PhotoCopy
-  class PhotoCopyResult
-  class PhotoCopySummary
   interface IPhotoRepositoryStorage
   enum OriginalStatus
   interface IPhotoInventorySource
@@ -81,6 +78,7 @@ component "Smurfs.Persistence.API" as Adapter {
 }
 component "Smurfs.UI.Console.API" as CLI {
   class PhotoReport
+  class ImportReport
   class InventoryReport
   enum PhotoExit
   class InspectRecovery
@@ -94,6 +92,14 @@ component "Smurfs.UI.Console.API" as CLI {
   class "PhotoInventoryCommand" as Command
 }
 Command ..> PhotoReport
+Command ..> ImportReport
+Command ..> ImportPhotos
+ImportReport --> PhotoReport
+ImportReport --> ImportPhotos
+ImportReport ..> PhotoImportResult
+ImportReport ..> PhotoImportSummary
+ImportReport ..> FS
+PhotoImportResult --> InventoryEntry
 Command ..> InventoryReport
 Command ..> PhotoExit
 Command ..> PhotoPlacementPolicy
@@ -287,14 +293,6 @@ LocalPhotoRepository ..|> IPhotoPublisher
 IPhotoPublisher --|> IPhotoRepositoryStorage
 IPhotoPublisher ..> InventoryEntry
 LocalPhotoRepository ..> InventoryEntry
-Command ..> PhotoCopy
-PhotoCopy --> PhotoInventory
-PhotoCopy --> IPhotoPublisher
-PhotoCopy ..> PhotoPlacementPolicy
-PhotoCopy ..> InventoryEntry
-PhotoCopy ..> OriginalStatus
-PhotoCopy ..> PhotoCopyResult
-PhotoCopy ..> PhotoCopySummary
 LocalPhotoRepository --> IPhotoChecksumCalculator
 IPhotoRepositoryStorage ..> OriginalStatus
 RepositoryInventory --> IPhotoRepositoryStorage

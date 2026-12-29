@@ -163,7 +163,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
             Assert.Equal(1, summary.Failures);
             Assert.Equal("error", Assert.Single(findings).Status);
             var copy = await RunVerbAsync("copy-photos", _repository.FullName);
-            Assert.Equal(1, copy.Exit);
+            Assert.Equal(2, copy.Exit);
             Assert.Single(_source.GetFileSystemInfos());
         }
         finally
@@ -173,56 +173,16 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
     }
 
     /// <summary>
-    /// Exercises the copy verb, collisions, exact duplicates, sidecars and retry through the console.
+    /// Verifies the retired verb cannot create an unmanaged original.
     /// </summary>
     [Fact]
-    public async Task CopiesOriginalsOnce()
+    public async Task RejectsRetiredCopyVerb()
     {
-        var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
-        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-        var input = Path.Combine(_source.CreateSubdirectory("A").FullName, "Scan.tif");
-        File.WriteAllBytes(input, bytes);
-        File.WriteAllBytes(Path.Combine(_source.CreateSubdirectory("B").FullName, "Other.tif"), bytes);
-        File.WriteAllText(Path.Combine(_source.FullName, "notes.txt"), "sidecar");
-        var folder = _repository.CreateSubdirectory("Originals/2020");
-        var existing = Path.Combine(folder.FullName, "Scan.tif");
-        File.WriteAllText(existing, "keep");
-        var target = Path.Combine(folder.FullName, $"Scan_{hash[..8]}.tif");
-
-        var first = await RunVerbAsync("copy-photos", _repository.FullName);
-        Assert.True(first.Exit == 0, first.Error);
-        Assert.Contains("\"copied\":1", first.Output);
-        Assert.Contains("\"duplicates\":1", first.Output);
-        Assert.Contains("\"skipped\":1", first.Output);
-        Assert.Equal(bytes, File.ReadAllBytes(target));
-        var again = await RunVerbAsync("copy-photos", _repository.FullName);
-        Assert.True(again.Exit == 0, again.Error);
-        Assert.Contains("\"reused\":1", again.Output);
-        Assert.Contains("\"copied\":0", again.Output);
-        Assert.Equal(bytes, File.ReadAllBytes(input));
-        Assert.Equal("keep", File.ReadAllText(existing));
-        Assert.Equal(2, _repository.GetFiles("*", SearchOption.AllDirectories).Length);
-    }
-
-    /// <summary>
-    /// Checks the write command rejects overlapping trees and a directory occupying a target.
-    /// </summary>
-    [Fact]
-    public async Task CopyRejectsUnsafeLayout()
-    {
-        var input = Path.Combine(_source.FullName, "Scan.tif");
-        var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
-        File.WriteAllBytes(input, bytes);
-        var overlap = await RunVerbAsync("copy-photos", _source.FullName);
-        Assert.Equal(1, overlap.Exit);
-        Assert.Single(_source.GetFileSystemInfos());
-        var blocker = _repository.CreateSubdirectory("Originals/2020/Scan.tif");
-        var blocked = await RunVerbAsync("copy-photos", _repository.FullName);
-        Assert.Equal(1, blocked.Exit);
-        Assert.Contains("\"failures\":1", blocked.Output);
-        Assert.Empty(blocker.GetFileSystemInfos());
-        Assert.Empty(_repository.GetFiles("*", SearchOption.AllDirectories));
-        Assert.Equal(bytes, File.ReadAllBytes(input));
+        File.WriteAllBytes(Path.Combine(_source.FullName, "Scan.tif"), Convert.FromBase64String(PhotoInventoryTests.CameraFixture));
+        var result = await RunVerbAsync("copy-photos", _repository.FullName);
+        Assert.Equal(2, result.Exit);
+        Assert.Empty(_repository.GetFileSystemInfos());
+        Assert.Single(_source.GetFiles());
     }
 
     /// <summary>

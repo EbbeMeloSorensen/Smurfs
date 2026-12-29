@@ -3,6 +3,7 @@ title API console - Managed photo import
 actor Operator
 participant ApiConsole as CLI
 participant PhotoInventoryCommand as Command
+participant ImportReport as Report
 participant ManagedPhotoImport as Import
 participant LocalPhotoImportJournal as Journal
 participant RepositoryInventory as Plan
@@ -16,6 +17,7 @@ opt Named source or saved default
 end
 CLI -> Client : UseAccessToken
 CLI -> Command : ImportAsync
+Command -> PhotoReport : Validate and protect report destination
 Command -> PhotoSourceSelection : Validate directory and open journal
 PhotoSourceSelection -> Journal : Acquire legacy and current gates, verify scope and pairing
 Command -> Import : RunAsync
@@ -31,6 +33,12 @@ alt scan or verification failure
 else valid plan
   opt pending operation
     Import -> Import : Check source identity and process pending occurrence first
+  end
+  Import -> Disk : Verify distinct new destinations
+  Import -> Command : Estimate missing original bytes
+  Command -> Report : Compare with available capacity or warn if unknown
+  break insufficient capacity
+    Import --> Command : Stop before publishing originals
   end
   Import -> Journal : Begin or reassess batch
   loop Each eligible source occurrence
@@ -48,7 +56,7 @@ else valid plan
       Import --> Command : Stop before registering this occurrence
     end
     alt source already recorded without pending work
-      Import -> Command : Report alreadyRecorded
+      Import -> Report : Record alreadyRecorded
     else new or resumed occurrence
       Import -> Journal : Save verified checkpoint if needed
       Import -> Client : FindPhotoRegistrationAsync
@@ -66,7 +74,7 @@ else valid plan
       end
       alt registration confirmed
         Import -> Journal : Remove confirmed checkpoint and advance batch
-        Import -> Command : Report registered or recovered
+        Import -> Report : Record registered or recovered
       else failed or unresolved
         Import --> Command : Stop and retain verified original
       end
@@ -77,5 +85,7 @@ opt Batch completed
   Import -> Journal : Retire batch after confirming progress
 end
 Command -> Journal : Release both locks on exit
-Command --> Operator : JSON results and totals
+Command -> Report : Finish with exit code and pending status
+Report -> PhotoReport : Publish text, CSV or JSON Lines
+Command --> Operator : Exit status
 @enduml

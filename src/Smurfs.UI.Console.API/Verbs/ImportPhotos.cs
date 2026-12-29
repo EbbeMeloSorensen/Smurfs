@@ -34,6 +34,24 @@ public abstract class PhotoPlacementOptions : PhotoSourceOptions
     [Option("date-evidence", HelpText = "Explain dating evidence, with or without a supplied year.")]
     public string? DateEvidence { get; set; }
 
+    /// <summary>
+    /// Gets or sets the report encoding.
+    /// </summary>
+    [Option("format", Default = "text", HelpText = "text, csv or json (JSON Lines).")]
+    public string Format { get; set; } = "text";
+
+    /// <summary>
+    /// Gets or sets a new report file outside the source and repository.
+    /// </summary>
+    [Option("output", HelpText = "New report path outside the source and repository. Existing files are protected.")]
+    public string? Output { get; set; }
+
+    /// <summary>
+    /// Gets or sets the text detail selection.
+    /// </summary>
+    [Option("show", HelpText = "Text details: all, conflicts, duplicates or errors. Exports always include every row.")]
+    public string? Show { get; set; }
+
     internal string? CollectionName { get; set; }
 }
 

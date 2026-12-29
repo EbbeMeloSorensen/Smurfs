@@ -203,7 +203,7 @@ public sealed partial class PhotoAssetApiTests
     }
 
     /// <summary>
-    /// Runs the guide's three GIFs after a manual registration and offline copy, then repeats the import.
+    /// Runs the guide's three GIFs in an empty paired repository, then repeats the import.
     /// </summary>
     [Fact]
     public async Task ManagedImportCompletesTutorial()
@@ -224,24 +224,12 @@ public sealed partial class PhotoAssetApiTests
             var bytes = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==");
             File.WriteAllBytes(Path.Combine(a.FullName, "Photo.gif"), bytes);
             File.WriteAllBytes(Path.Combine(a.FullName, "Renamed.gif"), bytes);
-            await _client.RegisterPhotoAsync(new RegisterPhoto.Command
-            {
-                OperationId = Guid.NewGuid(),
-                SourceId = _sourceId,
-                OriginalRelativePath = Path.Combine("A", "Photo.gif"),
-                FilePath = "Originals/UnknownYear/Photo.gif",
-                FileHash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
-                FileSize = bytes.Length,
-                FileType = "GIF",
-                Title = "Tutorial original"
-            });
             bytes[16] = 0;
             File.WriteAllBytes(Path.Combine(b.FullName, "Photo.gif"), bytes);
-            Assert.Equal(0, PhotoInventoryCommand.Copy(options.Source, options.RepositoryRoot, TextWriter.Null, TextWriter.Null));
             MarkRepository(options.RepositoryRoot);
             var first = await ImportAsync(options, _client);
             Assert.True(first.Exit == 0, first.Error);
-            Assert.Contains("\"copied\":0,\"registered\":2,\"alreadyRecorded\":1", first.Output);
+            Assert.Contains("\"copied\":2,\"registered\":3,\"alreadyRecorded\":0", first.Output);
             var retry = await ImportAsync(options, _client);
             Assert.Equal(0, retry.Exit);
             Assert.Contains("\"copied\":0,\"registered\":0,\"alreadyRecorded\":3", retry.Output);
@@ -265,7 +253,7 @@ public sealed partial class PhotoAssetApiTests
             ArgumentList =
             {
                 "exec", "--runtimeconfig", Path.ChangeExtension(typeof(PhotoAssetApiTests).Assembly.Location, ".runtimeconfig.json"),
-                typeof(PhotoInventoryCommand).Assembly.Location, "import-photos", "--source", options.Source,
+                typeof(PhotoInventoryCommand).Assembly.Location, "import-photos", "--format", "json", "--source", options.Source,
                 "--repository-root", options.RepositoryRoot!, "--source-id", options.SourceId!.Value.ToString()
             }
         };
@@ -292,6 +280,7 @@ public sealed partial class PhotoAssetApiTests
         var error = new StringWriter();
         var console = new ApiConsole(client, _http.BaseAddress!, new PlatformTokenStore(), TextReader.Null,
             output, error, () => throw new InvalidOperationException(), true, _client.GetAccessToken());
+        options.Format = "json";
         var exit = await console.ImportAsync(options);
         return (exit, output.ToString(), error.ToString());
     }

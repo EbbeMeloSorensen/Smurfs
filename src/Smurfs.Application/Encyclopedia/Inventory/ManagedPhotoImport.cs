@@ -23,7 +23,14 @@ public interface IPhotoImportCatalog : IPhotoInventoryCatalog
 /// Identifies the verified local placement and registration outcome for a source occurrence.
 /// </summary>
 public sealed record PhotoImportResult(string Path, string? Destination, string Status, Guid? OperationId = null,
-    Guid? PhotoAssetId = null);
+    Guid? PhotoAssetId = null, bool CopiedOriginal = false, bool NewPhoto = false)
+{
+    /// <summary>
+    /// Supplies the verified plan to the reporting adapter without serializing private raw metadata.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public InventoryEntry? Entry { get; init; }
+}
 
 /// <summary>
 /// Counts physical copies separately from source registrations.
@@ -41,7 +48,7 @@ public sealed record PhotoImportSummary(int Copied, int Registered, int AlreadyR
 /// Plans against both stores and records each source only after verifying the published original.
 /// </summary>
 public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher storage, IPhotoImportCatalog catalog,
-    IPhotoImportJournal journal)
+    IPhotoImportJournal journal, Func<long, bool>? checkCapacity = null, Action<int, int>? progress = null)
 {
     /// <summary>
     /// Stops on the first failed publication or registration and keeps verified originals for reconciliation.
@@ -51,7 +58,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
     {
         var pending = journal.Pending;
         var entries = new List<InventoryEntry>();
-        var plan = await new RepositoryInventory(inventory, catalog, storage)
+        var plan = await new RepositoryInventory(inventory, catalog, storage, progress)
             .PlanAsync(source, sourceId, entries.Add, report, true, cancellationToken, pending?.Command);
         if (plan.Failures != 0)
         {
@@ -76,6 +83,40 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        long required = 0;
+        var planned = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (item.Repository?.PhotoAssetId != null || item.SuggestedDestination is not { } destination ||
+                item.Sha256 is not { } digest || !planned.Add(digest))
+            {
+                continue;
+            }
+
+            var status = storage.Verify(destination, item.SizeBytes, digest);
+            if (status == OriginalStatus.Verified)
+            {
+                continue;
+            }
+
+            var resuming = pending?.Command.FileHash == digest;
+            if (status != OriginalStatus.Missing || resuming && pending!.Published)
+            {
+                report(item.Path, $"Unexpected contents or missing published original at {destination}. Inspect recovery before retrying.");
+                return new(0, 0, 0, 0, 1) { RecoveryRequired = resuming };
+            }
+
+            required = checked(required + item.SizeBytes);
+        }
+
+        if (checkCapacity?.Invoke(required) == false)
+        {
+            report(source, $"Insufficient repository space for {required} additional bytes. Free space and retry.");
+            return new(0, 0, 0, 0, 1);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
         journal.Begin(entries.Count);
         int copied = 0, registered = 0, recorded = 0, skipped = 0;
         var completed = new HashSet<string>(StringComparer.Ordinal);
@@ -87,10 +128,12 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
             {
                 skipped++;
                 journal.Advance();
-                emit(new(entry.Path, null, "skipped"));
+                emit(new(entry.Path, null, "skipped") { Entry = entry });
                 continue;
             }
 
+            PhotoImportResult result;
+            var published = false;
             var recovery = journal.Pending;
             var command = recovery?.Command ?? Registration(sourceId, entry, target);
             try
@@ -118,6 +161,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                     entry.Repository?.PhotoAssetId == null && !completed.Contains(hash))
                 {
                     storage.Publish(source, entry, target);
+                    published = true;
                     copied++;
                     status = storage.Verify(target, entry.SizeBytes, hash);
                 }
@@ -132,7 +176,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                 {
                     recorded++;
                     journal.Advance();
-                    emit(new(entry.Path, target, "alreadyRecorded", null, entry.Repository.PhotoAssetId));
+                    result = new(entry.Path, target, "alreadyRecorded", null, entry.Repository.PhotoAssetId) { Entry = entry };
                 }
                 else
                 {
@@ -146,7 +190,11 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                     journal.Complete();
                     registered++;
                     journal.Advance();
-                    emit(new(entry.Path, target, recovery == null ? "registered" : "recovered", command.OperationId, receipt.PhotoAssetId));
+                    result = new(entry.Path, target, recovery == null ? "registered" : "recovered", command.OperationId,
+                        receipt.PhotoAssetId, published, entry.Repository?.PhotoAssetId == null && !completed.Contains(hash))
+                    {
+                        Entry = entry
+                    };
                 }
 
                 completed.Add(hash);
@@ -155,13 +203,17 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                 exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException
                     or HttpRequestException or OperationCanceledException or InvalidOperationException or InvalidDataException)
             {
-                report(entry.Path, $"Import stopped for {target}. Check operation {command.OperationId} and retain any verified copy. {exception.Message}");
-                emit(new(entry.Path, target, "failed", command.OperationId));
+                var detail = exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
+                    ? "Authentication expired. Run login again or replace SMURFS_API_TOKEN." : exception.Message;
+                report(entry.Path, $"Import stopped for {target}. Check operation {command.OperationId} and retain any verified copy. {detail}");
+                emit(new(entry.Path, target, "failed", command.OperationId, null, published) { Entry = entry });
                 return new(copied, registered, recorded, skipped, 1)
                 {
                     RecoveryRequired = recovery != null && exception is IOException or InvalidDataException
                 };
             }
+
+            emit(result);
         }
 
         journal.Finish();

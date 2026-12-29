@@ -219,7 +219,7 @@ Require one shared repository GUID per database and managed root. Authenticate i
 
 For new originals accept an optional year from 0001 through 9999, one descriptive folder and independent free-text dating evidence. Keep matching precision. For conflicting dates warn and use the supplied year alone while preserving the original evidence. Do not change an existing registration when adding provenance.
 
-Preview destinations and import by verified copy. Use the accepted capture year or UnknownYear. Preserve original names and extensions. On a collision with different bytes, suffix the incoming stem with checksum characters and extend as needed. Never overwrite another image. Report successes, duplicates, uncertain metadata and failures.
+Preview destinations and import by verified copy through authenticated managed import. Check capacity for distinct missing originals before publication. Block known shortages and warn if capacity is unavailable. Report physical copies, new photos, provenance and recovered work separately. Use the accepted capture year or UnknownYear. Preserve original names and extensions. On a collision with different bytes, suffix the incoming stem with checksum characters and extend as needed. Never overwrite another image. Report successes, duplicates, uncertain metadata and failures.
 
 ### FR-051 Correct metadata and reconcile locations
 
