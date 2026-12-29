@@ -42,9 +42,9 @@
       "classification": "Functionality",
       "status": "Proposed",
       "method": "Domain, SQLite and authenticated console relocation tests",
-      "implementation": "Verified relocation with conditional path switching and retained asset identity",
+      "implementation": "Filtered batch relocation with verified copies, durable checkpoints and conditional path switching",
       "design": ["photo-management", "photo-asset-domain", "photo-asset-storage", "photo-asset-repository", "api-photo-asset-lookup", "photo-relocation", "switch-photo-location", "confirmed-capture-year"],
-      "automated": ["IT-087", "IT-088", "IT-089", "IT-091", "IT-096", "IT-128", "IT-129", "IT-130", "IT-131", "IT-132", "IT-160", "IT-161", "WT-087"],
+      "automated": ["IT-087", "IT-088", "IT-089", "IT-091", "IT-096", "IT-128", "IT-129", "IT-130", "IT-131", "IT-132", "IT-160", "IT-161", "IT-193", "IT-194", "IT-195", "IT-196", "IT-197", "WT-087"],
       "note": "Earlier views retain recorded paths and resolve the current asset location. File delivery remains separate."
     },
     "FR-052": {
@@ -86,7 +86,7 @@
       "method": "Authenticated loopback HTTP and migrated SQLite integration tests",
       "implementation": "Verified copying, durable checkpoints, restart and API receipt confirmation",
       "design": ["photo-management", "api-register-original", "import-recovery", "recovery-inspection", "photo-relocation"],
-      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132", "IT-157", "IT-165", "IT-185", "IT-186", "IT-187", "IT-188"],
+      "automated": ["IT-101", "IT-102", "IT-103", "IT-104", "IT-105", "IT-120", "IT-121", "IT-122", "IT-123", "IT-130", "IT-132", "IT-157", "IT-165", "IT-185", "IT-186", "IT-187", "IT-188", "IT-193", "IT-194", "IT-195", "IT-196", "IT-197"],
       "note": "Managed imports use durable checkpoints. Relocation resolves uncertain switches by reading the current placement."
     },
     "RR-003": {
@@ -2287,6 +2287,31 @@
       "title": "Inspect active writers and interrupted batches between files",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.RecoveryInspection.cs",
       "symbol": "InspectsWriterAndBetweenItemState"
+    },
+    "IT-193": {
+      "title": "Reconcile interrupted relocation at each durable boundary",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.BatchRelocation.cs",
+      "symbol": "RecoversBatchRelocation"
+    },
+    "IT-194": {
+      "title": "Respect newer year and folder corrections on restart",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.BatchRelocation.cs",
+      "symbol": "ReplansBatchRelocationAfterCorrection"
+    },
+    "IT-195": {
+      "title": "Reserve collision names and report missing ownership",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.BatchRelocation.cs",
+      "symbol": "ReservesBatchRelocationNames"
+    },
+    "IT-196": {
+      "title": "Refresh selection after 275 confirmed moves out of 450",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.BatchRelocation.cs",
+      "symbol": "RefreshesBatchRelocationCounts"
+    },
+    "IT-197": {
+      "title": "Isolate exclusions and stop after uncertain writes",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.BatchRelocation.cs",
+      "symbol": "IsolatesBatchRelocationFailures"
     },
     "IT-191": {
       "title": "Distinguish warnings and require a verified original before duplicate removal review",

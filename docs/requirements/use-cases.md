@@ -358,8 +358,8 @@ The user can [correct the capture date or its evidence](../behavioral/http-api.m
 ## UC-046 Reconcile a managed photograph
 
 - **Actor and goal** — Catalog operator. Correct the catalog while keeping originals accessible.
-- **Scenario** — Correct the capture year. [Preview and apply relocation](../behavioral/api-console.md#relocate-a-photo-original). Check the retained copy and both knowledge snapshots.
-- **Exceptions** — Keep the registered location until a verified move can be committed. Report unavailable files or conflicting destinations.
+- **Scenario** — Correct the capture year or desired folder. Choose one asset, matching placements or all pending work. [Preview and apply relocation](../behavioral/api-console.md#relocate-a-photo-original). Check the retained copy and both knowledge snapshots.
+- **Exceptions** — Keep the registered location until a verified move can be committed. Report unavailable files or conflicting destinations. Continue with unrelated valid moves after preflight exclusions. After a write interruption, [reconcile the current placement](../behavioral/api-console.md#resume-a-relocation-batch) and preview the original filters again.
 - Compare the [expected folder](../behavioral/api-console.md#confirmed-capture-year) with the registered location. Keep the recorded path when correcting dates, including after relocation.
 - **Requirements** — See the [UC-046 mapping](../_generated/traceability.md#uc-046).
 

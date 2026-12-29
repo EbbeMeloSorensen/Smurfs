@@ -321,7 +321,7 @@ public sealed partial class PhotoAssetApiTests
             ArgumentList =
             {
                 "exec", "--runtimeconfig", Path.ChangeExtension(typeof(PhotoAssetApiTests).Assembly.Location, ".runtimeconfig.json"),
-                typeof(PhotoInventoryCommand).Assembly.Location, "relocate-photo", "--asset-id", assetId.ToString(),
+                typeof(PhotoInventoryCommand).Assembly.Location, "relocate-photos", "--format", "json", "--asset-id", assetId.ToString(),
                 "--repository-root", root.FullName
             }
         };
@@ -337,7 +337,7 @@ public sealed partial class PhotoAssetApiTests
         var error = process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
         Assert.True(process.ExitCode == 0, await error);
-        return JsonSerializer.Deserialize<PhotoRelocationResult>(await output, JsonSerializerOptions.Web)!;
+        return JsonSerializer.Deserialize<PhotoRelocationResult>((await output).Split('\n')[0], JsonSerializerOptions.Web)!;
     }
 
     private sealed class InterruptSwitch(bool committed) : DelegatingHandler(new HttpClientHandler { UseProxy = false })

@@ -12,7 +12,12 @@ CLI -> Local : Read marker and probe both existing locks
 alt Writer active
   Local --> CLI : Provisional state
 else No active writer
-  Local -> Journal : Validate batch, checkpoint, checksum and legacy scope
+  alt Relocation batch
+    Local -> RelocationState : Validate selection, pairing and single checkpoint
+    CLI -> Files : Verify previous and intended copies locally
+  else Import or clear
+    Local -> Journal : Validate batch, checkpoint, checksum and legacy scope
+  end
   opt Pending import
     Local -> Files : Verify accessible original and source
   end
@@ -22,6 +27,11 @@ CLI --> Operator : Local findings
 opt Online requested
   CLI -> Client : Authenticate with existing credentials
   Client -> API : Read pairing and applicable collection
+  opt Pending relocation
+    CLI -> RelocationState : Reconcile without modifying checkpoints
+    RelocationState -> Client : Read current placement
+    RelocationState -> Files : Verify live registered path
+  end
   opt Pending registration
     Client -> API : Look up receipt and asset by digest and path
     Client -> API : Read occurrence and current placement when available
@@ -30,7 +40,7 @@ opt Online requested
   CLI --> Operator : Report server confirmation separately
 end
 alt Safe original selection known
-  CLI --> Operator : Quote original retry command for review
+  CLI --> Operator : Quote original import or preview relocation without apply
 else Incomplete evidence or conflict
   CLI --> Operator : Preserve evidence and resolve before retry
 end

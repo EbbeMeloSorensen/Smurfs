@@ -56,7 +56,7 @@ public sealed class PhotoPlacementHandler(IUnitOfWorkFactory factory) :
             request.Destination, cancellationToken, request.ArchiveId);
     }
 
-    private static bool IsCandidate(PhotoPlacement placement, string destination)
+    internal static bool IsCandidate(PhotoPlacement placement, string destination)
     {
         var current = placement.RelativePath.Replace('\\', '/');
         var name = current.Split('/')[^1];

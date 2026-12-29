@@ -6,7 +6,7 @@ namespace Smurfs.Infrastructure.Photos;
 /// Describes local evidence only. Inspection takes no writer lease and never creates operational files.
 /// </summary>
 public sealed record PhotoRecovery(Guid? RepositoryId, bool Active, bool Legacy, PhotoBatch? Batch,
-    PendingPhotoImport? Pending, OriginalStatus? Destination, string? Blocked)
+    PendingPhotoImport? Pending, OriginalStatus? Destination, string? Blocked, RelocationState? Relocation = null)
 {
     /// <summary>
     /// Checks marker, writer gates, checkpoint consistency and accessible pending bytes.
@@ -21,6 +21,12 @@ public sealed record PhotoRecovery(Guid? RepositoryId, bool Active, bool Legacy,
         if (Busy(legacyLock) || (gate != null && Busy(gate)))
         {
             return new(marker?.Id, true, false, null, null, null, null);
+        }
+
+        if (RelocationState.ReadState(root, marker?.Id) is { } relocation)
+        {
+            var issue = File.Exists(legacyLock) || File.Exists(gate) ? "A leftover writer lock requires review." : null;
+            return new(marker?.Id, false, false, null, null, null, issue, relocation);
         }
 
         var state = LocalPhotoImportJournal.Inspect(root, folder);

@@ -39,6 +39,33 @@ internal sealed partial class ApiConsole
         {
             output.WriteLine("Active writer. Findings are provisional. Wait for the writer to finish and inspect again.");
         }
+        else if (state.Relocation is { } relocation)
+        {
+            var header = relocation.Batch;
+            output.WriteLine($"Batch {header.Id} · relocate-photos · API {header.Endpoint}");
+            output.WriteLine($"Started {header.Started:O} · updated {header.Updated:O}");
+            output.WriteLine($"Original count {header.StartingCount} · last confirmed {header.Confirmed} of {header.PassCount}. Preview to refresh the selection.");
+            if (relocation.Pending is { } item)
+            {
+                var old = item.Original;
+                var storage = new LocalPhotoRepository(header.Root, new Sha256PhotoChecksumCalculator());
+                output.WriteLine($"Asset {old.AssetId} · photo {old.PhotoId} · version {old.ArchiveId} · stage {item.Stage}");
+                void Describe(string label, string path)
+                {
+                    try
+                    {
+                        output.WriteLine($"{label} {path} · {storage.Verify(path, old.FileSize, old.FileHash)}");
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                    {
+                        error.WriteLine($"{label} {path} · unable to verify. {exception.Message}");
+                    }
+                }
+
+                Describe("Previous", old.RelativePath);
+                Describe("Intended", item.Destination);
+            }
+        }
         else if (state.Batch is { } batch)
         {
             var scope = batch.Scope;
@@ -88,6 +115,23 @@ internal sealed partial class ApiConsole
             }
         }
 
+        if (state.Relocation is { } move)
+        {
+            var filters = move.Batch.Selection;
+            var preview = @".\Smurfs.UI.Console.API.exe relocate-photos --repository-root " + Quote(move.Batch.Root);
+            foreach (var (name, value) in new[] { ("asset-id", filters.AssetId?.ToString()), ("from-year", filters.FromYear),
+                ("to-year", filters.ToYear), ("from-directory", filters.FromDirectory) })
+            {
+                if (value != null)
+                {
+                    preview += $" --{name} {Quote(value)}";
+                }
+            }
+
+            output.WriteLine("Preview the original filters again. Keep both copies until the catalog and bytes agree.");
+            output.WriteLine(preview);
+        }
+
         if (state.Batch != null && !state.Active)
         {
             output.WriteLine("Resumable. Verify the API endpoint and repeat the original selection to reconcile and rescan.");
@@ -97,11 +141,12 @@ internal sealed partial class ApiConsole
         return 0;
     }
 
-    private static string Retry(ImportScope scope)
-    {
-        static string Quote(string value) => "'" + value.Replace("'", "''")
+    private static string Quote(string value) => "'" + value.Replace("'", "''")
             .Replace("\u2018", "\u2018\u2018").Replace("\u2019", "\u2019\u2019")
             .Replace("\u201a", "\u201a\u201a").Replace("\u201b", "\u201b\u201b") + "'";
+
+    private static string Retry(ImportScope scope)
+    {
         var command = @".\Smurfs.UI.Console.API.exe import-photos --repository-root " + Quote(scope.Root);
         command += " --source " + Quote(scope.Collection ?? scope.Source);
         if (scope.Collection == null)
@@ -130,7 +175,7 @@ internal sealed partial class ApiConsole
         }
 
         var scope = state.Batch?.Scope;
-        if (scope != null && scope.Endpoint != address.AbsoluteUri)
+        if ((scope?.Endpoint ?? state.Relocation?.Batch.Endpoint) is { } endpoint && endpoint != address.AbsoluteUri)
         {
             return Block("The configured API differs from the original endpoint.");
         }
@@ -145,6 +190,22 @@ internal sealed partial class ApiConsole
         if (state.Active)
         {
             return 0;
+        }
+
+        if (state.Relocation is { } relocation)
+        {
+            var storage = new LocalPhotoRepository(relocation.Batch.Root, new Sha256PhotoChecksumCalculator());
+            try
+            {
+                var result = await relocation.ReconcileAsync(api, storage, CancellationToken.None);
+                output.WriteLine(result == null ? "Between assets. No pending switch." :
+                    $"Placement {result.Status} · registered bytes verified at {result.CurrentPath}.");
+                return 0;
+            }
+            catch (InvalidDataException exception)
+            {
+                return Block(exception.Message);
+            }
         }
 
         var sourceId = scope?.SourceId ?? state.Pending?.Command.SourceId;

@@ -21,6 +21,11 @@ component "Smurfs.Application" as App {
   class CleanupManifestHandler
   class PhotoPlacement
   class SwitchPhotoPath
+  class RelocationSelection
+  class RelocationPlan
+  class PlannedRelocation
+  enum RelocationStage
+  class PhotoPlacementHandler
   class PhotoRelocation
   class PhotoRelocationResult
   class ManagedPhotoPath
@@ -64,6 +69,10 @@ component "Smurfs.Application" as App {
 component "Smurfs.Infrastructure.Photos" as Infra {
   class LocalPhotoCleanup
   class RepositoryOperations
+  class RelocationJournal
+  class RelocationBatch
+  class RelocationState
+  class RelocationCheckpoint
   class PhotoRecovery
   class ImportScope
   class PhotoBatch
@@ -89,6 +98,7 @@ component "Smurfs.UI.Console.API" as CLI {
   class PhotoSourceOptions
   class ImportPhotos
   class PhotoReportOptions
+  class RelocatePhotos
   class CheckPhotos
   class ListRemovablePhotos
   class ApiConsole
@@ -181,7 +191,65 @@ PhotoCleanup ..> CleanupOriginal
 CleanupManifestHandler ..> CleanupManifest
 CleanupManifestHandler ..> CleanupOriginal
 SmurfsApiClient ..> CleanupOriginal
+Program ..> RelocatePhotos
+RelocatePhotos --|> PhotoReportOptions
+RelocatePhotos ..> RelocationSelection
+ApiConsole ..> RelocatePhotos
+ApiConsole ..> RelocationState
+ApiConsole ..> RelocationCheckpoint
+ApiConsole ..> LocalPhotoRepository
+Command ..> RelocatePhotos
+Command ..> RelocationJournal
+Command ..> RelocationStage
+Command ..> PhotoRelocationResult
 Command ..> PhotoRelocation
+RelocationSelection ..> IPhotoRelocationCatalog
+RelocationSelection ..> IPhotoRelocationStorage
+RelocationSelection ..> PhotoRelocation
+RelocationSelection ..> RelocationPlan
+RelocationSelection ..> PhotoPlacementPolicy
+RelocationSelection ..> ManagedPhotoPath
+RelocationSelection ..> PhotoPlacement
+RelocationSelection ..> PlannedRelocation
+RelocationSelection ..> PhotoRelocationResult
+RelocationPlan --> PlannedRelocation
+RelocationPlan --> PhotoRelocationResult
+PlannedRelocation --> PhotoPlacement
+PlannedRelocation ..> PhotoRelocationResult
+PhotoRelocation ..> RelocationStage
+PhotoRelocation ..> PlannedRelocation
+PhotoRelocation ..> PhotoPlacementHandler
+PhotoPlacementHandler ..> ManagedPhotoPath
+PhotoPlacementHandler ..> PhotoPlacement
+PhotoPlacementHandler ..> SwitchPhotoPath
+IPhotoRelocationCatalog ..> PhotoIntegrityAsset
+PhotoRecovery --> RelocationState
+RelocationJournal ..> RepositoryOperations
+RelocationJournal ..> RepositoryMarker
+RelocationJournal ..> LocalPhotoImportJournal
+RelocationJournal ..> LocalPhotoRepository
+RelocationJournal ..> ImportScope
+RelocationJournal --> RelocationState
+RelocationJournal --> RelocationSelection
+RelocationJournal --> RelocationBatch
+RelocationJournal ..> RelocationCheckpoint
+RelocationJournal ..> PlannedRelocation
+RelocationJournal ..> RelocationStage
+RelocationState --> RelocationBatch
+RelocationState --> RelocationCheckpoint
+RelocationState ..> IPhotoRelocationCatalog
+RelocationState ..> IPhotoRelocationStorage
+RelocationState ..> PhotoRelocationResult
+RelocationState ..> PhotoPlacement
+RelocationState ..> ManagedPhotoPath
+RelocationState ..> RepositoryOperations
+RelocationState ..> LocalPhotoImportJournal
+RelocationState ..> RelocationJournal
+RelocationState ..> ImportScope
+RelocationState ..> OriginalStatus
+RelocationBatch --> RelocationSelection
+RelocationCheckpoint --> PhotoPlacement
+RelocationCheckpoint --> RelocationStage
 Command ..> IPhotoRelocationCatalog
 PhotoRelocation --> IPhotoRelocationCatalog
 PhotoRelocation --> IPhotoRelocationStorage

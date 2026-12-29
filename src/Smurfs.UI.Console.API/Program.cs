@@ -16,7 +16,7 @@ internal static class Program
         Parser.Default.ParseArguments(args,
             typeof(Login), typeof(Logout), typeof(CreateOptions), typeof(ListOptions),
             typeof(InspectRecovery), typeof(InventoryPhotos), typeof(ImportPhotos), typeof(ListRemovablePhotos),
-            typeof(CheckPhotos), typeof(RelocatePhoto), typeof(InitializeRepository), typeof(ConfigureRepository),
+            typeof(CheckPhotos), typeof(RelocatePhotos), typeof(InitializeRepository), typeof(ConfigureRepository),
             typeof(AddPhotoSource), typeof(InspectConfiguration), typeof(ResetConfiguration), typeof(UpdateSource),
             typeof(RemoveSource), typeof(SetDefaultSource))
             .MapResult(value => value switch
@@ -28,7 +28,7 @@ internal static class Program
                 InspectRecovery options => InspectAsync(options),
                 PhotoSourceOptions options => SourceAsync(options),
                 CheckPhotos options => ReviewAsync(options, console => console.CheckAsync(options)),
-                RelocatePhoto options => RunAsync(console => console.RelocateAsync(options)),
+                RelocatePhotos options => ReviewAsync(options, console => console.RelocateAsync(options)),
                 InitializeRepository options => RunAsync(console => console.InitializeRepositoryAsync(options)),
                 ConfigureRepository options => RunAsync(console => console.ConfigureRepositoryAsync(options)),
                 AddPhotoSource options => RunAsync(console => console.AddSourceAsync(options)),
@@ -74,7 +74,8 @@ internal static class Program
     private static Task<int> ReviewAsync(PhotoReportOptions options, Func<ApiConsole, Task<int>> run)
     {
         if (options.Format is not ("text" or "csv" or "json") ||
-            (options is CheckPhotos ? options.Show is not (null or "all" or "errors" or "duplicates") :
+            (options is RelocatePhotos ? options.Show is not (null or "all" or "errors") :
+                options is CheckPhotos ? options.Show is not (null or "all" or "errors" or "duplicates") :
                 options.Show is not (null or "all" or "errors" or "eligible" or "retained")))
         {
             System.Console.Error.WriteLine("Use --format text, csv or json and a supported --show filter. See the command guide.");

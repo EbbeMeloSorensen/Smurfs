@@ -38,6 +38,10 @@ IT-185 through IT-188 exercise [recovery inspection](../behavioral/api-console.m
 
 `PhotoAssetApiTests.Relocation` exercises preview and apply, local and catalog collisions, history after capture year correction, stale edits, damaged bytes, authorization and connection loss before and after the switch.
 
+## Batch relocation
+
+IT-193 through IT-197 cover [interrupted relocation](../behavioral/api-console.md#resume-a-relocation-batch). Authenticated SQLite and console tests stop before publication, after verification, before the request and after commit without saving confirmation. They check a later folder and date correction, preserved surplus files, collision reservation and ownership exclusions. A deterministic catalog with real temporary storage interrupts a 450-asset pass after 275 confirmations. Ten additional eligible assets and five resolved ones yield 180 on the next preview. Inject capacity, checkpoint and switch failures independently and confirm that inspection makes no writes.
+
 ## Managed photo inspection
 
 `PhotoAssetApiTests.Inspection` checks the authenticated detail, asset and occurrence responses against migrated SQLite, including two source collections and a legacy path matching an asset. `Photos.test.tsx` exercises current and historical details, placement, missing metadata, literal text rendering, independent retries, protected fields and legacy editing. The [tutorial](../api-console-guide.md#inspect-the-imported-records-in-the-webclient) uses the imported GIFs.

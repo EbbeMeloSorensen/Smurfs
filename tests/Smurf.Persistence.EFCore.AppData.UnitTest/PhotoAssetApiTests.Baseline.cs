@@ -162,7 +162,7 @@ public sealed partial class PhotoAssetApiTests
             string[] verbs =
             [
                 "login", "logout", "createsmurf", "listsmurfs", "inspect-recovery", "inventory-photos",
-                "import-photos", "list-removable-photos", "check-photos", "relocate-photo", "initialize-repository", "configure-repository",
+                "import-photos", "list-removable-photos", "check-photos", "relocate-photos", "initialize-repository", "configure-repository",
                 "add-source", "inspect-configuration", "reset-configuration", "update-source", "remove-source", "set-default-source"
             ];
             var help = await RunConfiguredAsync(lab, "--help");

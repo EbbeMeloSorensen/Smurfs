@@ -232,7 +232,7 @@ This example writes to the paired repository and catalog. Choose an existing rep
 
 ## Inspect recovery
 
-Run `inspect-recovery` before retrying an interrupted operation. The local check needs no login or running API. It reads the repository marker, writer state, batch and pending registration. When enough information is available it verifies the source and destination against the saved size and SHA-256. It never acquires the writer lease or confirms a pending item.
+Run `inspect-recovery` before retrying an interrupted operation. The local check needs no login or running API. It reads the repository marker, writer state, batch and pending registration or relocation. For relocation it displays both physical paths and recommends a preview using the original filters. Online verification reads the registered placement without switching it. When enough information is available it verifies the source and destination against the saved size and SHA-256. It never acquires the writer lease or confirms a pending item.
 
 ```powershell
 dotnet $app inspect-recovery --repository-root $root
@@ -260,7 +260,7 @@ Exit 0 includes active, resumable and confirmed work. A requested online check t
 
 Run the same `import-photos` command again, including the original `--directory`, `--recursive`, `--year`, `--subfolder` and `--date-evidence` choices. For a checkpoint created before source selection was introduced, specify `--recursive` at the source root. The console takes an exclusive repository lock for managed imports. It rescans the collection and resumes the pending occurrence first, even if a new arrival sorts before it. Other occurrences are planned from current files. Completed work is recognized from the catalog. Keep the original API database, endpoint, repository, source directory and collection GUID.
 
-The identity marker stays at the repository root. The operational directory `.smurfs` contains the shared `repository.lock`, `batch.json` and at most one `import.json`. A `relocation.json` blocks import and is reserved for batch relocation. Older clients use `.smurfs-import.lock` at the root. The new writer holds that gate too. Stop older clients before upgrading and keep them stopped until pending work is resolved.
+The identity marker stays at the repository root. The operational directory `.smurfs` contains the shared `repository.lock`, `batch.json` and at most one `import.json`. A relocation batch excludes import, including between assets. Its single `relocation.json` records the [pending path switch](#resume-a-relocation-batch). Older clients use `.smurfs-import.lock` at the root. The new writer holds that gate too. Stop older clients before upgrading and keep them stopped until pending work is resolved.
 
 The batch records the original count, last pass size and confirmed progress, even between files. Counts are advisory. Each retry scans again. A root `.smurfs-import.json` remains in place until the original request is confirmed. Never combine legacy and new checkpoints. Use [inspect-recovery](#inspect-recovery) to review incomplete work.
 
@@ -337,21 +337,50 @@ Exit 0 means all registered originals verified. Duplicate and unregistered files
 
 ## Relocate a photo original
 
-After correcting a managed photo's capture date, sign in and preview the placement with the asset GUID from import or `check-photos`. Use the same repository and catalog. The current photo version determines the [confirmed capture year](#confirmed-capture-year). An open or multi-year interval also maps to `UnknownYear`. The command needs exactly one active photograph for the asset.
+Sign in to the API paired with the local repository. Use `relocate-photos` after correcting a capture date or desired folder in the WebClient. The command replaces `relocate-photo`. Running it without arguments **previews all pending placements**. The source inbox is unnecessary. The latest accepted [capture year](#confirmed-capture-year) and desired folder determine the destination. An open or multi-year interval resolves to `UnknownYear`.
 
 ```powershell
-dotnet $app relocate-photo --asset-id $assetId --repository-root $root
+dotnet $app relocate-photos
+dotnet $app relocate-photos --asset-id $assetId --repository-root $root
+dotnet $app relocate-photos --from-year 1975 --to-year 1973
+dotnet $app relocate-photos --from-directory 'Originals/1975/Holiday in Italy'
 ```
 
-The preview verifies the registered original and reports `current` or `pending`. Compare `currentPath` and `destination`. Occupied names use the import checksum suffix rules. To apply, run the following command while the repository is quiet.
+Choose one asset ID or combine the other filters. Year filters accept four digits or `UnknownYear`. The current directory is an exact managed directory relative to the repository. Include `Originals` and the year. A year filter alone includes its descriptive folders. Both slash styles work. Filters never override dates or folder names. A current single asset reports `current` while a batch skips current placements. Missing or ambiguous active ownership is an explicit exclusion even when the target year cannot be determined.
+
+For a complete preview, use `--show all`. Use `--show errors` for problems or export all rows with `--format csv` or `--format json` (JSON Lines). Use `--output PATH` for a new file outside the repository. Progress and diagnostics go to standard error. Review both paths, additional bytes and exclusions before applying.
 
 ```powershell
-dotnet $app relocate-photo --asset-id $assetId --repository-root $root --apply
+dotnet $app relocate-photos --from-year 1975 --to-year 1973 --format csv --output 'D:/Reports/preview.csv'
+dotnet $app relocate-photos --from-year 1975 --to-year 1973 --apply
+dotnet $app check-photos --show duplicates
 ```
 
-Apply recalculates the plan under the local writer lock and refuses pending imports. It stages a new copy or reuses matching bytes, checks both files, requests a [conditional API switch](http-api.md#switch-a-managed-photo-location), reads the result back and verifies the destination. A successful `relocated` result includes `retainedPath`. **The old copy stays on disk.** Expect a duplicate in the integrity report. Review it separately. Repeating the command after success reports `current`.
+**Only `--apply` authorizes writes.** Apply rereads the selection under the repository writer lock. It refuses pending imports. It reserves distinct destinations across the pass using checksum suffixes, reuses verified matching files and checks available space for additional copies. Unknown capacity produces a warning. A known shortage stops the pass. Each eligible move verifies the registered original and the destination, requests a [conditional path switch](http-api.md#switch-a-managed-photo-location), reads the live placement again and verifies the registered bytes. The old copy stays on disk. Neither empty directories nor extra copies are removed.
 
-After failure keep both files. Preview again before retrying. A lost response triggers a placement lookup. A lost request leaves a reusable copy. If another edit or path reservation intervened, review the new placement and any leftover files with `check-photos`. Exit 0 includes a valid pending preview. Exit 1 indicates failure and exit 2 invalid options.
+| Report field | Meaning |
+| --- | --- |
+| `assetId`, `archiveId` | Managed asset and current photo version when known. |
+| `status` | `pending`, `current`, `relocated`, `excluded`, `unconfirmed` or `notStarted`. Recovery rows describe the prior switch separately. |
+| `currentPath`, `destination`, `retainedPath` | Last known placement, proposed destination and previous copy after a confirmed move. Recheck unconfirmed results online. |
+| `copied`, `bytes` | Verified new copy and logical bytes, or estimated additional bytes in a plan. |
+| `startingCount`, `lastConfirmed`, `lastPassCount`, `currentCount` | Original eligible count, last pass confirmations and size, and freshly eligible count. Counts cannot identify membership changes. |
+| `requiredBytes`, `availableBytes`, `copiedBytes` | Estimated demand, measured capacity when known and verified new bytes this pass. |
+| `relocated`, `remaining`, `excluded` | Confirmed moves, eligible work still unconfirmed this pass, and separate preflight exclusions. |
+| `completed`, `exitCode` | A finished pass can still have exclusions and return 1. Discard incomplete output. |
+
+### Resume a relocation batch
+
+After interruption, keep both paths and every checkpoint. Use [inspect-recovery](#inspect-recovery), optionally with `--online`. The suggested command **previews** the original filters. Check the new selection before explicitly adding `--apply`. A changed filter set cannot replace an unfinished batch. No source collection, import receipt or separate resume command is needed.
+
+`.smurfs/batch.json` retains the selection, repository, API, timestamps and counts. `.smurfs/relocation.json` holds a single asset, owner, expected version, old and intended paths, size, SHA-256 and stage. The recorded stage can lag the actual switch. The registered path and verified bytes establish the outcome.
+
+- `committed` means the intended location now governs. The next apply can retire the checkpoint without copying again.
+- `uncommitted` means the previous location still governs. A suitable verified destination can be reused.
+- `superseded` means newer catalog knowledge replaced the old intention. Replan from that version and review surplus files separately.
+- A missing or changed registered original, unresolved owner, conflicting state or unexpected third location requires investigation. A matching extra copy alone cannot authorize recovery.
+
+Exit 0 includes read-only previews. Missing or damaged originals and ownership exclusions allow unaffected moves to finish with exit 1. Authentication loss, API outages, write failures and uncertain switches stop further writes. Keep the evidence and inspect before retrying. Invalid options return 2, cancellation returns 3 and blocked recovery returns 4.
 
 ![Verified relocation](../_generated/diagrams/behavioral/diagrams/api-console-relocate-photo.svg)
 

@@ -1,50 +1,64 @@
 @startuml
-title API console - Preview and apply verified relocation
+title API console - Preview, apply and reconcile managed relocations
 actor Operator
 participant ApiConsole as CLI
 participant PhotoInventoryCommand as Command
+participant RelocationJournal as Journal
+participant RelocationState as Recovery
+participant RelocationSelection as Selection
 participant PhotoRelocation as Move
 participant LocalPhotoRepository as Disk
 participant SmurfsApiClient as Client
 participant PhotoAssetsController as API
-Operator -> CLI : relocate-photo --asset-id with optional --apply
-CLI -> Command : RelocateAsync with authenticated client
-opt apply
-  Command -> Disk : Acquire writer lease and reject pending import
+Operator -> CLI : relocate-photos [filters] [--apply]
+CLI -> Client : Verify pairing
+CLI -> Command : Authenticated selection
+opt Apply only
+  Command -> Journal : Acquire shared writer gates
 end
-Command -> Move : RunAsync
-Move -> Client : GetPlacementAsync
-Client -> API : GET asset placement
-API --> Client : Path, expected bytes, confirmed capture year and current archive ID
-Move -> Disk : Verify registered original
-alt already in current year
-  Move --> Command : current
-else placement differs
-  loop Until candidate is free or reusable
-    Move -> Client : FindPhotoAssetByPathAsync
-    Move -> Disk : Verify candidate if unregistered
+Command -> Journal : Validate endpoint, repository and original filters
+opt Interrupted asset
+  Command -> Recovery : Reconcile from authoritative placement
+  Recovery -> Client : GetPlacementAsync
+  Recovery -> Disk : Verify registered bytes
+  break Conflicting state or unavailable registered original
+    Command --> Operator : Preserve evidence and investigate
   end
-  alt preview
-    Move --> Command : pending with both paths
-  else apply
-    opt destination missing
-      Move -> Disk : CopyOriginal using verified staging and no overwrite
+end
+Command -> Selection : Resolve fresh selection
+Selection -> Client : GetPhotoManifestAsync
+loop Matching current locations
+  Selection -> Client : GetPlacementAsync and check target year
+  Selection -> Move : PlanAsync for pending placements
+  Move -> Disk : Verify original and candidate bytes
+  Move -> Client : Check candidate reservation
+end
+Selection --> Command : Eligible moves, additional bytes and named exclusions
+alt Preview or insufficient space
+  Command --> Operator : Report original progress and current count without switching
+else Apply with sufficient or unknown space
+  Command -> Recovery : Recheck prior placement if interrupted
+  Command -> Journal : Begin fresh pass after reconciliation
+  loop Each eligible asset
+    Command -> Move : ApplyAsync
+    Move -> Client : Recheck version and reservation
+    Move -> Journal : Prepared
+    opt Destination missing
+      Move -> Disk : CopyOriginal with verified staging and no replacement
     end
-    Move -> Disk : Verify destination and previous location
-    break verification failed
-      Move --> Command : Stop before switch
-    end
+    Move -> Disk : Verify both copies
+    Move -> Journal : Verified then Requested
     Move -> Client : SwitchPathAsync
-    Client -> API : POST relocate with expected version, path, digest and length
-    alt conflict
-      API --> Client : 409
-      Move --> Command : Preserve both copies and report
-    else success or uncertain response
-      Move -> Client : Read placement again
-      Move -> Disk : Verify confirmed destination
-      Move --> Command : Report relocated and retained path or unconfirmed
+    Client -> API : Conditional switch with paired repository and expected version
+    Move -> Client : Read authoritative placement including after uncertain response
+    Move -> Disk : Verify registered destination
+    break Write failure or unresolved switch
+      Command --> Operator : Stop further writes and preserve checkpoint
     end
+    Move -> Journal : Confirmed
+    Command -> Journal : Advance and clear item
   end
+  Command -> Journal : Finish even with resolved preflight exclusions
+  Command --> Operator : Report retained paths, progress and exclusions
 end
-Command --> Operator : JSON result or diagnostic
 @enduml

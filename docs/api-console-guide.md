@@ -438,10 +438,10 @@ $edit = @{ expectedArchiveId = $photo.archiveId; filePath = $photo.filePath; tit
 Invoke-RestMethod -Method Post -Uri "$photoUrl/versions" -Headers $headers -ContentType 'application/json' -Body $edit -ErrorAction Stop
 ```
 
-After either method, preview relocation in Terminal A.
+After either method, preview relocation in Terminal A. Keep the asset filter for this exercise. Omitting it previews every pending asset. See [batch relocation and recovery](behavioral/api-console.md#resume-a-relocation-batch) before processing a collection.
 
 ```powershell
-dotnet $app relocate-photo --asset-id $assetId --repository-root $root
+dotnet $app relocate-photos --asset-id $assetId --repository-root $root
 ```
 
 The correction leaves the original in place. To inspect the two locations, run the following command using the same preview arguments from step 5.
@@ -455,9 +455,9 @@ Look for `Originals/1973` and `True` beside the existing path. An estimate spann
 For the relocation preview expect `pending`, with the current path under `UnknownYear` and the proposed path `Originals/1973/Photo.gif`. Check the paths before applying.
 
 ```powershell
-dotnet $app relocate-photo --asset-id $assetId --repository-root $root --apply
+dotnet $app relocate-photos --asset-id $assetId --repository-root $root --apply
 $LASTEXITCODE
-dotnet $app relocate-photo --asset-id $assetId --repository-root $root
+dotnet $app relocate-photos --asset-id $assetId --repository-root $root
 dotnet $app check-photos --repository-root $root
 ```
 

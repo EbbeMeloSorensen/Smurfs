@@ -7,16 +7,6 @@ namespace Smurfs.UI.Console.API;
 
 internal static partial class PhotoInventoryCommand
 {
-    internal static async Task<int> RelocateAsync(string root, Guid assetId, bool apply,
-        IPhotoRelocationCatalog catalog, TextWriter output)
-    {
-        var storage = new LocalPhotoRepository(root, new Sha256PhotoChecksumCalculator());
-        using var lease = apply ? storage.OpenRelocationLease() : null;
-        var result = await new PhotoRelocation(catalog, storage).RunAsync(assetId, apply);
-        output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
-        return 0;
-    }
-
     internal static int Run(string source, TextWriter output, TextWriter error, string? root = null,
         PhotoSourceSelection? selection = null) =>
         PreviewAsync(Options(source, root, selection), null, output, error).GetAwaiter().GetResult();

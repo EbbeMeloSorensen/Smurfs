@@ -155,19 +155,28 @@ internal sealed partial class ApiConsole(
     private async Task ValidateCollectionAsync(string name, Guid id) =>
         CheckCollection(await api.ListPhotoSourcesAsync(), name, id);
 
-    public Task<int> RelocateAsync(RelocatePhoto options)
+    public Task<int> RelocateAsync(RelocatePhotos options)
     {
         var root = Program.ResolveRoot(options.RepositoryRoot, address);
-        if (string.IsNullOrWhiteSpace(root) || options.AssetId == Guid.Empty)
+        try
         {
-            error.WriteLine("Specify a nonempty --asset-id and a local repository root.");
+            options.Selection.Validate();
+        }
+        catch (ArgumentException exception)
+        {
+            return Task.FromResult(Usage(exception.Message));
+        }
+
+        if (string.IsNullOrWhiteSpace(root) || !Path.IsPathFullyQualified(root))
+        {
+            error.WriteLine("Specify an absolute local repository root.");
             return Task.FromResult(2);
         }
 
         return RunAuthenticatedAsync(async () =>
         {
             await VerifyPairingAsync(root);
-            return await PhotoInventoryCommand.RelocateAsync(root, options.AssetId, options.Apply, api, output);
+            return await PhotoInventoryCommand.RelocateAsync(root, api.ExpectedRepositoryId!.Value, address, options, api, output, error);
         });
     }
 

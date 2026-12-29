@@ -223,7 +223,7 @@ Preview destinations and import by verified copy through authenticated managed i
 
 ### FR-051 Correct metadata and reconcile locations
 
-Keep a stable photo identity through corrections. Preserve earlier knowledge and original bytes. A local operation can reconcile a changed year using the same collision rules. Show pending placement separately from actual location. Historical views must continue to resolve the asset.
+Keep a stable photo identity through corrections. Preserve earlier knowledge and original bytes. Preview all pending moves by default. Allow selection by asset or by current year, target year and exact current managed directory. Apply only on explicit request. Verify both locations and guard each switch by the live version. Isolate preflight exclusions, stop after uncertain writes and reconcile the checkpoint before rebuilding the selection. Retain all prior copies. Show pending placement separately from actual location. Historical views must continue to resolve the asset.
 
 ### FR-052 Associate photographs with the family catalog
 
