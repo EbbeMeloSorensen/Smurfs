@@ -1,21 +1,26 @@
 @startuml
+title API console - Review source files and directories for manual removal
 actor Operator
-Operator -> ApiConsole : cleanup-photos [--directory child] [--recursive]
+Operator -> ApiConsole : list-removable-photos [--directory child] [--recursive]
 ApiConsole -> PhotoProfile : Resolve collection and root
 ApiConsole -> SmurfsApiClient : Check binding and fetch manifest
 ApiConsole -> PhotoInventoryCommand : Assess
 PhotoInventoryCommand -> LocalPhotoCleanup : Validate disjoint roots and check writer markers
 LocalPhotoCleanup -> FileSystemPhotoInventorySource : Visit selected files relative to the source root
-loop Each selected regular single-link source file
+FileSystemPhotoInventorySource --> LocalPhotoCleanup : Directories, skipped children and hidden entries
+loop Each selected visible single-link source file
  LocalPhotoCleanup -> PhotoCleanup : Match path and source bytes
  opt Matching occurrence and uncached asset
   PhotoCleanup -> LocalPhotoRepository : Verify current size and SHA-256
  end
 end
+LocalPhotoCleanup -> PhotoCleanup : Sum verified logical bytes by path
+LocalPhotoCleanup -> LocalPhotoCleanup : Roll up descendants, suppress directory eligibility on failure
 LocalPhotoCleanup -> LocalPhotoCleanup : Recheck writer markers
 alt Repository idle
- PhotoInventoryCommand -> PhotoCleanup : Sum eligible logical bytes
- PhotoInventoryCommand --> Operator : JSON findings and totals
+ LocalPhotoCleanup --> PhotoInventoryCommand : File findings, directories and totals
+ PhotoInventoryCommand -> PhotoReport : Publish text, CSV or JSON Lines
+ PhotoInventoryCommand --> Operator : Exit status and independent backup reminder
 else Pending work
  PhotoInventoryCommand --> Operator : Stop without estimate
 end

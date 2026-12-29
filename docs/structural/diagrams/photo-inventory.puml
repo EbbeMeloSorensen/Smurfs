@@ -14,6 +14,8 @@ component "Smurfs.Application" as App {
   class PhotoCleanup
   class CleanupOriginal
   class CleanupFinding
+  class CleanupAssessment
+  class CleanupDirectory
   class CleanupSummary
   class CleanupManifest
   class CleanupManifestHandler
@@ -86,7 +88,9 @@ component "Smurfs.UI.Console.API" as CLI {
   class InventoryPhotos
   class PhotoSourceOptions
   class ImportPhotos
-  class CleanupPhotos
+  class PhotoReportOptions
+  class CheckPhotos
+  class ListRemovablePhotos
   class ApiConsole
   class Program
   class "PhotoInventoryCommand" as Command
@@ -141,13 +145,26 @@ PhotoSourceSelection ..> LocalPhotoRepository
 PhotoSourceSelection ..> LocalPhotoImportJournal
 PhotoSourceSelection ..> IPhotoImportJournal
 LocalPhotoImportJournal ..> PhotoSourceSelection
-CleanupPhotos --|> PhotoSourceOptions
+ListRemovablePhotos --|> PhotoSourceOptions
 ImportPhotos --|> PhotoPlacementOptions
-ApiConsole ..> CleanupPhotos
+ApiConsole ..> ListRemovablePhotos
 ApiConsole ..> PhotoSourceOptions
-Program ..> CleanupPhotos
+Program ..> ListRemovablePhotos
 Command ..> LocalPhotoCleanup
-Command ..> PhotoCleanup
+Command ..> PhotoReportOptions
+Command ..> CheckPhotos
+Program ..> CheckPhotos
+Program ..> PhotoReportOptions
+ApiConsole ..> CheckPhotos
+CheckPhotos --|> PhotoReportOptions
+PhotoSourceOptions --|> PhotoReportOptions
+CleanupAssessment --> CleanupSummary
+CleanupAssessment --> CleanupFinding
+CleanupAssessment --> CleanupDirectory
+LocalPhotoCleanup ..> CleanupDirectory
+LocalPhotoCleanup ..> CleanupAssessment
+LocalPhotoCleanup ..> RepositoryOperations
+RepositoryMarker ..> RepositoryOperations
 Command ..> CleanupOriginal
 LocalPhotoCleanup ..> PhotoCleanup
 LocalPhotoCleanup ..> FS

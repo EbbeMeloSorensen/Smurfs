@@ -280,4 +280,4 @@ For repeated imports, [configure a named source](docs/api-console-guide.md#impor
 
 ## Source cleanup assessment
 
-Run `cleanup-photos` to [estimate source space savings](docs/api-console-guide.md#estimate-space-savings-after-import) after import. It leaves files and provenance unchanged.
+Run `list-removable-photos` to [estimate source space savings](docs/api-console-guide.md#estimate-space-savings-after-import) after import. It leaves files and provenance unchanged.

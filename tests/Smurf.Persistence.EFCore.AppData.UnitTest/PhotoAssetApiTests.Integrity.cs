@@ -187,7 +187,7 @@ public sealed partial class PhotoAssetApiTests
             ArgumentList =
             {
                 "exec", "--runtimeconfig", Path.ChangeExtension(typeof(PhotoAssetApiTests).Assembly.Location, ".runtimeconfig.json"),
-                typeof(PhotoInventoryCommand).Assembly.Location, "check-photos", "--repository-root", root.FullName
+                typeof(PhotoInventoryCommand).Assembly.Location, "check-photos", "--format", "json", "--repository-root", root.FullName
             }
         };
         info.Environment["Api__BaseUrl"] = _http.BaseAddress!.AbsoluteUri;

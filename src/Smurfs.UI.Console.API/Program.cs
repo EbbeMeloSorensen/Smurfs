@@ -15,7 +15,7 @@ internal static class Program
     private static Task<int> Main(string[] args) =>
         Parser.Default.ParseArguments(args,
             typeof(Login), typeof(Logout), typeof(CreateOptions), typeof(ListOptions),
-            typeof(InspectRecovery), typeof(InventoryPhotos), typeof(ImportPhotos), typeof(CleanupPhotos),
+            typeof(InspectRecovery), typeof(InventoryPhotos), typeof(ImportPhotos), typeof(ListRemovablePhotos),
             typeof(CheckPhotos), typeof(RelocatePhoto), typeof(InitializeRepository), typeof(ConfigureRepository),
             typeof(AddPhotoSource), typeof(InspectConfiguration), typeof(ResetConfiguration), typeof(UpdateSource),
             typeof(RemoveSource), typeof(SetDefaultSource))
@@ -27,7 +27,7 @@ internal static class Program
                 ListOptions options => RunAsync(console => console.ListAsync(options)),
                 InspectRecovery options => InspectAsync(options),
                 PhotoSourceOptions options => SourceAsync(options),
-                CheckPhotos options => RunAsync(console => console.CheckAsync(options)),
+                CheckPhotos options => ReviewAsync(options, console => console.CheckAsync(options)),
                 RelocatePhoto options => RunAsync(console => console.RelocateAsync(options)),
                 InitializeRepository options => RunAsync(console => console.InitializeRepositoryAsync(options)),
                 ConfigureRepository options => RunAsync(console => console.ConfigureRepositoryAsync(options)),
@@ -71,6 +71,24 @@ internal static class Program
             (endpoint == null ? null : PhotoProfile.Load(endpoint).Root) ?? settings["PhotoRepository:Root"];
     }
 
+    private static Task<int> ReviewAsync(PhotoReportOptions options, Func<ApiConsole, Task<int>> run)
+    {
+        if (options.Format is not ("text" or "csv" or "json") ||
+            (options is CheckPhotos ? options.Show is not (null or "all" or "errors" or "duplicates") :
+                options.Show is not (null or "all" or "errors" or "eligible" or "retained")))
+        {
+            System.Console.Error.WriteLine("Use --format text, csv or json and a supported --show filter. See the command guide.");
+            return Task.FromResult(2);
+        }
+
+        if (System.Console.IsOutputRedirected)
+        {
+            System.Console.OutputEncoding = new UTF8Encoding(options.Format == "csv");
+        }
+
+        return RunAsync(run);
+    }
+
     private static Task<int> SourceAsync(PhotoSourceOptions options)
     {
         try
@@ -95,7 +113,7 @@ internal static class Program
         {
             InventoryPhotos inventory => InventoryAsync(inventory),
             ImportPhotos import => RunAsync(console => console.ImportAsync(import)),
-            CleanupPhotos cleanup => RunAsync(console => console.CleanupAsync(cleanup)),
+            ListRemovablePhotos cleanup => ReviewAsync(cleanup, console => console.CleanupAsync(cleanup)),
             _ => Task.FromResult(2)
         };
     }

@@ -58,7 +58,7 @@ The policy retains raw metadata separately. A registered original keeps its acce
 
 ## Source selection
 
-`inventory-photos`, `import-photos` and `cleanup-photos` use the same selection. Choose the default, a named source or an absolute folder with its required options. Only files directly inside the selected directory are included by default. Add `--recursive` to include descendants. Use `--directory "1973/Holiday in Italy"` to start within the source. Both slash styles work. Omit the option for the source root. Absolute child paths, empty components, dot segments, parent traversal and linked escapes are rejected.
+`inventory-photos`, `import-photos` and `list-removable-photos` use the same selection. Choose the default, a named source or an absolute folder with its required options. Only files directly inside the selected directory are included by default. Add `--recursive` to include descendants. Use `--directory "1973/Holiday in Italy"` to start within the source. Both slash styles work. Omit the option for the source root. Absolute child paths, empty components, dot segments, parent traversal and linked escapes are rejected.
 
 The selected directory limits which files are examined. It does not choose a destination. For a selected child, `1973/Holiday in Italy/Beach.jpg` remains the occurrence path relative to the collection root. A recursive scan from the parent recognizes the same occurrence. Cleanup eligibility applies only to examined files. Unexamined child directories have no clearance. Repository integrity checks always examine the whole repository.
 
@@ -278,7 +278,7 @@ If the command reports another writer, wait for that process to exit. If a scope
 
 ## Assess source cleanup
 
-Run `cleanup-photos` after import with the saved default, `--source Inbox`, or an explicit folder, source ID and repository root. Authentication and a configured repository are required. The console checks the named binding and reads the [collection manifest](http-api.md#source-cleanup-manifest). It scans existing source paths only. A missing source folder cannot establish whether a collection was removed.
+Run `list-removable-photos` after import with the saved default, `--source Inbox`, or an explicit folder, source ID and repository root. Authentication and a configured repository are required. The console checks the named binding and reads the [collection manifest](http-api.md#source-cleanup-manifest). It scans existing source paths only. This replaces `cleanup-photos`. No option performs deletion. A missing source folder cannot establish whether a collection was removed.
 
 | Finding | Interpretation |
 | --- | --- |
@@ -288,9 +288,13 @@ Run `cleanup-photos` after import with the saved default, `--source Inbox`, or a
 | `missingOriginal` or `mismatchedOriginal` | Investigate the registered location and run `check-photos`. |
 | `unsafeLink` or `unreadable` | Multiple hard links, unverifiable link count, skipped links or a filesystem error prevent assessment. |
 
-The final JSON line counts findings in `files`, including reported traversal errors. `eligibleDuplicates` is the subset of eligible paths beyond the first per managed destination. `potentialSavingsBytes` sums each eligible path once. Compression, shared blocks and allocation units can change actual disk savings. Single-link checks use Windows file handles or Linux statx. Unverified link counts contribute zero bytes.
+Run `list-removable-photos --recursive --show eligible` for a complete text list of candidates. Use `--show retained`, `errors` or `all` for other details. The default limits detail to ten entries plus the selected folder and totals. To export every result, use `--format csv --output D:/Reports/removal.csv` or `--format json` for JSON Lines. Choose a new report file outside the source and repository. Full local paths can be private.
 
-Exit 0 means assessment completed, including any changed or new files. Exit 1 indicates verification or operational failures. Inspect stderr and `failures` before using a partial estimate. A detected writer lock or pending import checkpoint blocks the report. Exit 2 indicates invalid arguments, including `--apply`.
+A directory record covers files in the examined subtree. Skipped children, hidden files or directories, sidecars without provenance, links and retained descendants block whole-directory eligibility. Empty directories are separate. A nonrecursive selection with any child directory is incomplete for whole-directory removal. A verification failure anywhere suppresses every directory recommendation. Use only a finished report with exit 0, recheck the files and confirm independent backup coverage. Never sum nested directory totals.
+
+Machine reports include the UTC scan start, full source paths, known managed locations, reasons and a final summary. `files` counts file findings. `eligibleDuplicates` is the subset of eligible paths beyond the first per managed destination. `potentialSavingsBytes` sums each eligible path once. Compression, shared blocks and allocation units can change actual disk savings. Single-link checks use Windows file handles or Linux statx. Unverified link counts contribute zero bytes.
+
+Exit 0 means assessment completed, including any changed or new files. Exit 1 indicates verification or operational failures. Inspect stderr and `failures` before using a partial estimate. A detected writer lock or pending import checkpoint blocks the report. Exit 2 indicates invalid arguments, including `--apply`. Cancellation returns 3. Discard partial output and restart.
 
 This command never deletes files, creates a writer lock or records a disposition. A scan is a point-in-time estimate. Keep the repository idle during assessment and verify an independent backup before considering removal. The report cannot establish backup coverage or authorize later deletion.
 
@@ -314,13 +318,18 @@ The command fetches the complete [asset manifest](http-api.md#look-up-managed-ph
 | `missing` | No file was found at the registered path and no matching copy was found among the extra files. |
 | `changed` | The registered path contains different bytes or has the wrong length. If the bytes belong to another asset, `expectedPath` identifies where they belong. |
 | `misplaced` | An extra path contains a matching original whose registered path is absent or changed. |
-| `duplicate` | Another matching copy has already been located. |
+| `duplicate` | Another matching copy has already been located. Only an independently verified registered original can make this extra path a manual removal candidate. |
 | `unregistered` | An extra file matches no registered original. This can include sidecars or unrelated files. |
-| `error` | Part of the check was incomplete. Review permissions, links, ambiguous paths or pending import artifacts. |
+| `error` | Part of the check was incomplete. Review permissions, links or ambiguous paths. |
+| `recovery` | Administrative files, locks, staging artifacts or unexpected administrative contents require review. Use `inspect-recovery`. |
+
+The text summary shows up to ten exceptions. Use `--show duplicates` to review duplicate and misplaced files alongside registered paths. Use `--show errors` or `--show all` for other details. Filters affect text only. `--format csv` and `--format json` include all findings. Use `--output PATH` for a new file outside the repository. Diagnostics and progress go to standard error.
+
+Every finding includes `severity` and `removalCandidate`. A duplicate requires verified bytes at the registered path and a complete scan. Several misplaced copies cannot substitute for that verification. Never remove unknown files on the strength of this report. Confirm an independent backup before reviewing any candidate manually.
 
 The final JSON line contains `registered`, `verified`, `missing`, `changed`, `misplaced`, `duplicates`, `unregistered` and `failures`. Counts describe findings. One damaged location and a matching copy elsewhere can produce two findings. Path comparisons ignore case and accept either separator. Unsafe or ambiguous manifests stop the command before scanning. The console reports links and skips their targets. Checkpoint, lock and staging files require review.
 
-Exit 0 means every registered original was verified and no extras or errors were found. Exit 1 indicates discrepancies, incomplete access or operational failure. Exit 2 indicates invalid arguments or missing configuration. The manifest and local scan are separate reads. Rerun after concurrent changes. This check covers original bytes and locations. Use the existing database checks for reference integrity.
+Exit 0 means all registered originals verified. Duplicate and unregistered files alone produce warnings. Adoption still requires a clean repository without extras. Missing, changed or misplaced originals, incomplete access and operational failures return 1. `completed` describes scan completion. Check `errors`, `warnings` and `exitCode` for the outcome. Cancellation returns 3. Exit 2 indicates invalid arguments or missing configuration. The manifest and local scan are separate reads. Rerun after concurrent changes. This check covers original bytes and locations. Use the existing database checks for reference integrity.
 
 ![Local repository integrity check](../_generated/diagrams/behavioral/diagrams/api-console-check-photos.svg)
 

@@ -32,7 +32,25 @@ public sealed class CleanupManifestHandler(IUnitOfWorkFactory factory)
 /// <summary>
 /// Reports one source occurrence and its matching original when known.
 /// </summary>
-public sealed record CleanupFinding(string Path, long SizeBytes, string Status, string? Destination = null);
+public sealed record CleanupFinding(string Path, long SizeBytes, string Status, string? Destination = null, string? Error = null)
+{
+    /// <summary>
+    /// Identifies incomplete verification separately from changes and unrecorded files.
+    /// </summary>
+    public bool Failed => Status is not ("eligible" or "changed" or "notImported" or "hidden");
+}
+
+/// <summary>
+/// Describes one examined directory including totals from its examined descendants.
+/// </summary>
+public sealed record CleanupDirectory(string Path, int Files, int Eligible, int Retained, long PotentialSavingsBytes,
+    int SkippedDirectories, string Status, string? Reason);
+
+/// <summary>
+/// Holds the complete assessment until the final writer check succeeds.
+/// </summary>
+public sealed record CleanupAssessment(IReadOnlyList<CleanupFinding> Findings, IReadOnlyList<CleanupDirectory> Directories,
+    CleanupSummary Summary);
 
 /// <summary>
 /// Counts logical source bytes once per eligible path, including duplicate occurrences.
@@ -66,7 +84,8 @@ public sealed class PhotoCleanup(IEnumerable<CleanupOriginal> manifest, IPhotoRe
         var match = rows.SingleOrDefault(r => string.Equals(r.Sha256, hash, StringComparison.OrdinalIgnoreCase) && r.Size == file.SizeBytes);
         if (match == null || stream.Length != file.SizeBytes)
         {
-            return new(file.Path, file.SizeBytes, "changed");
+            var destinations = rows.Select(row => row.Destination).Distinct().Take(2).ToArray();
+            return new(file.Path, file.SizeBytes, "changed", destinations.Length == 1 ? destinations[0] : null);
         }
 
         if (!_verified.TryGetValue(match.AssetId, out var status))
@@ -92,6 +111,6 @@ public sealed class PhotoCleanup(IEnumerable<CleanupOriginal> manifest, IPhotoRe
         var changed = findings.Count(f => f.Status == "changed");
         var fresh = findings.Count(f => f.Status == "notImported");
         return new(findings.Count, eligible.Length, eligible.Length - eligible.Select(f => f.Destination).Distinct().Count(),
-            eligible.Sum(f => f.SizeBytes), changed, fresh, findings.Count - eligible.Length - changed - fresh);
+            eligible.Sum(f => f.SizeBytes), changed, fresh, findings.Count(f => f.Failed));
     }
 }

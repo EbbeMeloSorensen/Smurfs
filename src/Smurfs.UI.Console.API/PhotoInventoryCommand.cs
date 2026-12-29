@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Smurfs.Application.Encyclopedia;
 using Smurfs.Application.Encyclopedia.Inventory;
 using Smurfs.Infrastructure.Photos;
 using Smurfs.UI.Console.API.Verbs;
@@ -16,31 +15,6 @@ internal static partial class PhotoInventoryCommand
         var result = await new PhotoRelocation(catalog, storage).RunAsync(assetId, apply);
         output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
         return 0;
-    }
-
-    internal static int Assess(string source, string root, IReadOnlyList<CleanupOriginal> manifest,
-        TextWriter output, TextWriter error, PhotoSourceSelection selection)
-    {
-        var findings = LocalPhotoCleanup.Scan(source, root, manifest,
-            (path, message) => error.WriteLine($"{JsonSerializer.Serialize(path)}: {message}"), selection);
-        foreach (var finding in findings)
-        {
-            output.WriteLine(JsonSerializer.Serialize(finding, JsonSerializerOptions.Web));
-        }
-
-        var summary = PhotoCleanup.Summarize(findings);
-        output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
-        return summary.Failures == 0 ? 0 : 1;
-    }
-
-    internal static int Check(string root, IReadOnlyList<PhotoIntegrityAsset> manifest, TextWriter output, bool adopting = false)
-    {
-        var checksums = new Sha256PhotoChecksumCalculator();
-        var check = new PhotoIntegrityCheck(RepositoryMarker.Originals(root, checksums, adopting), checksums);
-        var summary = check.Run(manifest, finding => output.WriteLine(JsonSerializer.Serialize(finding, JsonSerializerOptions.Web)));
-        output.WriteLine(JsonSerializer.Serialize(summary, JsonSerializerOptions.Web));
-        return summary.Verified == summary.Registered && summary.Unregistered == 0 &&
-            summary.Duplicates == 0 && summary.Failures == 0 ? 0 : 1;
     }
 
     internal static int Run(string source, TextWriter output, TextWriter error, string? root = null,

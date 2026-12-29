@@ -88,6 +88,8 @@ Managed photo repository tests use migrated in-memory SQLite sessions to verify 
 
 ## Source cleanup assessment
 
+IT-191 exercises [duplicate review](../behavioral/api-console.md#check-photo-repository-integrity) with a verified, absent, changed or locked original, multiple extra paths, an unknown file, an unexpected administrative directory and an abandoned stage. The CSV export retains all rows. IT-192 checks [directory assessment](../behavioral/api-console.md#assess-source-cleanup) with skipped children, hidden files, an empty child, incomplete reads, a new checkpoint during traversal and manual source removal without loss of provenance.
+
 `PhotoAssetApiTests.Cleanup.cs` tests authenticated collection isolation, logical savings across duplicates, unchanged provenance, changed files, missing and corrupt originals, writer markers, hard links and rejection of `--apply`.
 
 ## Confirmed capture year

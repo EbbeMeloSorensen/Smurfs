@@ -77,8 +77,8 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(2, await db.PhotoVersions.CountAsync());
             Assert.Equal(3, await db.PhotoImportSources.CountAsync());
             Assert.Equal(3, await db.Set<PhotoRegistrationReceipt>().CountAsync());
-            Assert.Equal(2, (await Summary("check-photos")).GetProperty("verified").GetInt32());
-            var cleanup = await Summary("cleanup-photos", "--recursive");
+            Assert.Equal(2, (await Summary("check-photos", "--format", "json")).GetProperty("verified").GetInt32());
+            var cleanup = await Summary("list-removable-photos", "--format", "json", "--recursive");
             Assert.Equal(3, cleanup.GetProperty("eligible").GetInt32());
             Assert.Equal(1, cleanup.GetProperty("eligibleDuplicates").GetInt32());
             Assert.Equal(102, cleanup.GetProperty("potentialSavingsBytes").GetInt32());
@@ -162,7 +162,7 @@ public sealed partial class PhotoAssetApiTests
             string[] verbs =
             [
                 "login", "logout", "createsmurf", "listsmurfs", "inspect-recovery", "inventory-photos",
-                "import-photos", "cleanup-photos", "check-photos", "relocate-photo", "initialize-repository", "configure-repository",
+                "import-photos", "list-removable-photos", "check-photos", "relocate-photo", "initialize-repository", "configure-repository",
                 "add-source", "inspect-configuration", "reset-configuration", "update-source", "remove-source", "set-default-source"
             ];
             var help = await RunConfiguredAsync(lab, "--help");
@@ -174,7 +174,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(verbs.Order(StringComparer.Ordinal), names.Order(StringComparer.Ordinal));
             var missing = await RunConfiguredAsync(lab, "inventory-photos");
             Assert.Equal(2, missing.Exit);
-            var invalid = await RunConfiguredAsync(lab, "cleanup-photos", "--apply");
+            var invalid = await RunConfiguredAsync(lab, "list-removable-photos", "--apply");
             Assert.Equal(2, invalid.Exit);
             var unavailable = await RunConfiguredAsync(lab, "inventory-photos", "--source", Path.Combine(lab.FullName, "Absent"));
             Assert.Equal(1, unavailable.Exit);

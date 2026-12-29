@@ -42,19 +42,20 @@ public sealed partial class PhotoAssetApiTests
             var before = await _client.GetCleanupManifestAsync(id);
             Assert.Equal(2, before.Count);
             File.Copy(source, Path.Combine(options.Source, "New.tif"));
-            var result = await RunConfiguredAsync(lab, "cleanup-photos");
+            var result = await RunConfiguredAsync(lab, "list-removable-photos", "--format", "json");
             Assert.True(result.Exit == 0, result.Error);
             var totals = CleanupTotals(result.Output);
             Assert.Equal(2, totals.GetProperty("eligible").GetInt32());
             Assert.Equal(1, totals.GetProperty("eligibleDuplicates").GetInt32());
             Assert.Equal(1, totals.GetProperty("notImported").GetInt32());
             Assert.Equal(bytes.LongLength * 2, totals.GetProperty("potentialSavingsBytes").GetInt64());
-            Assert.Equal(result.Output, (await RunConfiguredAsync(lab, "cleanup-photos", "--source", "Inbox")).Output);
-            Assert.Equal(2, (await RunConfiguredAsync(lab, "cleanup-photos", "--apply")).Exit);
+            var repeat = await RunConfiguredAsync(lab, "list-removable-photos", "--format", "json", "--source", "Inbox");
+            Assert.Equal(totals.GetProperty("potentialSavingsBytes").GetInt64(), CleanupTotals(repeat.Output).GetProperty("potentialSavingsBytes").GetInt64());
+            Assert.Equal(2, (await RunConfiguredAsync(lab, "list-removable-photos", "--format", "json", "--apply")).Exit);
             Assert.Equal(bytes, File.ReadAllBytes(source));
             Assert.Equal(bytes, File.ReadAllBytes(copy));
             File.WriteAllBytes(copy, new byte[bytes.Length]);
-            var changed = await RunConfiguredAsync(lab, "cleanup-photos");
+            var changed = await RunConfiguredAsync(lab, "list-removable-photos", "--format", "json");
             Assert.Equal(1, CleanupTotals(changed.Output).GetProperty("changed").GetInt32());
             Assert.Equal(bytes.LongLength, CleanupTotals(changed.Output).GetProperty("potentialSavingsBytes").GetInt64());
             Assert.Equal(before.OrderBy(r => r.Path), (await _client.GetCleanupManifestAsync(id)).OrderBy(r => r.Path));
@@ -79,7 +80,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(0, (await ImportAsync(options, _client)).Exit);
             var original = Directory.GetFiles(root, "*", SearchOption.AllDirectories).Where(file => Path.GetFileName(file) != Marker).ToArray().Single();
             var bytes = File.ReadAllBytes(original);
-            string[] args = ["cleanup-photos", "--source", options.Source, "--source-id", _sourceId.ToString(), "--repository-root", root];
+            string[] args = ["list-removable-photos", "--format", "json", "--source", options.Source, "--source-id", _sourceId.ToString(), "--repository-root", root];
             File.WriteAllBytes(original, new byte[bytes.Length]);
             var mismatch = await RunConfiguredAsync(lab, args);
             Assert.Equal(1, mismatch.Exit);
@@ -130,7 +131,7 @@ public sealed partial class PhotoAssetApiTests
             var source = Path.Combine(options.Source, "Scan.tif");
             File.Delete(source);
             Assert.True(OperatingSystem.IsWindows() ? CreateHardLink(source, original, IntPtr.Zero) : link(original, source) == 0);
-            var result = await RunConfiguredAsync(lab, "cleanup-photos", "--source", options.Source,
+            var result = await RunConfiguredAsync(lab, "list-removable-photos", "--format", "json", "--source", options.Source,
                 "--source-id", _sourceId.ToString(), "--repository-root", options.RepositoryRoot!);
             Assert.Equal(1, result.Exit);
             Assert.Contains("unsafeLink", result.Output);

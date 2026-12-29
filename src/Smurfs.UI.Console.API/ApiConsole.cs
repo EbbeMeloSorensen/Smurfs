@@ -189,22 +189,22 @@ internal sealed partial class ApiConsole(
                     throw new InvalidDataException("Legacy assessment requires an unpaired directory and catalog.");
                 }
 
-                output.WriteLine("Legacy assessment only. Repository identity is unchecked.");
+                error.WriteLine("Legacy assessment only. Repository identity is unchecked.");
             }
             else
             {
                 await VerifyPairingAsync(root);
             }
 
-            return PhotoInventoryCommand.Check(root, await api.GetPhotoManifestAsync(), output);
+            return PhotoInventoryCommand.Check(root, await api.GetPhotoManifestAsync(), output, options: options, error: error);
         });
     }
 
     public Task<int> ImportAsync(ImportPhotos options) => WithSourceAsync(options, (source, id, root) =>
         PhotoInventoryCommand.ImportAsync(source, id, root, address, api, output, error, options));
 
-    public Task<int> CleanupAsync(CleanupPhotos options) => WithSourceAsync(options, async (source, id, root) =>
-        PhotoInventoryCommand.Assess(source, root, await api.GetCleanupManifestAsync(id), output, error, options.Selection));
+    public Task<int> CleanupAsync(ListRemovablePhotos options) => WithSourceAsync(options, async (source, id, root) =>
+        PhotoInventoryCommand.Assess(source, id, root, await api.GetCleanupManifestAsync(id), output, error, options));
 
     private Task<int> WithSourceAsync(PhotoSourceOptions options, Func<string, Guid, string, Task<int>> run)
     {

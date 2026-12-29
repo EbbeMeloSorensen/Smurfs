@@ -34,39 +34,21 @@ public abstract class PhotoPlacementOptions : PhotoSourceOptions
     [Option("date-evidence", HelpText = "Explain dating evidence, with or without a supplied year.")]
     public string? DateEvidence { get; set; }
 
-    /// <summary>
-    /// Gets or sets the report encoding.
-    /// </summary>
-    [Option("format", Default = "text", HelpText = "text, csv or json (JSON Lines).")]
-    public string Format { get; set; } = "text";
-
-    /// <summary>
-    /// Gets or sets a new report file outside the source and repository.
-    /// </summary>
-    [Option("output", HelpText = "New report path outside the source and repository. Existing files are protected.")]
-    public string? Output { get; set; }
-
-    /// <summary>
-    /// Gets or sets the text detail selection.
-    /// </summary>
-    [Option("show", HelpText = "Text details: all, conflicts, duplicates or errors. Exports always include every row.")]
-    public string? Show { get; set; }
-
     internal string? CollectionName { get; set; }
 }
 
 /// <summary>
 /// Requests a read-only assessment of source copies and their logical sizes.
 /// </summary>
-[Verb("cleanup-photos", HelpText = "Assess source copies and potential savings without deleting files. Requires sign-in.")]
-public sealed class CleanupPhotos : PhotoSourceOptions
+[Verb("list-removable-photos", HelpText = "Assess source copies and potential savings without deleting files. Requires sign-in.")]
+public sealed class ListRemovablePhotos : PhotoSourceOptions
 {
 }
 
 /// <summary>
 /// Selects a named source or an explicit folder and collection ID.
 /// </summary>
-public abstract class PhotoSourceOptions
+public abstract class PhotoSourceOptions : PhotoReportOptions
 {
     /// <summary>
     /// Gets or sets the separate source tree to inventory.

@@ -128,7 +128,7 @@ public sealed partial class PhotoAssetApiTests
             var report = await RunConfiguredAsync(lab, "inspect-configuration");
             Assert.Contains("Overlapping sources", report.Output);
             Assert.Equal(2, (await RunConfiguredAsync(lab, "import-photos", "--source", "Parent")).Exit);
-            Assert.Equal(2, (await RunConfiguredAsync(lab, "cleanup-photos", "--source", "Child")).Exit);
+            Assert.Equal(2, (await RunConfiguredAsync(lab, "list-removable-photos", "--source", "Child")).Exit);
             Assert.Equal(0, (await RunConfiguredAsync(lab, "remove-source", "--name", "Child")).Exit);
             Assert.Equal(0, (await RunConfiguredAsync(lab, "inspect-configuration", "--online")).Exit);
             Assert.Equal(_sourceId, Assert.Single(await _client.GetPhotoImportSourcesAsync(_asset.Id)).SourceId);

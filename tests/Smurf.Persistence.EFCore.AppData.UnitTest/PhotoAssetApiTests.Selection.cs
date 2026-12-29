@@ -53,17 +53,17 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(3, parent[^1].GetProperty("files").GetInt32());
             var recorded = parent[..^1].Single(row => row.GetProperty("repository").GetProperty("sourceRecorded").GetBoolean());
             Assert.Equal(expected, recorded.GetProperty("path").GetString());
-            var rootCheck = await Rows("cleanup-photos");
+            var rootCheck = await Rows("list-removable-photos", "--format", "json");
             Assert.Equal(0, rootCheck[^1].GetProperty("eligible").GetInt32());
-            var childCheck = await Rows("cleanup-photos", "--directory", child);
-            Assert.Equal(2, childCheck.Length);
+            var childCheck = await Rows("list-removable-photos", "--format", "json", "--directory", child);
+            Assert.Equal(3, childCheck.Length);
             Assert.Equal(1, childCheck[^1].GetProperty("eligible").GetInt32());
             var recursive = await Rows("import-photos", "--format", "json", "--directory", "1973", "--recursive");
             Assert.Equal(1, recursive[^1].GetProperty("alreadyRecorded").GetInt32());
             Assert.Equal(1, recursive[^1].GetProperty("registered").GetInt32());
-            var full = await Rows("cleanup-photos", "--recursive");
+            var full = await Rows("list-removable-photos", "--format", "json", "--recursive");
             Assert.Equal(2, full[^1].GetProperty("eligible").GetInt32());
-            foreach (var verb in new[] { "inventory-photos", "import-photos", "cleanup-photos" })
+            foreach (var verb in new[] { "inventory-photos", "import-photos", "list-removable-photos" })
             {
                 Assert.Equal(2, (await RunConfiguredAsync(lab, verb, "--directory", "1973/../1973")).Exit);
                 Assert.Equal(2, (await RunConfiguredAsync(lab, verb, "--directory", lab.FullName)).Exit);

@@ -352,7 +352,7 @@ The user can [correct the capture date or its evidence](../behavioral/http-api.m
 - **Exceptions** — Resolve collisions without overwrite. Inspect [local or online recovery evidence](../behavioral/api-console.md#inspect-recovery). Rerun the same command to [resume interrupted imports](../behavioral/api-console.md#recover-an-interrupted-import). Preserve unresolved checkpoints for reconciliation.
 - [Pair the repository](../behavioral/api-console.md#repository-pairing) before import. Retry incomplete setup with the same arguments. Assess legacy originals before explicit adoption.
 - Reuse the saved repository and collection ID across imports and folder moves.
-- After import, [assess source copies](../behavioral/api-console.md#assess-source-cleanup) and estimate potential space savings while retaining all originals and provenance.
+- After import, [assess source copies](../behavioral/api-console.md#assess-source-cleanup) and review each directory and its descendants. Retain unexamined or incomplete directories. Verify an independent backup before manual removal. Keep provenance intact.
 - **Requirements** — See the [UC-045 mapping](../_generated/traceability.md#uc-045).
 
 ## UC-046 Reconcile a managed photograph
@@ -374,7 +374,7 @@ The user can [correct the capture date or its evidence](../behavioral/http-api.m
 
 - **Actor and goal** — Catalog operator. Verify originals and recover from a backup.
 - **Scenario** — [Check local originals](../behavioral/api-console.md#check-photo-repository-integrity) against the complete catalog manifest. For a recovery exercise, restore a matching backup pair to an isolated location and verify again.
-- **Exceptions** — Report unexpected or mismatched files without deleting or overwriting them.
+- **Exceptions** — Distinguish extra-file warnings from integrity errors and report both paths for duplicate review. Never delete or overwrite files.
 - **Requirements** — See the [UC-048 mapping](../_generated/traceability.md#uc-048).
 
 ## UC-049 View a private photograph

@@ -26,7 +26,8 @@ public sealed class FileSystemPhotoInventorySource(PhotoSourceSelection? selecti
         });
 
     internal static void VisitTree(string source, Action<InventoryFile> visit, Action<string, string> report,
-        bool rejectAllReparsePoints, PhotoSourceSelection? selection = null, Action<int>? directoryVisited = null)
+        bool rejectAllReparsePoints, PhotoSourceSelection? selection = null, Action<int>? directoryVisited = null,
+        Action<string, DirectoryInfo, FileSystemInfo[]>? inspectDirectory = null)
     {
         var root = new DirectoryInfo(source);
         var pending = new Stack<DirectoryInfo>();
@@ -51,6 +52,7 @@ public sealed class FileSystemPhotoInventorySource(PhotoSourceSelection? selecti
 
                 // Visit files first, then pop child folders in ordinal name order.
                 var entries = directory.GetFileSystemInfos().OrderBy(entry => entry.Name, StringComparer.Ordinal).ToArray();
+                inspectDirectory?.Invoke(folder, directory, entries);
                 directoryVisited?.Invoke(selection?.Recursive == false ? entries.OfType<DirectoryInfo>().Count() : 0);
                 if (selection?.Recursive != false)
                 {

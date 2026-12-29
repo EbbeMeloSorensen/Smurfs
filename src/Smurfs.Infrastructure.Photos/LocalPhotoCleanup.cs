@@ -12,17 +12,50 @@ public static class LocalPhotoCleanup
     /// <summary>
     /// Buffers results until the repository is checked again for concurrent work.
     /// </summary>
-    public static IReadOnlyList<CleanupFinding> Scan(string source, string root, IReadOnlyList<CleanupOriginal> manifest,
-        Action<string, string> report, PhotoSourceSelection? selection = null)
+    public static CleanupAssessment Scan(string source, string root, IReadOnlyList<CleanupOriginal> manifest,
+        Action<string, string> report, PhotoSourceSelection? selection = null, Action? progress = null)
     {
+        selection ??= new PhotoSourceSelection();
         var checksums = new Sha256PhotoChecksumCalculator();
         var storage = new LocalPhotoRepository(root, checksums);
         storage.ValidateSource(source);
         EnsureIdle(root);
         var assessment = new PhotoCleanup(manifest, storage, checksums);
         var findings = new List<CleanupFinding>();
+        var directories = new Dictionary<string, Folder>(StringComparer.Ordinal);
+        var order = new List<Folder>();
+        var start = Path.GetRelativePath(source, selection.Resolve(source));
+        directories.Add(start, new Folder(start));
+        var directoryFailures = 0;
+
+        void Inspect(string path, DirectoryInfo directory, FileSystemInfo[] contents)
+        {
+            var current = directories[path];
+            order.Add(current);
+            current.Empty = contents.Length == 0;
+            if (Hidden(directory))
+            {
+                current.Reason = "hiddenDirectory";
+            }
+
+            foreach (var child in contents.OfType<DirectoryInfo>())
+            {
+                if (selection.Recursive)
+                {
+                    var relative = Path.GetRelativePath(source, child.FullName);
+                    directories.Add(relative, new Folder(relative));
+                }
+                else
+                {
+                    current.Skipped++;
+                    current.Reason = "unexaminedChildren";
+                }
+            }
+        }
+
         FileSystemPhotoInventorySource.VisitTree(source, file =>
         {
+            progress?.Invoke();
             using var stream = file.OpenRead();
             if (stream is not FileStream local || !HasSingleLink(local.SafeFileHandle))
             {
@@ -30,14 +63,89 @@ public static class LocalPhotoCleanup
                 return;
             }
 
-            findings.Add(assessment.Assess(file, stream));
+            findings.Add(Hidden(new FileInfo(local.Name)) ? new(file.Path, file.SizeBytes, "hidden") : assessment.Assess(file, stream));
         }, (path, message) =>
         {
             report(path, message);
-            findings.Add(new(path, 0, "unreadable"));
-        }, true, selection ?? new PhotoSourceSelection());
+            var reason = message.StartsWith("Skipped ", StringComparison.Ordinal) ? "unsafeLink" : "unreadable";
+            if (directories.TryGetValue(path, out var failed))
+            {
+                if (!order.Contains(failed))
+                {
+                    order.Add(failed);
+                }
+
+                failed.Reason = reason;
+                directoryFailures++;
+                return;
+            }
+
+            findings.Add(new(path, 0, reason, Error: message));
+        }, true, selection, inspectDirectory: Inspect);
+        foreach (var finding in findings)
+        {
+            var folder = directories[Parent(finding.Path)];
+            folder.Files++;
+            if (finding.Status == "eligible")
+            {
+                folder.Eligible++;
+                folder.Bytes += finding.SizeBytes;
+            }
+            else
+            {
+                folder.Reason ??= finding.Status;
+            }
+        }
+
+        var summary = PhotoCleanup.Summarize(findings);
+        summary = summary with { Failures = summary.Failures + directoryFailures };
+        var results = new List<CleanupDirectory>();
+        foreach (var current in order.AsEnumerable().Reverse())
+        {
+            if (current.Path != start)
+            {
+                var parent = directories[Parent(current.Path)];
+                parent.Files += current.Files;
+                parent.Eligible += current.Eligible;
+                parent.Bytes += current.Bytes;
+                parent.Skipped += current.Skipped;
+                if (current.Reason != null)
+                {
+                    parent.Reason ??= "retainedDescendant";
+                }
+            }
+
+            var reason = current.Reason ?? (summary.Failures > 0 ? "incompleteAssessment" : null);
+            var status = current.Empty && current.Reason == null ? "empty" :
+                reason == null && current.Files > 0 ? "eligible" : "retained";
+            results.Add(new(current.Path, current.Files, current.Eligible, current.Files - current.Eligible,
+                current.Bytes, current.Skipped, status, reason ?? (status == "retained" ? "noFiles" : null)));
+        }
+
+        results.Reverse();
         EnsureIdle(root);
-        return findings;
+        return new(findings, results, summary);
+    }
+
+    private static string Parent(string path) => Path.GetDirectoryName(path) is { Length: > 0 } parent ? parent : ".";
+
+    private static bool Hidden(FileSystemInfo item) => item.Name.StartsWith('.') || item.Attributes.HasFlag(FileAttributes.Hidden);
+
+    private sealed class Folder(string path)
+    {
+        internal readonly string Path = path;
+
+        internal bool Empty;
+
+        internal int Skipped;
+
+        internal int Files;
+
+        internal int Eligible;
+
+        internal long Bytes;
+
+        internal string? Reason;
     }
 
     private static void EnsureIdle(string root)
@@ -46,7 +154,7 @@ public static class LocalPhotoCleanup
             RepositoryOperations.HasState(root) ||
             (RepositoryOperations.Folder(root) is { } folder && LocalPhotoImportJournal.CheckFile(Path.Combine(folder, RepositoryOperations.Gate))))
         {
-            throw new IOException("Resolve pending imports or wait for repository operations before assessing cleanup.");
+            throw new IOException("Resolve pending imports or wait for repository operations before assessing source removal.");
         }
     }
 

@@ -112,7 +112,15 @@ public static class RepositoryMarker
 
         public void VisitOriginals(Action<InventoryFile> visit, Action<string, string> report)
         {
-            var inspected = false;
+            string? administrativeMessage = null;
+            if (RepositoryOperations.Folder(root) is { } admin)
+            {
+                foreach (var child in Directory.EnumerateDirectories(admin))
+                {
+                    report(Path.GetRelativePath(root, child), "Unexpected administrative directory. Review before continuing.");
+                }
+            }
+
             storage.VisitOriginals(file =>
             {
                 if ((file.Path == FileName && ReadMarker(root) != null) || (adopting && file.Path == Pending))
@@ -127,22 +135,22 @@ public static class RepositoryMarker
                         return;
                     }
 
-                    if (!inspected)
+                    if (administrativeMessage == null)
                     {
-                        inspected = true;
                         try
                         {
                             var state = PhotoRecovery.Inspect(root);
-                            report(file.Path, state.Blocked ?? (state.Active ? "Active writer. Repeat checks after completion."
-                                : "Pending batch. Use inspect-recovery before continuing."));
+                            administrativeMessage = state.Blocked ?? (state.Active ? "Active writer. Repeat checks after completion."
+                                : "Pending batch. Use inspect-recovery before continuing.");
                         }
                         catch (Exception exception) when (exception is InvalidDataException or IOException or
                             UnauthorizedAccessException or ArgumentException)
                         {
-                            report(file.Path, "Invalid or unexpected administrative state. Run inspect-recovery.");
+                            administrativeMessage = "Invalid or unexpected administrative state. Run inspect-recovery.";
                         }
                     }
 
+                    report(file.Path, administrativeMessage);
                     return;
                 }
 

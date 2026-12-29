@@ -6,7 +6,7 @@ namespace Smurfs.UI.Console.API.Verbs;
 /// Requests a read-only comparison of local originals and registered assets.
 /// </summary>
 [Verb("check-photos", HelpText = "Check the local photo repository against the signed-in catalog without modifying files.")]
-public sealed class CheckPhotos
+public sealed class CheckPhotos : PhotoReportOptions
 {
     /// <summary>
     /// Gets or sets whether to assess unpaired legacy data before adoption.
@@ -19,4 +19,28 @@ public sealed class CheckPhotos
     /// </summary>
     [Option("repository-root", HelpText = "Absolute local repository directory.")]
     public string? RepositoryRoot { get; set; }
+}
+
+/// <summary>
+/// Selects console presentation or a complete report in a new file.
+/// </summary>
+public abstract class PhotoReportOptions
+{
+    /// <summary>
+    /// Gets or sets the report encoding.
+    /// </summary>
+    [Option("format", Default = "text", HelpText = "text, csv or json (JSON Lines).")]
+    public string Format { get; set; } = "text";
+
+    /// <summary>
+    /// Gets or sets a new report file outside the source and repository.
+    /// </summary>
+    [Option("output", HelpText = "New report path outside the source and repository. Existing files are protected.")]
+    public string? Output { get; set; }
+
+    /// <summary>
+    /// Gets or sets the text detail selection.
+    /// </summary>
+    [Option("show", HelpText = "Text details: all or errors. Use duplicates for checks, eligible or retained for removal, conflicts or duplicates for preview/import.")]
+    public string? Show { get; set; }
 }

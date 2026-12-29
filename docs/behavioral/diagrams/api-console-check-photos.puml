@@ -24,7 +24,9 @@ else manifest received
   break invalid or ambiguous manifest
     Check --> Operator : Stop before scanning
   end
-  Check -> Disk : VisitOriginals
+  Command -> RepositoryMarker : Originals excludes validated identity
+  Check -> RepositoryMarker : VisitOriginals
+  RepositoryMarker -> Disk : VisitOriginals and separate administrative state
   Disk -> Files : Traverse repository without following links
   loop Each entry
     alt link, inaccessible entry or import artifact
@@ -35,7 +37,13 @@ else manifest received
     end
   end
   Check -> Check : Compare occupied paths, then unmatched bytes and missing paths
+  Check -> Check : Require independent registered-path verification for duplicate candidates
   Check -> Command : Findings and totals
-  Command --> Operator : JSON lines, exit 1 for discrepancies or incomplete check
+  Command -> PhotoReport : Report both paths and severity in text, CSV or JSON Lines
+  alt missing, changed, misplaced or incomplete
+    Command --> Operator : Exit 1 and review errors
+  else all originals verified
+    Command --> Operator : Exit 0 including extra-file warnings
+  end
 end
 @enduml

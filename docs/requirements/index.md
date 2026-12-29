@@ -211,7 +211,7 @@ The [uncertain date value](../structural/index.md#uncertain-calendar-dates) supp
 
 Keep catalog source IDs stable through local folder changes, renames and reconnection. Reject equal or nested source folders in either direction. Report existing conflicts without discarding bindings. Block affected imports and cleanup until corrected. Allow no default. Show effective configuration and credential presence without secrets. Local reset affects only the selected endpoint and preserves login, files, catalog and history.
 
-Group identical original bytes by full SHA-256 across paths. Store one verified copy and retain each distinct source occurrence with source identity, original relative path, filename and import time. Repeating the same occurrence adds nothing. Preserve distinct edited files. Future similarity suggestions require manual review.
+Group identical original bytes by full SHA-256 across paths. Store one verified copy and retain each distinct source occurrence with source identity, original relative path, filename and import time. Repeating the same occurrence adds nothing. Preserve distinct edited files. Assess removal only for visible, single-link files with matching provenance and independently verified managed bytes. Report per-directory retained and eligible counts and logical savings. Require complete traversal and eligible contents for whole-directory assessment. Report empty directories separately. Never delete or infer deletion from absence. Future similarity suggestions require manual review.
 
 ### FR-050 Import originals with their filenames
 
@@ -251,7 +251,7 @@ Allow [read-only recovery inspection](../behavioral/api-console.md#inspect-recov
 
 #### RR-003 Verify and recover the family archive
 
-Identify missing, unregistered, misplaced or changed originals without modifying them. Recover a matched database and repository from independent backups and verify hashes and references. Retain a separately browsable family copy. Synchronization alone is insufficient.
+Report missing, misplaced, changed and inaccessible originals as errors. Warn about duplicates and unknown files without modifying them. A duplicate requires independent verification of the registered path and a complete scan before manual removal can be considered. Identify administrative and temporary artifacts separately. Recover a matched database and repository from independent backups and verify hashes and references. Retain a separately browsable family copy. Synchronization alone is insufficient.
 
 ### Supportability
 

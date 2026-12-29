@@ -46,7 +46,7 @@ The first local source is the default. **Inventory, import and cleanup now proce
 $selection = @('--source', 'Inbox', '--directory', '1973\Holiday in Italy')
 .\Smurfs.UI.Console.API.exe inventory-photos @selection
 .\Smurfs.UI.Console.API.exe import-photos @selection
-.\Smurfs.UI.Console.API.exe cleanup-photos @selection
+.\Smurfs.UI.Console.API.exe list-removable-photos @selection
 ```
 
 The event directory must exist beneath Inbox. The full path from Inbox is preserved for provenance. The directory selection does not change the managed destination. To include folders below the event, add `--recursive` to all three commands. Omit `--directory` for direct files in the source root.
@@ -70,10 +70,10 @@ Open **Photos** in the WebClient and select a managed photo. Compare its reposit
 To estimate how much space the source copies occupy, run the following command. It leaves every file and provenance record in place.
 
 ```powershell
-.\Smurfs.UI.Console.API.exe cleanup-photos
+.\Smurfs.UI.Console.API.exe list-removable-photos
 ```
 
-Read `potentialSavingsBytes` on the last line. Check [the status definitions](behavioral/api-console.md#assess-source-cleanup) before interpreting the total. The estimate does not check for a separate backup.
+Review the eligible paths, retained paths and potential savings. Use `--show eligible` for the complete candidate list. Verify an independent backup before manually removing anything. Check [the status definitions](behavioral/api-console.md#assess-source-cleanup) before interpreting the total. The estimate does not check for a separate backup.
 
 In a new shell, set the same API URL and repeat the preview and import. Sign in again if the login expired. For another folder, add a second name and select it with `inventory-photos --source Camera` or `import-photos --source Camera`. Use the following commands individually as needed. Changing a catalog name affects every client. Moving a folder only changes this profile.
 
@@ -107,7 +107,7 @@ Keep Terminal A open. If you close it, follow [Session recovery](#session-recove
 | Command | What it does | Needs the API? |
 | --- | --- | --- |
 | `dotnet $app --help` | Lists commands. Add `--help` after any verb for its options. | No |
-| `dotnet $app cleanup-photos` | Estimates potential savings for the default collection without deleting files. | Yes |
+| `dotnet $app list-removable-photos` | Estimates potential savings for the default collection without deleting files. | Yes |
 | `dotnet $app inventory-photos --source $source` | Inspects direct files and suggests destinations. Add `--recursive` for descendants. | No |
 | `dotnet $app inventory-photos --source $source --repository` | Compares the scan with managed originals. | Yes |
 | `dotnet $app login` | Saves a login for the selected API address. | Yes |
@@ -367,21 +367,21 @@ Both exit codes should be 0. The first run records the renamed occurrence and re
 Keep Terminal A open after importing all three sample files. Run this read-only assessment against the same source, catalog and repository.
 
 ```powershell
-dotnet $app cleanup-photos --source $source --recursive --source-id $collection --repository-root $root
+dotnet $app list-removable-photos --format json --source $source --recursive --source-id $collection --repository-root $root
 $LASTEXITCODE
 (Get-ChildItem -LiteralPath $source -File -Recurse | Measure-Object -Property Length -Sum).Sum
 ```
 
-Look at the last JSON line. Expect `eligible = 3`, `eligibleDuplicates = 1` and `failures = 0`. The two identical images occupy separate source paths. Both contribute to `potentialSavingsBytes`, which should equal the sum printed by PowerShell. All three source files remain in place.
+Review the directory records and the last JSON line. Expect `eligible = 3`, `eligibleDuplicates = 1` and `failures = 0`. The two identical images occupy separate source paths. Both contribute to `potentialSavingsBytes`, which should equal the sum printed by PowerShell. All three source files remain in place.
 
 To see why provenance matters, make one extra copy **in this disposable inbox only** and repeat the assessment.
 
 ```powershell
 Copy-Item -LiteralPath (Join-Path $source 'A\Photo.gif') -Destination (Join-Path $source 'Extra.gif') -ErrorAction Stop
-dotnet $app cleanup-photos --source $source --recursive --source-id $collection --repository-root $root
+dotnet $app list-removable-photos --format json --source $source --recursive --source-id $collection --repository-root $root
 ```
 
-Expect `Extra.gif` to show `notImported`. Its bytes match a managed photo, but the catalog has no occurrence for that path. The estimate stays the same. Leave the extra file for disposal with the lab. If you repeat earlier exercises, use a fresh lab to restore the three-file example.
+Expect `Extra.gif` to show `notImported`. Its bytes match a managed photo, but the catalog has no occurrence for that path. The estimate stays the same. The source root is now retained. Each fully examined child containing only eligible photos still qualifies separately. Leave the extra file for disposal with the lab. If you repeat earlier exercises, use a fresh lab to restore the three-file example.
 
 ### Inspect the imported records in the WebClient
 
@@ -400,7 +400,7 @@ After the import succeeds, leave the same disposable API running. In Terminal A,
 
 ```powershell
 $check = Join-Path $lab 'integrity.jsonl'
-dotnet $app check-photos --repository-root $root > $check
+dotnet $app check-photos --repository-root $root --format json --output $check
 $LASTEXITCODE
 Get-Content -LiteralPath $check
 ```
@@ -417,7 +417,7 @@ dotnet $app check-photos --repository-root $trial
 $LASTEXITCODE
 ```
 
-Expect exit 1, two verified originals and one `duplicate` at `Extra.gif`. The console leaves the extra file in place. See [integrity results](behavioral/api-console.md#check-photo-repository-integrity) for the other statuses. Keep using `$root` for the real exercise.
+Expect exit 0, two verified originals and one `duplicate` at `Extra.gif`. The console leaves the extra file in place. See [integrity results](behavioral/api-console.md#check-photo-repository-integrity) for the other statuses. Keep using `$root` for the real exercise.
 
 ### Relocate the tutorial original
 
@@ -461,7 +461,7 @@ dotnet $app relocate-photo --asset-id $assetId --repository-root $root
 dotnet $app check-photos --repository-root $root
 ```
 
-Expect `relocated`, exit 0 and then `current`. Refresh the tutorial original in the WebClient. The recorded path still shows `UnknownYear` and the current managed path now shows `1973`. The integrity check now exits 1 because the previous copy remains under `UnknownYear`. This is intentional. See [verified relocation](behavioral/api-console.md#relocate-a-photo-original) for recovery and review.
+Expect `relocated`, exit 0 and then `current`. Refresh the tutorial original in the WebClient. The recorded path still shows `UnknownYear` and the current managed path now shows `1973`. The integrity check now warns about the retained copy under `UnknownYear` and exits 0 if all originals verify. Run `check-photos --show duplicates` to compare both paths. See [verified relocation](behavioral/api-console.md#relocate-a-photo-original) for recovery and review.
 
 ### Resume an interrupted import
 

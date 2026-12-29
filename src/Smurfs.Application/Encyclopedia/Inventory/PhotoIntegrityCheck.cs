@@ -20,18 +20,40 @@ public interface IPhotoIntegritySource
 /// Reports a physical file or absent catalog entry, including the expected location of recognized bytes.
 /// </summary>
 public sealed record PhotoIntegrityFinding(string Status, string Path, Guid? PhotoAssetId = null,
-    string? ExpectedPath = null, long? SizeBytes = null, string? Sha256 = null, string? Error = null);
+    string? ExpectedPath = null, long? SizeBytes = null, string? Sha256 = null, string? Error = null, bool RemovalCandidate = false)
+{
+    /// <summary>
+    /// Distinguishes verified files from surplus content and integrity failures.
+    /// </summary>
+    public string Severity => Status switch
+    {
+        "verified" => "info",
+        "duplicate" or "unregistered" => "warning",
+        _ => "error"
+    };
+}
 
 /// <summary>
 /// Separates content and location discrepancies from incomplete checks.
 /// </summary>
 public sealed record PhotoIntegritySummary(int Registered, int Verified, int Missing, int Changed,
-    int Misplaced, int Duplicates, int Unregistered, int Failures);
+    int Misplaced, int Duplicates, int Unregistered, int Failures, int RecoveryArtifacts = 0)
+{
+    /// <summary>
+    /// Counts errors independently of extra files.
+    /// </summary>
+    public int Errors => Missing + Changed + Misplaced + Failures;
+
+    /// <summary>
+    /// Counts files requiring review without invalidating verified originals.
+    /// </summary>
+    public int Warnings => Duplicates + Unregistered;
+}
 
 /// <summary>
 /// Compares all catalog originals with a single read-only traversal of the local repository.
 /// </summary>
-public sealed class PhotoIntegrityCheck(IPhotoIntegritySource source, IPhotoChecksumCalculator checksums)
+public sealed class PhotoIntegrityCheck(IPhotoIntegritySource source, IPhotoChecksumCalculator checksums, Action? progress = null)
 {
     /// <summary>
     /// Validates the manifest first, then hashes each readable file once and reconciles both directions.
@@ -56,18 +78,29 @@ public sealed class PhotoIntegrityCheck(IPhotoIntegritySource source, IPhotoChec
 
         var files = new Dictionary<string, (long Size, string Hash)>(StringComparer.OrdinalIgnoreCase);
         var unavailable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        int failures = 0, verified = 0, missing = 0, changed = 0, misplaced = 0, duplicates = 0, unregistered = 0;
+        int artifacts = 0, failures = 0, verified = 0, missing = 0, changed = 0, misplaced = 0, duplicates = 0, unregistered = 0;
 
         void Report(string path, string error)
         {
             var relative = path.Replace(Path.DirectorySeparatorChar, '/');
             failures++;
             unavailable.Add(relative);
-            emit(new("error", relative, Error: error));
+            var name = Path.GetFileName(relative);
+            var recovery = relative.StartsWith(".smurfs/", StringComparison.OrdinalIgnoreCase) ||
+                relative.Equals(".smurfs-import.json", StringComparison.OrdinalIgnoreCase) ||
+                relative.Equals(".smurfs-import.lock", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith(".smurfs-", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
+            if (recovery)
+            {
+                artifacts++;
+            }
+
+            emit(new(recovery ? "recovery" : "error", relative, Error: error));
         }
 
         source.VisitOriginals(file =>
         {
+            progress?.Invoke();
             var path = file.Path.Replace(Path.DirectorySeparatorChar, '/');
             if (files.ContainsKey(path))
             {
@@ -87,10 +120,11 @@ public sealed class PhotoIntegrityCheck(IPhotoIntegritySource source, IPhotoChec
         }, Report);
 
         var located = new HashSet<Guid>();
+        var verifiedAtPath = new HashSet<Guid>();
         var occupied = new HashSet<Guid>();
         foreach (var (path, file) in files)
         {
-            if (!byPath.TryGetValue(path, out var expected))
+            if (unavailable.Contains(path) || !byPath.TryGetValue(path, out var expected))
             {
                 continue;
             }
@@ -99,6 +133,7 @@ public sealed class PhotoIntegrityCheck(IPhotoIntegritySource source, IPhotoChec
             if (expected.FileSize == file.Size && string.Equals(expected.FileHash, file.Hash, StringComparison.OrdinalIgnoreCase))
             {
                 located.Add(expected.Id);
+                verifiedAtPath.Add(expected.Id);
                 verified++;
                 emit(new("verified", path, expected.Id, expected.RelativePath, file.Size, file.Hash));
             }
@@ -112,7 +147,7 @@ public sealed class PhotoIntegrityCheck(IPhotoIntegritySource source, IPhotoChec
 
         foreach (var (path, file) in files)
         {
-            if (byPath.ContainsKey(path))
+            if (unavailable.Contains(path) || byPath.ContainsKey(path))
             {
                 continue;
             }
@@ -130,7 +165,8 @@ public sealed class PhotoIntegrityCheck(IPhotoIntegritySource source, IPhotoChec
             else
             {
                 duplicates++;
-                emit(new("duplicate", path, match.Id, match.RelativePath, file.Size, file.Hash));
+                emit(new("duplicate", path, match.Id, match.RelativePath, file.Size, file.Hash,
+                    RemovalCandidate: verifiedAtPath.Contains(match.Id) && failures == 0));
             }
         }
 
@@ -145,6 +181,6 @@ public sealed class PhotoIntegrityCheck(IPhotoIntegritySource source, IPhotoChec
             }
         }
 
-        return new(manifest.Count, verified, missing, changed, misplaced, duplicates, unregistered, failures);
+        return new(manifest.Count, verified, missing, changed, misplaced, duplicates, unregistered, failures, artifacts);
     }
 }
