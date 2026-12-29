@@ -20,7 +20,7 @@ alt missing credentials
   CLI --> Operator : Exit 1 before scanning
 else credentials available
   CLI -> Client : UseAccessToken
-  CLI -> Command : RunRepositoryAsync
+  CLI -> Command : PreviewAsync
   Command -> Preview : RunAsync with optional source ID
   opt local root configured
     Preview -> Disk : Validate source separation
@@ -30,7 +30,7 @@ else credentials available
   Preview -> Client : Find originals by distinct digest
   loop At most 500 digests per request
     Client -> API : POST by-hashes
-    API --> Client : Registered matches and expected folders for unique active photos
+    API --> Client : Registered matches and accepted placement for unique active photos
   end
   loop Source files in scan order
     alt matching digest with inconsistent size
@@ -64,7 +64,8 @@ else credentials available
     CLI --> Operator : Exit 1 without a partial plan
   else all reads complete
     Preview --> Command : Ordered entries and totals
-    Command --> Operator : JSON lines, exit 1 if any failures
+    Command -> InventoryReport : Report accepted evidence and placement conflicts
+    Command --> Operator : Text, CSV or JSON Lines and exit status
   end
 end
 @enduml

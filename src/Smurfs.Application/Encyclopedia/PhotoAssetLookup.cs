@@ -17,6 +17,12 @@ public sealed record PhotoAssetDto(Guid Id, DateTimeOffset CreatedAt, string Rel
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ExpectedFolder { get; init; }
+
+    /// <summary>
+    /// Gets the accepted evidence and desired folder for a uniquely owned catalog match.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RegisteredPhotoPlacement? Placement { get; init; }
 }
 
 /// <summary>
@@ -111,7 +117,10 @@ public sealed class PhotoAssetLookup(IUnitOfWorkFactory factory) :
             .Select(asset => Map(asset) with
             {
                 ExpectedFolder = placements.TryGetValue(asset.Id, out var placement)
-                    ? ManagedPhotoPath.Folder(placement.Year, placement.Folder) : null
+                    ? ManagedPhotoPath.Folder(placement.CaptureDate?.ConfirmedYear, placement.DesiredSubfolder) : null,
+                Placement = placement == null ? null : new RegisteredPhotoPlacement(
+                    new AcceptedPhotoCapture(placement.DateTaken, EncyclopediaExport.CaptureDateRow.FromVersion(placement),
+                        placement.UtcOffset, placement.DateTakenEvidence), placement.DesiredSubfolder, asset.RelativePath)
             }).ToArray();
     }
 

@@ -65,7 +65,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Contains("Inbox (default)", add.Output);
             var collection = Assert.Single(await _client.ListPhotoSourcesAsync());
             Assert.NotEqual(Guid.Empty, collection.Id);
-            var preview = await RunConfiguredAsync(lab, "inventory-photos");
+            var preview = await RunConfiguredAsync(lab, "inventory-photos", "--format", "json");
             Assert.True(preview.Exit == 0, preview.Error);
             Assert.Contains(collection.Id.ToString(), preview.Output);
             Assert.Contains("\"localStatus\":\"available\"", preview.Output);
@@ -78,7 +78,7 @@ public sealed partial class PhotoAssetApiTests
             var occurrence = Assert.Single(await _client.GetPhotoImportSourcesAsync(asset!.Id));
             Assert.Equal(collection.Id, occurrence.SourceId);
             Assert.Equal("Inbox", occurrence.SourceName);
-            var after = await RunConfiguredAsync(lab, "inventory-photos", "--source", "Inbox");
+            var after = await RunConfiguredAsync(lab, "inventory-photos", "--format", "json", "--source", "Inbox");
             Assert.True(after.Exit == 0, after.Error);
             Assert.Contains("\"localStatus\":\"verified\"", after.Output);
 
@@ -96,7 +96,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(second.Exit == 0, second.Error);
             Assert.Equal(0, (await RunConfiguredAsync(lab, "set-default-source", "--name", "Other")).Exit);
             Assert.Contains("Other (default)", (await RunConfiguredAsync(lab, "inspect-configuration")).Output);
-            Assert.Contains("\"files\":0", (await RunConfiguredAsync(lab, "inventory-photos")).Output);
+            Assert.Contains("\"files\":0", (await RunConfiguredAsync(lab, "inventory-photos", "--format", "json")).Output);
             Assert.Equal(2, (await RunConfiguredAsync(lab, "import-photos", "--source", "unknown")).Exit);
             Assert.Equal(1, (await RunConfiguredAsync(lab, "add-source", "--name", "Overlap", "--folder", root)).Exit);
             Assert.Equal(2, (await _client.ListPhotoSourcesAsync()).Count);

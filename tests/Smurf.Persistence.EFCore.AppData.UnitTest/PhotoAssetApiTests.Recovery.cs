@@ -139,15 +139,16 @@ public sealed partial class PhotoAssetApiTests
             var target = Path.Combine(root, "Originals/2020/Scan.tif");
             var bytes = File.ReadAllBytes(source);
             File.WriteAllText(source, "changed");
-            Assert.Equal(1, (await ImportAsync(options, _client)).Exit);
+            Assert.Equal(4, (await ImportAsync(options, _client)).Exit);
             File.WriteAllBytes(source, bytes);
             File.Delete(target);
-            Assert.Equal(1, (await ImportAsync(options, _client)).Exit);
+            Assert.Equal(4, (await ImportAsync(options, _client)).Exit);
             Assert.False(File.Exists(target));
             Assert.Equal(saved, File.ReadAllText(checkpoint));
             File.WriteAllText(checkpoint, saved.Replace("Scan.tif", "Changed.tif"));
             Assert.Throws<InvalidDataException>(() => storage.OpenJournal(options.Source, _sourceId, _http.BaseAddress!));
             File.WriteAllText(checkpoint, "{");
+            Assert.Equal(4, (await ImportAsync(options, _client)).Exit);
             Assert.Throws<InvalidDataException>(() => storage.OpenJournal(options.Source, _sourceId, _http.BaseAddress!));
             Assert.Equal("{", File.ReadAllText(checkpoint));
             Assert.Null(await _client.FindPhotoRegistrationAsync(Assert.Single(handler.Operations)));

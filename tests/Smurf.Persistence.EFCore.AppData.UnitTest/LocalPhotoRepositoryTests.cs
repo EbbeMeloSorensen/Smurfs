@@ -82,7 +82,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
         foreach (var root in new[] { "relative", missing, file, _source.FullName, _lab.FullName, nested.FullName })
         {
             var run = await RunConsoleAsync(root);
-            Assert.Equal(1, run.Exit);
+            Assert.Equal(root == missing || root == file ? 1 : 2, run.Exit);
             Assert.Empty(run.Output);
             Assert.NotEmpty(run.Error);
         }
@@ -287,7 +287,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
     }
 
     private Task<(int Exit, string Output, string Error)> RunConsoleAsync(string root, params string[] arguments) =>
-        RunVerbAsync("inventory-photos", root, arguments);
+        RunVerbAsync("inventory-photos", root, ["--format", "json", .. arguments]);
 
     private async Task<(int Exit, string Output, string Error)> RunVerbAsync(string verb, string root, params string[] arguments)
     {

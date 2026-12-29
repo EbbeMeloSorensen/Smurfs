@@ -253,7 +253,7 @@ internal sealed partial class ApiConsole(
             await ValidateCollectionAsync(options.CollectionName, id);
         }
 
-        return await PhotoInventoryCommand.RunRepositoryAsync(options.Source, options.SourceId, api, output, error, options.RepositoryRoot, options.Selection);
+        return await PhotoInventoryCommand.PreviewAsync(options, api, output, error);
     });
 
     public Task<int> ListAsync(ListOptions options) => RunAuthenticatedAsync(async () =>

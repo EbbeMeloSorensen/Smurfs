@@ -7,12 +7,26 @@ namespace Smurfs.Infrastructure.Photos;
 /// </summary>
 public sealed class FileSystemPhotoInventorySource(PhotoSourceSelection? selection = null) : IPhotoInventorySource
 {
+    /// <summary>
+    /// Gets the number of directories enumerated, including the selected directory.
+    /// </summary>
+    public int ScannedDirectories { get; private set; }
+
+    /// <summary>
+    /// Gets the number of immediate child directories excluded by nonrecursive selection.
+    /// </summary>
+    public int SkippedDirectories { get; private set; }
+
     /// <inheritdoc />
     public void Visit(string source, Action<InventoryFile> visit, Action<string, string> report) =>
-        VisitTree(source, visit, report, true, selection ?? new PhotoSourceSelection());
+        VisitTree(source, visit, report, true, selection ?? new PhotoSourceSelection(), skipped =>
+        {
+            ScannedDirectories++;
+            SkippedDirectories += skipped;
+        });
 
     internal static void VisitTree(string source, Action<InventoryFile> visit, Action<string, string> report,
-        bool rejectAllReparsePoints, PhotoSourceSelection? selection = null)
+        bool rejectAllReparsePoints, PhotoSourceSelection? selection = null, Action<int>? directoryVisited = null)
     {
         var root = new DirectoryInfo(source);
         var pending = new Stack<DirectoryInfo>();
@@ -37,6 +51,7 @@ public sealed class FileSystemPhotoInventorySource(PhotoSourceSelection? selecti
 
                 // Visit files first, then pop child folders in ordinal name order.
                 var entries = directory.GetFileSystemInfos().OrderBy(entry => entry.Name, StringComparer.Ordinal).ToArray();
+                directoryVisited?.Invoke(selection?.Recursive == false ? entries.OfType<DirectoryInfo>().Count() : 0);
                 if (selection?.Recursive != false)
                 {
                     foreach (var child in entries.OfType<DirectoryInfo>().Reverse())

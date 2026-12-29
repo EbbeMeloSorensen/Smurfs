@@ -52,14 +52,14 @@ public sealed partial class PhotoAssetApiTests
                 return JsonSerializer.Deserialize<JsonElement>(result.Output.Trim().Split('\n')[^1]);
             }
 
-            var offline = await Summary("inventory-photos", "--recursive", "--source", source.FullName);
+            var offline = await Summary("inventory-photos", "--format", "json", "--recursive", "--source", source.FullName);
             Assert.Equal(3, offline.GetProperty("files").GetInt32());
             Assert.Equal(102, offline.GetProperty("totalBytes").GetInt32());
             Assert.Equal(2, offline.GetProperty("uniqueFiles").GetInt32());
             Assert.Equal(1, offline.GetProperty("duplicateGroups").GetInt32());
             Assert.Equal(34, offline.GetProperty("duplicateBytes").GetInt32());
             Assert.False(offline.TryGetProperty("repository", out _));
-            var preview = (await Summary("inventory-photos", "--recursive")).GetProperty("repository");
+            var preview = (await Summary("inventory-photos", "--format", "json", "--recursive")).GetProperty("repository");
             Assert.Equal(id, preview.GetProperty("sourceId").GetGuid());
             Assert.Equal(2, preview.GetProperty("proposedAssets").GetInt32());
             Assert.Equal(1, preview.GetProperty("destinationCollisions").GetInt32());

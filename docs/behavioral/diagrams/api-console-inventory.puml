@@ -9,7 +9,7 @@ participant MetadataExtractor as Library
 participant Sha256PhotoChecksumCalculator as Hash
 participant InventoryPreview as Preview
 Operator -> CLI : inventory-photos --source folder [--directory child] [--recursive]
-CLI -> Inventory : Run(folder, emit, report) with local adapters
+CLI -> Inventory : Run with selection, placement policy and progress
 Inventory -> Source : Visit(folder, inspect, report)
 Source -> PhotoSourceSelection : Check child path and ancestors from source root
 loop Direct files, then descendants only if recursive
@@ -27,7 +27,8 @@ loop Direct files, then descendants only if recursive
     Inventory -> Preview : Add file, metadata and digest
     Preview --> Inventory : First occurrence and suggested path
     Inventory -> CLI : Emit inventory entry
-    CLI --> Operator : JSON line
+    CLI -> InventoryReport : Account for each occurrence and proposed asset
+    InventoryReport -> PhotoReport : Text findings or complete CSV and JSON Lines rows
   else Failed enumeration or skipped link
     Source -> Inventory : Report(path, message)
     Inventory -> CLI : Report diagnostic
@@ -35,5 +36,8 @@ loop Direct files, then descendants only if recursive
   end
 end
 Inventory --> CLI : InventorySummary
-CLI --> Operator : JSON summary and exit code
+CLI -> InventoryReport : Summarize checks, counts and completion
+InventoryReport -> PhotoReport : Write final record
+CLI -> PhotoReport : Publish staged file or flush stdout
+CLI --> Operator : Exit code
 @enduml

@@ -6,8 +6,10 @@ namespace Smurfs.Application.Encyclopedia.Inventory;
 /// Coordinates a read-only scan and reports each result as it becomes available.
 /// </summary>
 public sealed class PhotoInventory(IPhotoInventorySource source, IPhotoMetadataReader reader,
-    IPhotoChecksumCalculator checksums)
+    IPhotoChecksumCalculator checksums, PhotoPlacementPolicy? policy = null, Action<long>? progress = null)
 {
+    internal PhotoPlacementPolicy Policy { get; } = policy ?? PhotoPlacementPolicy.Default;
+
     /// <summary>
     /// Returns totals for the scan, including files whose metadata could not be read.
     /// </summary>
@@ -20,7 +22,7 @@ public sealed class PhotoInventory(IPhotoInventorySource source, IPhotoMetadataR
         long files = 0;
         long bytes = 0;
         var failures = 0;
-        var preview = new InventoryPreview(planDestinations);
+        var preview = new InventoryPreview(planDestinations, Policy);
 
         void Report(string path, string message)
         {
@@ -60,6 +62,7 @@ public sealed class PhotoInventory(IPhotoInventorySource source, IPhotoMetadataR
                 Report(file.Path, "Could not read image metadata.");
             }
 
+            progress?.Invoke(files + 1);
             emit(preview.Add(file, metadata, sha256));
             files++;
             bytes += file.SizeBytes;
@@ -88,6 +91,17 @@ public sealed record InventoryEntry(string Path, string FileName, long SizeBytes
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LocalStatus { get; init; }
+
+    /// <summary>
+    /// Gets the accepted preview decision, when the catalog and source provide enough information.
+    /// </summary>
+    [JsonIgnore]
+    public PhotoPlacementDecision? Decision { get; init; }
+
+    /// <summary>
+    /// Gets whether a proposed filename needed a collision suffix.
+    /// </summary>
+    public bool Collision { get; init; }
 }
 
 /// <summary>

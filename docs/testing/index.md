@@ -110,6 +110,8 @@ The [capture search](../behavioral/http-api.md#search-photos-by-capture-date) te
 
 ## P04 shared placement
 
+IT-183 and IT-184 exercise [inventory reports](../behavioral/api-console.md#inventory-reports) for empty, mixed and 1,001-file selections, including Unicode, CSV escaping, formula safety, progress separation and cancellation.
+
 IT-182 checks [pending relocations](../behavioral/http-api.md#review-pending-relocations) before pagination, same-year refinement, uncertain spans, folder changes, historical reads and stale saves. WT-100 through WT-102 cover folder validation, drafts after conflicts, explicit clearing and returning to filtered results.
 
 IT-181 exercises [photo catalog recovery](../behavioral/http-api.md#photo-catalog-recovery) on isolated SQLite for Photos and Entire. Verify both restore purposes, omitted and cleared folders, invalid references, receipt lookup and physical file preservation. Repeat migration against disposable PostgreSQL before release.

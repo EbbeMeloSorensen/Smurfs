@@ -75,6 +75,9 @@ component "Smurfs.Persistence.API" as Adapter {
   class SmurfsApiClient
 }
 component "Smurfs.UI.Console.API" as CLI {
+  class PhotoReport
+  class InventoryReport
+  enum PhotoExit
   class InventoryPhotos
   class PhotoSourceOptions
   class ImportPhotos
@@ -83,6 +86,20 @@ component "Smurfs.UI.Console.API" as CLI {
   class Program
   class "PhotoInventoryCommand" as Command
 }
+Command ..> PhotoReport
+Command ..> InventoryReport
+Command ..> PhotoExit
+Command ..> PhotoPlacementPolicy
+InventoryReport --> PhotoReport
+InventoryReport --> InventoryPhotos
+InventoryReport --> PhotoPlacementPolicy
+InventoryReport ..> InventoryEntry
+InventoryReport ..> InventorySummary
+InventoryReport ..> FS
+PhotoReport ..> ManagedPhotoPath
+PhotoAssetDto ..> RegisteredPhotoPlacement
+InventoryEntry ..> PhotoPlacementDecision
+PhotoInventory --> PhotoPlacementPolicy
 InventoryPhotos --|> PhotoSourceOptions
 PhotoSourceOptions ..> PhotoSourceSelection
 Command ..> PhotoSourceSelection
@@ -235,8 +252,8 @@ PhotoInventory ..> InventorySummary
 InventoryEntry --> PhotoMetadata
 Program ..> Command
 Command ..> PhotoInventory : runs
-Command ..> InventoryEntry : serializes
-Command ..> InventorySummary : serializes
+Command ..> InventoryEntry : forwards
+Command ..> InventorySummary : forwards
 Command ..> FS : creates
 Command ..> Reader : creates
 Command ..> LocalPhotoRepository : creates when configured

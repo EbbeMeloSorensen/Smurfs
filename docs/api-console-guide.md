@@ -58,7 +58,7 @@ Check the folder and preview the proposed destinations before copying anything.
 .\Smurfs.UI.Console.API.exe inventory-photos
 ```
 
-Look for `localStatus` in the preview. A free destination shows `available`. After import, preview again to see `verified` for a matching original. When the preview looks right, import and check the originals.
+The default preview is a text summary. Run `inventory-photos --format json` to inspect `localStatus` or see [inventory reports](behavioral/api-console.md#inventory-reports) for Excel export. A free destination shows `available`. After import, preview again to see `verified` for a matching original. When the preview looks right, import and check the originals.
 
 ```powershell
 .\Smurfs.UI.Console.API.exe import-photos
@@ -135,11 +135,11 @@ $gif[16] = 0
 $lab
 ```
 
-Keep a note of the printed `$lab` path in case you reopen the terminal. Save the report **outside the scanned directory**. The console writes one JSON object per line, followed by a summary. Read the exit code immediately after the command. Zero means success.
+Keep a note of the printed `$lab` path in case you reopen the terminal. Save the report **outside the scanned directory**. Select JSON Lines explicitly and use a fresh filename for each export. Read the exit code immediately after the command. Zero means success.
 
 ```powershell
 $report = Join-Path $lab 'offline.jsonl'
-dotnet $app inventory-photos --source $source --recursive > $report
+dotnet $app inventory-photos --source $source --recursive --format json --output $report
 $LASTEXITCODE
 $rows = @(Get-Content -LiteralPath $report | ForEach-Object { $_ | ConvertFrom-Json })
 $rows[0..2] | Format-Table path, duplicateOf, suggestedDestination
@@ -254,7 +254,7 @@ if (Test-Path -LiteralPath $idFile -PathType Leaf) {
     }
     $collection.ToString() | Set-Content -LiteralPath $idFile -ErrorAction Stop
 }
-$preview = @('inventory-photos', '--source', $source, '--recursive', '--repository', '--source-id', $collection.ToString())
+$preview = @('inventory-photos', '--format', 'json', '--source', $source, '--recursive', '--repository', '--source-id', $collection.ToString())
 $before = @(dotnet $app @preview | ForEach-Object { $_ | ConvertFrom-Json })
 $before[-1].repository | Format-List
 ```
@@ -613,11 +613,11 @@ dotnet $app inventory-photos --source "D:\Images" --repository --source-id $coll
 
 ## Read the results
 
-The final JSON line contains totals. All preceding lines represent files. `duplicateOf` compares files within this scan. `repository.status` compares them with managed assets. `sourceRecorded` answers whether this collection and path have already supplied that asset. Blank means the check was skipped.
+For `inventory-photos`, choose `--format json` to use these fields. The final JSON line contains totals and a completion flag. Earlier records describe files or additional errors. Only accept an export when `completed` is true and the command exits 0. `duplicateOf` compares files within this scan. `repository.status` compares them with managed assets. `sourceRecorded` answers whether this collection and path have already supplied that asset. Blank means the check was skipped.
 
 | Field or status | How to interpret it |
 | --- | --- |
-| `repository.expectedFolder` | Folder derived from the accepted catalog date. Compare it with the current location using `repository.relocationPending`. |
+| `repository.expectedFolder` | Folder derived from the accepted catalog date and descriptive folder. Compare it with the current location using `repository.relocationPending`. |
 | `metadata.status` | `read` or `partial` can produce a suggested path. Inspect incomplete metadata before accepting the year. |
 | `registered` | Digest and size match. Verify the actual managed file before relying on it. |
 | `new` | A destination is proposed. No file or registration is created. |
@@ -633,6 +633,8 @@ The final JSON line contains totals. All preceding lines represent files. `dupli
 | Symptom | What to check |
 | --- | --- |
 | HTTP 415 followed by `-ContentType` being unrecognized | PowerShell sent the request before reading the JSON parameters. For login, paste the complete block from [step 4](#4-sign-in-and-try-the-catalog) again. For registration, check the operation ID before retrying with the existing `$body`. |
+| Exit code 4 | Preserve the import journal and verify the original selection, catalog and files before retrying. |
+| Exit code 3 | The operator cancelled. Restart an inventory or repeat the original import command. |
 | Exit code 2 | Run the verb with `--help`. Check quoting and `inspect-configuration`. In an explicit folder preview, `--source-id` requires `--repository`. |
 | Exit code 1 with a report | Read the diagnostics and the summary's `failures` and `sizeMismatches`. Some source files may have been inaccessible. |
 | Exit code 1 with no report | Check the API address, availability, login and token. A failed catalog request suppresses the incomplete plan. |

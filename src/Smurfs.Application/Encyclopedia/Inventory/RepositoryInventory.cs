@@ -39,7 +39,7 @@ public sealed record RepositoryTotals(Guid? SourceId, int RegisteredAssets, int 
 /// Plans a read-only inventory against registered assets. No rows are emitted until all API reads succeed.
 /// </summary>
 public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventoryCatalog? catalog,
-    IPhotoRepositoryStorage? storage = null)
+    IPhotoRepositoryStorage? storage = null, Action<int, int>? progress = null)
 {
     /// <summary>
     /// Preserves source traversal and duplicate ordering, using the registered destination for matching bytes.
@@ -96,7 +96,9 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
         for (var index = 0; index < rows.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            progress?.Invoke(index, rows.Count);
             var row = rows[index];
+            var decision = row.Decision;
             RepositoryMatch match;
             string? destination = null;
             string? localStatus = null;
@@ -106,6 +108,8 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
             }
             else if (matches.TryGetValue(hash, out var asset))
             {
+                decision = asset.Placement == null || !ManagedPhotoPath.IsValid(asset.RelativePath)
+                    ? null : inventory.Policy.Decide(row.Metadata, asset.Placement with { RelativePath = asset.RelativePath });
                 if (asset.FileSize != row.SizeBytes)
                 {
                     report(row.Path, "Registered size disagrees with the source. Reconcile this asset before import.");
@@ -191,6 +195,8 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
             {
                 SuggestedDestination = destination,
                 Repository = catalog == null ? null : match,
+                Decision = decision,
+                Collision = match.DestinationCollision,
                 LocalStatus = localStatus
             };
         }
@@ -212,7 +218,7 @@ public sealed class RepositoryInventory(PhotoInventory inventory, IPhotoInventor
         HashSet<string> reserved, bool reuseVerified, CancellationToken cancellationToken, RegisterPhoto.Command? pending = null)
     {
         var collision = false;
-        foreach (var candidate in PhotoPlacementPolicy.Default.Decide(row.Metadata).Candidates(row.FileName, hash))
+        foreach (var candidate in inventory.Policy.Decide(row.Metadata).Candidates(row.FileName, hash))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (reserved.Add(candidate) &&

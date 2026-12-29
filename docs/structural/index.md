@@ -115,7 +115,7 @@ The [integrity check](../behavioral/api-console.md#check-photo-repository-integr
 
 ## Offline photo inventory
 
-PhotoPlacementPolicy resolves source evidence into AcceptedPhotoCapture and a PhotoPlacementDecision. RegisteredPhotoPlacement separates accepted knowledge from the current physical path. ManagedPhotoPath validates portable components and generates deterministic candidates. Until desired folders are versioned, relocation and the WebClient preserve the folder in the registered path.
+PhotoPlacementPolicy resolves source evidence into AcceptedPhotoCapture and a PhotoPlacementDecision. RegisteredPhotoPlacement separates accepted knowledge from the current physical path. ManagedPhotoPath validates portable components and generates deterministic candidates. The current photo version determines its desired folder. Batched asset lookups provide accepted capture information for uniquely linked originals. InventoryReport derives presentation and totals from each decision. PhotoReport handles [report formats and publication](../behavioral/api-console.md#inventory-reports), including exclusive staging and spreadsheet protection.
 
 InventoryPhotos, ImportPhotos and CleanupPhotos share PhotoSourceOptions. PhotoSourceSelection validates the relative starting folder, controls recursion and scopes import recovery. FileSystemPhotoInventorySource keeps the collection root for emitted paths. Repository integrity checks continue to traverse the whole repository.
 

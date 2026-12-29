@@ -45,7 +45,7 @@ The console stores paths, names and IDs per API URL under `%LOCALAPPDATA%\Smurfs
 
 ## Placement policy
 
-The shared policy supports an optional four-digit year, one descriptive folder and an independent dating explanation. These are policy inputs in P04. The console does not yet expose the batch options. Current imports still choose a flat year folder for new files. Selecting a source directory never sets the destination folder.
+The shared policy supports an optional four-digit year, one descriptive folder and an independent dating explanation. Use `--year YYYY`, `--subfolder NAME` and `--date-evidence TEXT` independently on `inventory-photos`. The current import command does not yet accept these options. Current imports still choose a flat year folder for new files. Selecting a source directory never sets the destination folder.
 
 | Input for a new original | Accepted capture information |
 | --- | --- |
@@ -72,7 +72,27 @@ dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\
 
 Use `-s` or `--source` to select an existing folder. The command opens files for reading and detects formats from their contents with MetadataExtractor. It lists sidecars and unknown formats too. It streams the entire contents of each readable file for SHA-256. It never copies, renames or registers files. Reading a cloud placeholder may trigger a download by the local sync client. Save redirected output outside the scanned tree. Treat reports as private because they can include GPS coordinates and filenames.
 
-Standard output contains one JSON object per line, followed by a summary. Paths are relative to the source with native separators. With recursion enabled, each folder lists its files first, followed by its subfolders depth-first. Both use ordinal name order. Example for a single file on Windows:
+### Inventory reports
+
+The default text preview shows the selected folder, recursion, checks performed, scanned and skipped directories, up to 12 findings and totals. `--show all` prints each file. Use `--show conflicts`, `--show duplicates` or `--show errors` for a focused review. Import and the other photo commands retain their existing report formats. Filters affect text details only.
+
+```powershell
+dotnet $app inventory-photos --source Inbox --directory "1973\Holiday in Italy" --year 1973 --subfolder "Holiday in Italy" --date-evidence "Album page 4" --show conflicts
+dotnet $app inventory-photos --source Inbox --format csv --output "D:\Reports\inbox.csv"
+dotnet $app inventory-photos --source Inbox --format json --output "D:\Reports\inbox.jsonl"
+```
+
+**Protect the report.** Use a new filename in an existing local directory outside the source and managed repository. The command stages output in that directory and publishes the file after the summary. Existing reports are never replaced. Avoid shell redirection into either tree. Reports can include names, location coordinates, absolute source paths and dating notes. Keep them private.
+
+**Excel.** Choose `--format csv` and open the UTF-8 file using a comma delimiter. Fields containing quotes and commas are quoted. Text beginning with a spreadsheet formula marker receives an apostrophe. Prefer JSON Lines for exact strings. Both exports include every file, regardless of `--show`. Filter `recordType` for `file`, `error` (additional diagnostics) or `summary`. Nested CSV columns use dotted names. Calendar bounds are JSON inside a cell.
+
+**Interpretation.** Compare `metadata.originalDateText` and `metadata.captureYear` with `suppliedYear` and `accepted`. Review `embeddedYearConflict`, `catalogYearConflict` and `catalogFolderConflict` separately. A conflicting source date is a warning. A catalog match retains its registered path and accepted evidence. When active ownership is unavailable, the accepted placement remains unknown. Review `action`, `registeredPath`, `expectedFolder`, `suggestedDestination` and `message`. The proposal reflects scan time only. Never assume a supplied preview override will be used by the current import command.
+
+**Counts.** `recognized` includes readable and partial images. `metadataProblems` can overlap that count. `proposedAssets` and `additionalBytes` count proposed distinct originals once. Unchecked comparisons are identified by `catalogChecked`, `physicalChecked` and `provenanceChecked`. Only use `repository.recordedSources` and `newOccurrences` when provenance was checked. The latter includes proposed originals. `repository.newSources` counts new occurrences of registered assets only. `missing` and `changed` count affected occurrences when comparing registered originals on disk.
+
+**Automation.** Scan progress every 100 files, comparison progress on large selections and diagnostics go to standard error. Require a final summary with `completed=true` and exit 0. Exit 1 indicates an operational or integrity failure, 2 invalid usage and 3 operator cancellation. Restart a cancelled inventory from the beginning. A running hash may finish first. Import also returns 4 for corrupt or incompatible recovery state. Preserve the journal and reconcile the original selection before retrying.
+
+With `--format json`, standard output contains one JSON object per line, followed by a summary unless `--output` selects a file. Paths are relative to the source with native separators. With recursion enabled, each folder lists its files first, followed by its subfolders depth-first. Both use ordinal name order. Selected fields for a single file on Windows follow.
 
 ```json
 {"path":"2024\\IMG_1234.jpg","fileName":"IMG_1234.jpg","sizeBytes":3145728,"metadata":{"status":"read","format":"JPEG","width":2048,"height":1536,"cameraMake":"Sample","cameraModel":"Example","orientation":1,"dateTaken":"2024-07-18T14:23:05","originalDateText":"2024:07:18 14:23:05","captureYear":2024,"utcOffset":"+02:00","dateDigitized":null,"latitude":null,"longitude":null,"altitude":null},"sha256":"a7f3b812c904bf5ad09a76a9bf26ca20c70f03d876de5297eaa2043aef12fbbd","duplicateOf":null,"suggestedDestination":"Originals/2024/IMG_1234.jpg"}
@@ -116,7 +136,7 @@ A photo belongs in `Originals/YYYY` when its earliest and latest possible local 
 
 Managed import preserves calendar-only information and the EXIF text on the first version. A complete timestamp still uses `dateTaken`. Raw source metadata remains separate. Previously imported versions are unchanged. Use a [date correction](http-api.md#correct-the-interpretation) to revise an earlier import.
 
-**Registered files.** `metadata.captureYear` describes the source. When exactly one active photo owns a registered original, `repository.expectedFolder` describes the current accepted date and `repository.relocationPending` indicates a folder difference. Both fields are null when no unique comparison is available. The preview keeps the existing verified location in `suggestedDestination`. Re-import preserves the catalog interpretation and current location even when EXIF disagrees.
+**Registered files.** `metadata.captureYear` describes the source. When exactly one active photo owns a registered original, `repository.expectedFolder` describes the accepted year and desired folder and `repository.relocationPending` indicates a folder difference. Both fields are null when no unique comparison is available. The preview keeps the existing verified location in `suggestedDestination`. Re-import preserves the catalog interpretation and current location even when EXIF disagrees.
 
 Preview [verified relocation](#relocate-a-photo-original) after a correction. Only an explicit `--apply` can switch locations. The server rechecks the active archive ID and permitted year. A move retains the previous file for review.
 
@@ -205,7 +225,7 @@ The importer scans again and checks the authenticated catalog for matching diges
 
 New originals use verified staging and publication without overwrite. Before registering each eligible occurrence the importer checks the destination and source against the scan. Duplicate bytes share one original. Each distinct source path can contribute provenance to the same asset. Unsupported sidecars are skipped. The [atomic registration endpoint](http-api.md#register-a-managed-original) receives relative paths, the source ID, hash, size, format and extracted metadata, which can include GPS coordinates, camera details and timestamps. Image bytes and the absolute repository root stay local.
 
-Each JSON result reports `path`, `destination`, `status`, `operationId` and `photoAssetId` when available. Totals distinguish physical files copied, occurrences registered, occurrences already recorded, skipped files and failures. Exit 0 indicates success, 1 indicates an operational failure and 2 indicates invalid arguments or missing repository configuration. Setup and lookup failures can precede JSON output.
+Each JSON result reports `path`, `destination`, `status`, `operationId` and `photoAssetId` when available. Totals distinguish physical files copied, occurrences registered, occurrences already recorded, skipped files and failures. Exit 0 indicates success, 1 indicates an operational failure and 2 indicates invalid arguments or missing repository configuration. Cancellation returns 3. A corrupt journal or incompatible pending operation returns 4. Setup and lookup failures can precede JSON output.
 
 **Retry after interruption.** Keep the same collection ID, source paths, bytes, repository and API. The operation ID is derived from the collection ID, normalized relative source path, digest and selected destination. The importer looks up the receipt before posting and again after an uncertain response. A recovered receipt must match the current asset and occurrence. If the result remains unresolved, the command stops and reports the operation ID. Keep the verified file and rerun after correcting the problem. Earlier registrations remain committed. Local publication and the API transaction are separate. A changed layout or a different catalog requires manual review.
 

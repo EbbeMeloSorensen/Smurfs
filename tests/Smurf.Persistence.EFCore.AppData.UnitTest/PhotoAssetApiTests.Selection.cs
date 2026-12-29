@@ -32,16 +32,16 @@ public sealed partial class PhotoAssetApiTests
                     .Select(line => JsonSerializer.Deserialize<JsonElement>(line)).ToArray();
             }
 
-            var direct = await Rows("inventory-photos");
+            var direct = await Rows("inventory-photos", "--format", "json");
             Assert.Equal(1, direct[^1].GetProperty("files").GetInt32());
             Assert.Equal("Scan.tif", direct[0].GetProperty("path").GetString());
-            var offline = await Rows("inventory-photos", "--source", options.Source, "--recursive");
+            var offline = await Rows("inventory-photos", "--format", "json", "--source", options.Source, "--recursive");
             Assert.Equal(3, offline[^1].GetProperty("files").GetInt32());
-            var selected = await Rows("inventory-photos", "--source", "Family", "--directory", "1973/Holiday in Italy");
+            var selected = await Rows("inventory-photos", "--format", "json", "--source", "Family", "--directory", "1973/Holiday in Italy");
             Assert.Equal(1, selected[^1].GetProperty("files").GetInt32());
             var expected = Path.Combine(child, "Child.tif");
             Assert.Equal(expected, selected[0].GetProperty("path").GetString());
-            var explicitScan = await Rows("inventory-photos", "--source", options.Source, "--directory", child, "--recursive");
+            var explicitScan = await Rows("inventory-photos", "--format", "json", "--source", options.Source, "--directory", child, "--recursive");
             Assert.Equal(2, explicitScan[^1].GetProperty("files").GetInt32());
             Assert.Equal(expected, explicitScan[0].GetProperty("path").GetString());
             var imported = await Rows("import-photos", "--directory", child);
@@ -49,7 +49,7 @@ public sealed partial class PhotoAssetApiTests
             var collection = Assert.Single(await _client.ListPhotoSourcesAsync());
             var manifest = Assert.Single(await _client.GetCleanupManifestAsync(collection.Id));
             Assert.Equal("1973/Holiday in Italy/Child.tif", manifest.Path);
-            var parent = await Rows("inventory-photos", "--recursive");
+            var parent = await Rows("inventory-photos", "--format", "json", "--recursive");
             Assert.Equal(3, parent[^1].GetProperty("files").GetInt32());
             var recorded = parent[..^1].Single(row => row.GetProperty("repository").GetProperty("sourceRecorded").GetBoolean());
             Assert.Equal(expected, recorded.GetProperty("path").GetString());

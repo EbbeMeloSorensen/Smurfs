@@ -90,6 +90,10 @@ internal static class Program
         try
         {
             _ = options.Selection;
+            if (options is InventoryPhotos preview)
+            {
+                _ = PhotoInventoryCommand.Policy(preview);
+            }
         }
         catch (ArgumentException exception)
         {
@@ -152,7 +156,7 @@ internal static class Program
 
         return options.Repository
             ? RunAsync(console => console.InventoryAsync(options))
-            : Task.FromResult(PhotoInventoryCommand.Run(options.Source, System.Console.Out, System.Console.Error, options.RepositoryRoot, options.Selection));
+            : PhotoInventoryCommand.PreviewAsync(options, null, System.Console.Out, System.Console.Error);
     }
 
     private static async Task<int> RunAsync(Func<ApiConsole, Task<int>> operation)

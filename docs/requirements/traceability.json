@@ -8,7 +8,7 @@
       "design": [
         "photo-management", "api-console-inventory", "inventory-architecture"
       ],
-      "automated": ["IT-077", "IT-078", "IT-082", "IT-166", "IT-174", "IT-175"],
+      "automated": ["IT-077", "IT-078", "IT-082", "IT-166", "IT-174", "IT-175", "IT-183", "IT-184"],
       "note": "Enumeration only. See FR-049 and FR-050 for the preview."
     },
     "FR-048": {
@@ -2267,6 +2267,16 @@
       "title": "Validate Placement Options",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoPlacementPolicyTests.cs",
       "symbol": "ValidatePlacementOptions"
+    },
+    "IT-183": {
+      "title": "Compare text, CSV and JSON Lines inventory counts and evidence",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoReportTests.cs",
+      "symbol": "ComparesInventoryReports"
+    },
+    "IT-184": {
+      "title": "Protect existing reports and discard cancelled exports",
+      "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoReportTests.cs",
+      "symbol": "ProtectsInventoryOutput"
     },
     "IT-182": {
       "title": "Select pending placements across photo versions before paging",

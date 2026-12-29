@@ -28,7 +28,14 @@ public sealed record PhotoImportResult(string Path, string? Destination, string 
 /// <summary>
 /// Counts physical copies separately from source registrations.
 /// </summary>
-public sealed record PhotoImportSummary(int Copied, int Registered, int AlreadyRecorded, int Skipped, int Failures);
+public sealed record PhotoImportSummary(int Copied, int Registered, int AlreadyRecorded, int Skipped, int Failures)
+{
+    /// <summary>
+    /// Indicates an incompatible pending operation requiring manual reconciliation.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool RecoveryRequired { get; init; }
+}
 
 /// <summary>
 /// Plans against both stores and records each source only after verifying the published original.
@@ -61,7 +68,7 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
                 Registration(sourceId, row, path).OperationId != command.OperationId)
             {
                 report(command.OriginalRelativePath, $"Pending operation {command.OperationId} no longer matches the source or catalog. Reconcile before resuming.");
-                return new(0, 0, 0, 0, 1);
+                return new(0, 0, 0, 0, 1) { RecoveryRequired = true };
             }
 
             entries.RemoveAt(index);
@@ -145,7 +152,10 @@ public sealed class ManagedPhotoImport(PhotoInventory inventory, IPhotoPublisher
             {
                 report(entry.Path, $"Import stopped for {target}. Check operation {command.OperationId} and retain any verified copy. {exception.Message}");
                 emit(new(entry.Path, target, "failed", command.OperationId));
-                return new(copied, registered, recorded, skipped, 1);
+                return new(copied, registered, recorded, skipped, 1)
+                {
+                    RecoveryRequired = recovery != null && exception is IOException or InvalidDataException
+                };
             }
         }
 

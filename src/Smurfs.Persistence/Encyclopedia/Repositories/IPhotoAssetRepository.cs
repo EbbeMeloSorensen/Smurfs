@@ -52,9 +52,9 @@ public interface IPhotoAssetRepository
     Task<Guid?> FindActivePhotoAsync(Guid assetId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Maps each uniquely linked asset to its current confirmed year and desired descriptive folder.
+    /// Maps each uniquely linked asset to its current photo version for accepted dates, evidence and placement.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, (int? Year, string? Folder)>> GetPlacementsAsync(IEnumerable<Guid> assetIds, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, PhotoVersion>> GetPlacementsAsync(IEnumerable<Guid> assetIds, CancellationToken cancellationToken);
 
     /// <summary>
     /// Stages an asset for the next unit of work commit.

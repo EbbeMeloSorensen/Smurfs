@@ -50,9 +50,9 @@ internal sealed class PhotoAssetRepository(DataContext context) : IPhotoAssetRep
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyDictionary<Guid, (int? Year, string? Folder)>> GetPlacementsAsync(IEnumerable<Guid> assetIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, PhotoVersion>> GetPlacementsAsync(IEnumerable<Guid> assetIds, CancellationToken cancellationToken)
     {
-        var placements = new Dictionary<Guid, (int? Year, string? Folder)>();
+        var placements = new Dictionary<Guid, PhotoVersion>();
         foreach (var batch in assetIds.Distinct().Chunk(500))
         {
             var versions = await context.PhotoVersions.AsNoTracking()
@@ -62,7 +62,7 @@ internal sealed class PhotoAssetRepository(DataContext context) : IPhotoAssetRep
             foreach (var group in versions.GroupBy(v => v.PhotoAssetId!.Value).Where(g => g.Count() == 1))
             {
                 var version = group.Single();
-                placements.Add(group.Key, (version.CaptureDate?.ConfirmedYear, version.DesiredSubfolder));
+                placements.Add(group.Key, version);
             }
         }
 

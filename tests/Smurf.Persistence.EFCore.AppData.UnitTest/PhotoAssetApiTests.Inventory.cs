@@ -33,6 +33,8 @@ public sealed partial class PhotoAssetApiTests
                 SourceId = _sourceId,
                 OriginalRelativePath = "A/Photo.tif",
                 FilePath = "Originals/1973/Existing.tif",
+                DateTaken = new DateTime(1973, 5, 1),
+                DateTakenEvidence = "Diary",
                 FileHash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
                 FileType = "TIFF",
                 FileSize = bytes.Length
@@ -57,7 +59,7 @@ public sealed partial class PhotoAssetApiTests
             var error = new StringWriter();
             var console = new ApiConsole(_client, _http.BaseAddress!, new PlatformTokenStore(), TextReader.Null,
                 output, error, () => throw new InvalidOperationException(), true, _client.GetAccessToken());
-            var options = new InventoryPhotos { Recursive = true, Source = root.FullName, Repository = true, SourceId = _sourceId };
+            var options = new InventoryPhotos { Format = "json", Recursive = true, Source = root.FullName, Repository = true, SourceId = _sourceId };
             Assert.Equal(0, await console.InventoryAsync(options));
             Assert.Equal("", error.ToString());
             var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
@@ -82,6 +84,21 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(0, await console.InventoryAsync(options));
             Assert.DoesNotContain(_sourceId.ToString(), output.ToString());
             Assert.Contains("\"sourceRecorded\":null", output.ToString());
+
+            output.GetStringBuilder().Clear();
+            options.Year = "1980";
+            options.Subfolder = "Holiday";
+            options.DateEvidence = "Album";
+            Assert.Equal(0, await console.InventoryAsync(options));
+            var comparison = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => JsonSerializer.Deserialize<JsonElement>(line)).ToArray();
+            Assert.True(comparison[0].GetProperty("embeddedYearConflict").GetBoolean());
+            Assert.True(comparison[0].GetProperty("catalogYearConflict").GetBoolean());
+            Assert.True(comparison[0].GetProperty("catalogFolderConflict").GetBoolean());
+            Assert.Equal("Diary", comparison[0].GetProperty("accepted").GetProperty("evidence").GetString());
+            Assert.Equal("Originals/1973/Existing.tif", comparison[0].GetProperty("registeredPath").GetString());
+            Assert.Equal("Originals/1980/Holiday/Photo.tif", comparison[2].GetProperty("suggestedDestination").GetString());
+            Assert.Equal(2, comparison[^1].GetProperty("catalogConflicts").GetInt32());
             Assert.Equal(4, root.GetFiles("*", SearchOption.AllDirectories).Length);
             foreach (var file in files)
             {
