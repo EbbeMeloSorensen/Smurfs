@@ -17,6 +17,6 @@ public sealed class InspectRecovery
     /// <summary>
     /// Gets or sets whether to verify local findings against the authenticated API.
     /// </summary>
-    [Option("online", HelpText = "Check pairing and pending registrations with the signed-in API.")]
+    [Option("online", HelpText = "Verify pairing and pending registrations or relocations with the signed-in API.")]
     public bool Online { get; set; }
 }

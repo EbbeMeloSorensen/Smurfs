@@ -44,6 +44,6 @@ public sealed class RelocatePhotos : PhotoReportOptions
     /// <summary>
     /// Gets or sets whether to publish a verified copy and switch the registered location.
     /// </summary>
-    [Option("apply", HelpText = "Apply relocation and retain the previous copy for review.")]
+    [Option("apply", HelpText = "Write all selected moves and retain previous copies. Omit for a read-only preview.")]
     public bool Apply { get; set; }
 }

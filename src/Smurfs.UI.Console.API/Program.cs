@@ -12,8 +12,23 @@ namespace Smurfs.UI.Console.API;
 
 internal static class Program
 {
-    private static Task<int> Main(string[] args) =>
-        Parser.Default.ParseArguments(args,
+    private static Task<int> Main(string[] args)
+    {
+        var transition = args.FirstOrDefault() switch
+        {
+            "list-sources" => "Use inspect-configuration to review the API, repository and sources.",
+            "copy-photos" => "Use inventory-photos for preview. Only authenticated import-photos copies and registers originals.",
+            "cleanup-photos" => "Use list-removable-photos for a read-only assessment.",
+            "relocate-photo" => "Use relocate-photos --asset-id GUID to preview one original before applying.",
+            _ => null
+        };
+        if (transition != null)
+        {
+            System.Console.Error.WriteLine($"{args[0]} was retired. {transition}");
+            return Task.FromResult((int) PhotoExit.Usage);
+        }
+
+        return Parser.Default.ParseArguments(args,
             typeof(Login), typeof(Logout), typeof(CreateOptions), typeof(ListOptions),
             typeof(InspectRecovery), typeof(InventoryPhotos), typeof(ImportPhotos), typeof(ListRemovablePhotos),
             typeof(CheckPhotos), typeof(RelocatePhotos), typeof(InitializeRepository), typeof(ConfigureRepository),
@@ -39,6 +54,7 @@ internal static class Program
                 SetDefaultSource options => RunAsync(console => console.SetDefaultSourceAsync(options)),
                 _ => Task.FromResult(2)
             }, errors => Task.FromResult(errors.All(error => error.StopsProcessing) ? 0 : 2));
+    }
 
     private static Task<int> InspectAsync(InspectRecovery options)
     {

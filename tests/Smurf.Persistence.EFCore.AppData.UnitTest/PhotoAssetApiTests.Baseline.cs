@@ -172,6 +172,28 @@ public sealed partial class PhotoAssetApiTests
                 .Select(line => line.Trim().Split(' ')[0])
                 .Except(["help", "version"]);
             Assert.Equal(verbs.Order(StringComparer.Ordinal), names.Order(StringComparer.Ordinal));
+            foreach (var verb in verbs)
+            {
+                var details = await RunConfiguredAsync(lab, verb, "--help");
+                Assert.True(details.Exit == 0, verb + details.Error);
+                Assert.Contains("--help", details.Output + details.Error);
+                if (verb is "inventory-photos" or "import-photos" or "list-removable-photos" or "check-photos" or "relocate-photos")
+                {
+                    Assert.Contains("--format", details.Output + details.Error);
+                    Assert.Contains("--output", details.Output + details.Error);
+                    Assert.Contains("--show", details.Output + details.Error);
+                }
+            }
+
+            foreach (var (old, replacement) in new[] { ("list-sources", "inspect-configuration"), ("copy-photos", "import-photos"),
+                ("cleanup-photos", "list-removable-photos"), ("relocate-photo", "relocate-photos") })
+            {
+                var retired = await RunConfiguredAsync(lab, old, "--apply");
+                Assert.Equal(2, retired.Exit);
+                Assert.Empty(retired.Output);
+                Assert.Contains(replacement, retired.Error);
+            }
+
             var missing = await RunConfiguredAsync(lab, "inventory-photos");
             Assert.Equal(2, missing.Exit);
             var invalid = await RunConfiguredAsync(lab, "list-removable-photos", "--apply");

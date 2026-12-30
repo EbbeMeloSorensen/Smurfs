@@ -6,7 +6,7 @@ namespace Smurfs.UI.Console.API.Verbs;
 /// <summary>
 /// Requests verified copying and authenticated registration.
 /// </summary>
-[Verb("import-photos", HelpText = "Verify local originals and register each source occurrence with the API. Requires sign-in.")]
+[Verb("import-photos", HelpText = "Write verified originals and register source paths. Requires sign-in. Preview with inventory-photos first.")]
 public sealed class ImportPhotos : PhotoPlacementOptions
 {
 }
@@ -53,7 +53,7 @@ public abstract class PhotoSourceOptions : PhotoReportOptions
     /// <summary>
     /// Gets or sets the separate source tree to inventory.
     /// </summary>
-    [Option('s', "source", HelpText = "Named collection or local folder. Omit for the configured default.")]
+    [Option('s', "source", HelpText = "Named collection or absolute folder. Omit for the configured default.")]
     public string Source { get; set; } = string.Empty;
 
     /// <summary>

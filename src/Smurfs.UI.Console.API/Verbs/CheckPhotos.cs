@@ -5,7 +5,7 @@ namespace Smurfs.UI.Console.API.Verbs;
 /// <summary>
 /// Requests a read-only comparison of local originals and registered assets.
 /// </summary>
-[Verb("check-photos", HelpText = "Check the local photo repository against the signed-in catalog without modifying files.")]
+[Verb("check-photos", HelpText = "Verify all originals without modifying files. Extra duplicates and unregistered files alone warn and return 0.")]
 public sealed class CheckPhotos : PhotoReportOptions
 {
     /// <summary>

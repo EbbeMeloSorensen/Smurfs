@@ -1,4 +1,4 @@
-# API Console user guide
+# API Console technical tutorial
 
 Use `Smurfs.UI.Console.API` to browse and create Smurfs or preview and copy a photo collection. Each command runs once and exits. You can try the first two exercises without an account, a running API or any personal photos.
 
@@ -14,6 +14,8 @@ Use `Smurfs.UI.Console.API` to browse and create Smurfs or preview and copy a ph
 | Understand a report or fix an error | [Read the results](#read-the-results) or [Troubleshooting](#troubleshooting) |
 
 ## Import photos by name
+
+For routine use start with [First import](photo-start.md) and [Operations](photo-operations.md). The disposable tutorial begins at [step 1](#1-build-the-console).
 
 Use this workflow for your own collection. The numbered exercise below uses disposable files and shows the underlying IDs separately. Start the updated API with the database you intend to keep. Check the listening address and database as in [step 3](#3-start-a-disposable-api). Use the same address each time.
 
@@ -418,6 +420,20 @@ $LASTEXITCODE
 ```
 
 Expect exit 0, two verified originals and one `duplicate` at `Extra.gif`. The console leaves the extra file in place. See [integrity results](behavioral/api-console.md#check-photo-repository-integrity) for the other statuses. Keep using `$root` for the real exercise.
+
+### Simulate a missing original
+
+Only in the disposable trial just created, move the registered copy outside the trial tree. Keep the duplicate. Never run this exercise on your working repository.
+
+```powershell
+if ((Split-Path $trial -Parent) -ne $lab -or (Split-Path $trial -Leaf) -notlike 'IntegrityTrial-*') { throw 'Expected a disposable trial.' }
+$held = Join-Path $lab ("held-" + [guid]::NewGuid() + ".gif")
+[IO.File]::Move((Join-Path $trial 'Originals/UnknownYear/Photo.gif'), $held)
+dotnet $app check-photos --repository-root $trial
+$LASTEXITCODE
+```
+
+Expect exit 1. The registered path no longer verifies. Keep the extra file even if its hash matches. Continue with the unchanged `$root`.
 
 ### Relocate the tutorial original
 

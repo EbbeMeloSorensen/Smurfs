@@ -1,6 +1,16 @@
 - name: Home
   href: _generated/site-pages/index.md
-- name: API Console user guide
+- name: First photo import
+  href: photo-start.md
+- name: Photo operations
+  href: photo-operations.md
+- name: API Console commands
+  href: api-console-reference.md
+- name: Photo upgrade notes
+  href: photo-upgrade.md
+- name: Photo release acceptance
+  href: testing/photo-release.md
+- name: API Console technical tutorial
   href: api-console-guide.md
 - name: Requirements
   href: requirements/index.md

@@ -11,13 +11,13 @@ public sealed class InitializeRepository
     /// <summary>
     /// Gets or sets the existing empty directory.
     /// </summary>
-    [Option("root", Required = true)]
+    [Option("root", Required = true, HelpText = "Existing empty absolute repository directory. Requires an empty photo catalog.")]
     public string Root { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the optional display name.
     /// </summary>
-    [Option("name")]
+    [Option("name", HelpText = "Optional repository display name.")]
     public string? Name { get; set; }
 }
 
@@ -89,7 +89,7 @@ public sealed class ResetConfiguration
 /// <summary>
 /// Change a folder, rename a collection or reconnect by ID.
 /// </summary>
-[Verb("update-source", HelpText = "Change a folder, rename a collection or reconnect by ID.")]
+[Verb("update-source", HelpText = "Change --folder, rename or reconnect with --new-name, or do both.")]
 public sealed class UpdateSource
 {
     /// <summary>
@@ -127,7 +127,7 @@ public sealed class RemoveSource
 /// <summary>
 /// Select or clear the default source.
 /// </summary>
-[Verb("set-default-source", HelpText = "Select or clear the default source.")]
+[Verb("set-default-source", HelpText = "Select the default with --name or clear it with --clear.")]
 public sealed class SetDefaultSource
 {
     /// <summary>

@@ -2409,7 +2409,7 @@
       "symbol": "AdoptVerifiedRepository"
     },
     "IT-166": {
-      "title": "Check the original console verbs and distinguish inventory syntax and access failures",
+      "title": "Verify help for 18 commands, reject retired commands with migration advice and distinguish inventory syntax and access failures",
       "file": "tests/Smurf.Persistence.EFCore.AppData.UnitTest/PhotoAssetApiTests.Baseline.cs",
       "symbol": "BaselinePhotoConsoleCommandSurface"
     },

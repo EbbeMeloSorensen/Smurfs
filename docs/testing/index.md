@@ -1,5 +1,7 @@
 # Verification and validation
 
+See the [photo release acceptance checklist](photo-release.md) for T01–T30.
+
 The plan covers console and desktop workflows, JWT API access, WebClient create/detail/edit/delete flows, filtering/sorting, domain rules, and the PostgreSQL/SQLite database providers and JSON file adapter. The [traceability matrix](../_generated/traceability.md) records evidence links and limitations.
 
 | Level | Scope and current evidence |
