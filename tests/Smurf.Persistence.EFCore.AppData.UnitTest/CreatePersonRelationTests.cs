@@ -144,7 +144,9 @@ public sealed class CreatePersonRelationTests
         Assert.Equal(assertion.ArchiveId, Assert.Single(oldView).ArchiveId);
         var afterEnd = await reads.FindRelationsAsync(subject.Id, end.AddMonths(-1), reopened.RecordedAt, ct);
         Assert.NotNull(afterEnd);
-        Assert.DoesNotContain(afterEnd, row => row.Id == assertion.RelationId);
+        var ended = Assert.Single(afterEnd, row => row.Id == assertion.RelationId);
+        Assert.Equal(reopened.ArchiveId, ended.ArchiveId);
+        Assert.Equal(end.AddYears(-1), ended.ValidTo);
         var currentView = await reads.FindRelationsAsync(target.Id, start, reopened.RecordedAt, ct);
         Assert.NotNull(currentView);
         var revised = Assert.Single(currentView, row => row.Id == assertion.RelationId);

@@ -96,7 +96,7 @@ public sealed class PeopleAsOfTests
         var atCorrection = await reads.GetAsOfPageAsync(validOn, corrected.ToOffset(TimeSpan.FromHours(1)), 1, 10, true, ct);
         Assert.Equal(3, atCorrection.TotalCount);
         Assert.Contains(atCorrection, row => row.FirstName == "Corrected");
-        Assert.Contains(atCorrection, row => row.Id == dead.PersonId && row.ArchiveId is null);
+        Assert.Contains(atCorrection, row => row.Id == dead.PersonId && row.ArchiveId == dead.ArchiveId && row.FirstName == "Dead");
         Assert.DoesNotContain(atCorrection, row => row.Id == future.PersonId);
         Assert.DoesNotContain(atCorrection, row => row.FirstName == "Previous");
 
@@ -129,7 +129,7 @@ public sealed class PeopleAsOfTests
         Assert.Equal("Earlier", Assert.Single(inside).FirstName);
         var outside = await reads.GetAsOfPageAsync(later.ValidTo, secondWindowRecorded, 1, 50, true, ct);
         var ended = Assert.Single(outside, row => row.Id == ancestor.Id);
-        Assert.Null(ended.ArchiveId);
-        Assert.Null(ended.FirstName);
+        Assert.Equal(later.ArchiveId, ended.ArchiveId);
+        Assert.Equal("Later", ended.FirstName);
     }
 }
