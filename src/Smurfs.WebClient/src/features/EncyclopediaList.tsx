@@ -15,6 +15,7 @@ interface Props<T extends NamedItem> {
     path: string;
     noun: string;
     primaryField?: "name" | "filePath";
+    toolbar?: (items: T[], total: number, knownAt: string) => React.ReactNode;
     summary?: (item: T, historical: boolean) => React.ReactNode;
     list: (params: URLSearchParams) => Promise<PaginatedResult<T[]>>;
 }
@@ -24,7 +25,7 @@ export default function EncyclopediaList<T extends NamedItem>(props: Props<T>) {
     return <Search key={search} {...props} searchParams={search} />;
 }
 
-function Search<T extends NamedItem>({ title, path, noun, list, summary, primaryField = "name", searchParams }: Props<T> & { searchParams: string }) {
+function Search<T extends NamedItem>({ title, path, noun, list, summary, toolbar, primaryField = "name", searchParams }: Props<T> & { searchParams: string }) {
     const history = useHistory();
     const fieldLabel = primaryField === "filePath" ? "File path" : "Name";
     const [request, setRequest] = useState(() => {
@@ -147,6 +148,7 @@ function Search<T extends NamedItem>({ title, path, noun, list, summary, primary
                 </div>
                 {request.knownAt && <Message info content="Historical snapshot. Read-only." />}
                 {request.pending && pagination && <p role="status">Pending relocations · {pagination.totalItems} matching photos</p>}
+                {toolbar?.(items, pagination?.totalItems ?? 0, request.knownAt || "")}
                 <InfiniteScroll pageStart={0} initialLoad={false} loadMore={loadMore}
                     hasMore={!loading && !failed && !!pagination && pagination.currentPage < pagination.totalPages}>
                     <List divided>

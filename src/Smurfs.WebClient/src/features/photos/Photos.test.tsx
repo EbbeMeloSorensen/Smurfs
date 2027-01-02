@@ -7,7 +7,7 @@ import PhotoDetails from "./PhotoDetails";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { Photos: { asset: jest.fn(), sources: jest.fn(), list: jest.fn(), details: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() } }
+    default: { Photos: { preview: jest.fn(), apply: jest.fn(), asset: jest.fn(), sources: jest.fn(), list: jest.fn(), details: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() } }
 }));
 
 jest.mock("react-infinite-scroller", () => ({ children, hasMore, loadMore }: {
@@ -528,4 +528,23 @@ test("finds undated photos and clears date filters without losing the path", asy
     await screen.findByText("Oslo");
     expect(photos.list.mock.calls[2][0].get("filePath")).toBe("Os");
     expect(photos.list.mock.calls[2][0].has("captureKind")).toBe(false);
+});
+
+test("pins the selected archive and confirms only a reviewed edit", async () => {
+    photos.preview.mockResolvedValue({ preview: "approved", mergeCount: 0, rows: [
+        { id: "1", path: "Oslo", pending: false, changes: [{ field: "title", before: "Harbour", after: "Port" }] }
+    ] });
+    photos.apply.mockResolvedValue({ archives: ["a2"] });
+    openPhotos();
+    fireEvent.click(await screen.findByLabelText("Select Oslo"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Title" }), { target: { value: "set" } });
+    fireEvent.change(screen.getByLabelText("Title value"), { target: { value: "Port" } });
+    fireEvent.click(screen.getByText("Preview changes"));
+    expect(await screen.findByText(/Harbour → Port/)).toBeInTheDocument();
+    expect(photos.apply).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Confirm and save"));
+    await screen.findByText(/Saved 1 new versions/);
+    expect(photos.apply).toHaveBeenCalledWith(expect.objectContaining({
+        selection: { "1": "a1" }, preview: "approved", confirm: true
+    }));
 });

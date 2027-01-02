@@ -79,7 +79,7 @@ export default function ManagedPhotoDetails({ assetId, photo, historical }: {
     const location = asset.data?.relativePath ?? photo.managedRelativePath;
     const parts = location?.replace(/\\/g, "/").split("/");
     const folder = photo.desiredSubfolder !== undefined ? (photo.desiredSubfolder ? "/" + photo.desiredSubfolder : "")
-        : parts?.length === 4 && parts[0].toLowerCase() === "originals" ? "/" + parts[2] : "";
+        : parts?.length === 4 && parts[0].toLowerCase() === "photos" ? "/" + parts[2] : "";
     const expected = photo.expectedFolder ?? "Photos/" + (year || "UnknownYear") + folder;
     const directory = parts?.slice(0, -1).join("/");
     const matches = directory?.toLowerCase() === expected.toLowerCase();

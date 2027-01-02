@@ -69,3 +69,15 @@ export interface PhotoImportSource {
     importedAt: string;
     extractedMetadata: string | null;
 }
+
+export interface PhotoReview {
+    preview: string;
+    mergeCount: number;
+    rows: {
+        id: string;
+        path: string;
+        pending: boolean;
+        destination?: string;
+        changes: { field: string; before?: string; after?: string }[];
+    }[];
+}
