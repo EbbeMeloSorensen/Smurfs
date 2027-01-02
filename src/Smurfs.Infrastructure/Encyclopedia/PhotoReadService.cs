@@ -13,6 +13,19 @@ namespace Smurfs.Infrastructure.Encyclopedia;
 public sealed class PhotoReadService(DataContext context) : IPhotoReadService
 {
     /// <inheritdoc />
+    public async Task<PhotoFolder[]> FoldersAsync(DateTimeOffset? knownAt, CancellationToken token)
+    {
+        var photos = await PhotosKnownAt(knownAt ?? DateTimeOffset.UtcNow)
+            .Where(p => p.PhotoAssetId != null).ToListAsync(token);
+        return photos.OrderBy(p => p.FilePath, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Id)
+            .GroupBy(p => p.ExpectedFolder!, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new PhotoFolder(group.Key, group.Select(p =>
+                new FolderMember(p.Id, p.ArchiveId, p.FilePath, knownAt == null ? p.DiffersFromExpectedFolder : null))
+                .ToArray())).ToArray();
+    }
+
+    /// <inheritdoc />
     public async Task<PagedList<PhotoDto>> GetAsOfPageAsync(DateTimeOffset knownAt, int pageNumber, int pageSize,
         CancellationToken cancellationToken, string? filePath = null, string? title = null, bool newestFirst = false,
         PhotoCaptureFilter? capture = null, bool pendingRelocation = false)

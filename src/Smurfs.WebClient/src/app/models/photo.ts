@@ -81,3 +81,8 @@ export interface PhotoReview {
         changes: { field: string; before?: string; after?: string }[];
     }[];
 }
+
+export interface PhotoFolder {
+    path: string;
+    members: { id: string; archiveId: string; filePath: string; pending?: boolean }[];
+}

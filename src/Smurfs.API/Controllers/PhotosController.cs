@@ -9,6 +9,14 @@ namespace Smurfs.API.Controllers;
 public sealed class PhotosController : BaseApiController
 {
     /// <summary>
+    /// Lists current or historical logical folders, including the flat year groups.
+    /// </summary>
+    [HttpGet("folders")]
+    public async Task<ActionResult<PhotoFolder[]>> Folders([FromQuery] DateTimeOffset? knownAt,
+        [FromServices] IPhotoReadService service, CancellationToken token) =>
+        Ok(await service.FoldersAsync(knownAt, token));
+
+    /// <summary>
     /// Reviews explicit version-pinned edits.
     /// </summary>
     [HttpPost("bulk/preview")]

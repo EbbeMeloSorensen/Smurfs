@@ -1,5 +1,6 @@
 import React from "react";
 import { useLocation } from "react-router-dom";
+import FolderBrowser from "./FolderBrowser";
 import BulkEditor from "./BulkEditor";
 import agent from "../../app/api/agent";
 import { Photo } from "../../app/models/photo";
@@ -37,7 +38,9 @@ function Dashboard() {
         finally { setLoading(false); }
     }
     const count = Object.keys(selected).length;
-    return <EncyclopediaList<Photo> key={revision} toolbar={(items, total, knownAt) => knownAt ? null : <>
+    return <EncyclopediaList<Photo> key={revision} toolbar={(items, total, knownAt) => <>
+        <FolderBrowser knownAt={knownAt} done={() => { select({}); refresh(revision + 1); }} />
+        {!knownAt && <>
         <div className="ui small buttons">
             <button type="button" className="ui button" disabled={!items.length || items.length > 1000}
                 onClick={() => select(Object.fromEntries(items.map(p => [p.id, p.archiveId])))}>
@@ -51,6 +54,7 @@ function Dashboard() {
         <p>{count} selected · 1,000 maximum · Changing filters resets selection.</p>
         {!!count && !loading && <BulkEditor key={JSON.stringify(selected)} selection={selected}
             done={() => { select({}); refresh(revision + 1); }} />}
+        </>}
     </>} summary={(photo, historical) => <>
         {!historical && <label><input type="checkbox" checked={!!selected[photo.id]}
             disabled={count >= 1000 && !selected[photo.id]} onChange={event => {

@@ -132,6 +132,8 @@ const Places = {
 };
 
 const Photos = {
+    folders: (knownAt: string) => axios.get<import("../models/photo").PhotoFolder[]>("/photos/folders",
+        { params: knownAt ? { knownAt } : {} }).then(responseBody),
     preview: (batch: object) => requests.post<import("../models/photo").PhotoReview>("/photos/bulk/preview", batch),
     apply: (batch: object) => requests.post<{ archives: string[] }>("/photos/bulk/apply", batch),
     asset: (id: string) => requests.get<PhotoAsset>(`/photoassets/${encodeURIComponent(id)}`),

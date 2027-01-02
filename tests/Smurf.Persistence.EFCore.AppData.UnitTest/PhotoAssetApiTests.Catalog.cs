@@ -60,6 +60,18 @@ public sealed partial class PhotoAssetApiTests
             var pending = await _client.GetPlacementAsync(id);
             Assert.Equal("Family", pending.DesiredSubfolder);
             Assert.Equal(current.RelativePath, pending.RelativePath);
+            var folders = await _http.GetFromJsonAsync<PhotoFolder[]>("api/photos/folders");
+            var family = Assert.Single(folders!, f => f.Path == "Photos/1973/Family");
+            var member = Assert.Single(family.Members);
+            Assert.True(member.Pending);
+            var rename = new PhotoBatch(Guid.NewGuid(), new() { [member.Id] = member.ArchiveId },
+                [new("desiredSubfolder", "set", "Album")], family.Path);
+            var review = await _http.PostAsJsonAsync("api/photos/bulk/preview", rename);
+            review.EnsureSuccessStatusCode();
+            var proposal = (await review.Content.ReadFromJsonAsync<PhotoBatchResult>())!;
+            Assert.Equal("Photos/1973/Album", Assert.Single(proposal.Rows!).Destination);
+            var wrong = await _http.PostAsJsonAsync("api/photos/bulk/preview", rename with { SourceFolder = "Photos/1973" });
+            Assert.Equal(HttpStatusCode.Conflict, wrong.StatusCode);
             var root = options.RepositoryRoot!;
             var configured = await RunConfiguredAsync(lab, "configure-repository", "--root", root);
             Assert.True(configured.Exit == 0, configured.Error);

@@ -8,10 +8,25 @@ namespace Smurfs.Application.Encyclopedia;
 public sealed record PhotoCaptureFilter(string Kind, DateOnly? From, DateOnly? To, bool Definite);
 
 /// <summary>
+/// Identifies one member of a logical placement group.
+/// </summary>
+public sealed record FolderMember(Guid Id, Guid ArchiveId, string FilePath, bool? Pending);
+
+/// <summary>
+/// Groups managed photos by accepted year and desired descriptive folder.
+/// </summary>
+public sealed record PhotoFolder(string Path, FolderMember[] Members);
+
+/// <summary>
 /// Reads photos independently of write sessions.
 /// </summary>
 public interface IPhotoReadService
 {
+    /// <summary>
+    /// Lists managed placement groups independently of physical directories.
+    /// </summary>
+    Task<PhotoFolder[]> FoldersAsync(DateTimeOffset? knownAt, CancellationToken token);
+
     /// <summary>
     /// Returns one page of photos visible at the knowledge instant, filtered by file path, title and local capture dates and
     /// ordered by file path or by descending creation time, with photo ID as the tie-breaker.

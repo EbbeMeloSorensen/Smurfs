@@ -7,7 +7,7 @@ import PhotoDetails from "./PhotoDetails";
 
 jest.mock("../../app/api/agent", () => ({
     __esModule: true,
-    default: { Photos: { preview: jest.fn(), apply: jest.fn(), asset: jest.fn(), sources: jest.fn(), list: jest.fn(), details: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() } }
+    default: { Photos: { folders: jest.fn(), preview: jest.fn(), apply: jest.fn(), asset: jest.fn(), sources: jest.fn(), list: jest.fn(), details: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() } }
 }));
 
 jest.mock("react-infinite-scroller", () => ({ children, hasMore, loadMore }: {
@@ -547,4 +547,19 @@ test("pins the selected archive and confirms only a reviewed edit", async () => 
     expect(photos.apply).toHaveBeenCalledWith(expect.objectContaining({
         selection: { "1": "a1" }, preview: "approved", confirm: true
     }));
+});
+
+test("requires explicit merge confirmation for a whole folder", async () => {
+    photos.folders.mockResolvedValue([{ path: "Photos/2020/Trip", members: [oslo] }]);
+    photos.preview.mockResolvedValue({ preview: "merge", mergeCount: 2, rows: [
+        { id: "1", path: "Oslo", pending: true, changes: [{ field: "desiredSubfolder", before: "Trip" }] }
+    ] });
+    openPhotos();
+    fireEvent.click(await screen.findByText("Browse folders"));
+    fireEvent.click(await screen.findByText(/Photos\/2020\/Trip/));
+    fireEvent.change(screen.getByLabelText("Descriptive folder"), { target: { value: "clear" } });
+    fireEvent.click(screen.getByText("Preview changes"));
+    expect(await screen.findByText("Confirm and save")).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(/Merge with 2/));
+    expect(screen.getByText("Confirm and save")).toBeEnabled();
 });
