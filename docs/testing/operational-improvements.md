@@ -1,0 +1,16 @@
+# Photo operations acceptance
+
+The baseline is 71b2aae. Run against disposable sources, separate profiles and paired test catalogs. Windows saved credential verification remains deferred. Linux credential tests require Linux. The prior full baseline had 340 .NET passes, one Windows credential failure and eight Linux skips, plus 102 WebClient passes.
+
+| Requirement | Acceptance | Evidence to collect |
+| --- | --- | --- |
+| R1 | A01–A06 | Fresh layout, legacy rejection, both providers |
+| R2 | A07–A13 | Metadata classification, exports and registered evidence |
+| R3 | A14–A17 | Verified and damaged duplicate pairs |
+| R5 | A18–A26 | Complete subtrees, protected roots, incomplete reads |
+| R4 | A27–A38 | Physical ownership and interruption at each destructive boundary |
+| R6 | A39–A62 | Preview, atomic conflict, replay, history, browser selection |
+| R7 | A63–A76 | Membership, merges, historical views and placement |
+| Integrated | A77–A86 | Clean walkthrough, recovery, builds, backups and documentation |
+
+I01 identified persisted managed paths, registration validation, backup paths, recovery and browser path projections as layout dependencies. Preserve independent source names and collection IDs. Keep diagnostic evidence in occurrence metadata. Bulk changes need durable replay data and version associations on both providers. Never infer permission to remove a file solely from a checkpoint.
