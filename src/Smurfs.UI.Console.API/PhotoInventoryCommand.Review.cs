@@ -12,7 +12,7 @@ internal static partial class PhotoInventoryCommand
         "recoveryArtifacts,failures,errors,warnings,completed,exitCode").Split(',');
 
     private static readonly string[] RemovalColumns = ("recordType,checkedAt,sourceId,directory,recursive,path,sourcePath,destination," +
-        "managedPath,sizeBytes,status,reason,error,files,eligible,retained,eligibleDuplicates,potentialSavingsBytes,changed," +
+        "registeredRoot,coveredByParent,removalRecommended,directFiles,retentionReasons,recommendedDirectories,coveredFiles,individualFiles,managedPath,sizeBytes,status,reason,error,files,eligible,retained,eligibleDuplicates,potentialSavingsBytes,changed," +
         "notImported,scannedDirectories,skippedDirectories,eligibleDirectories,emptyDirectories,failures,backupReminder,completed,exitCode").Split(',');
 
     private const string Backup = "Point-in-time assessment only. Verify an independent backup and recheck before any manual removal.";
@@ -60,7 +60,7 @@ internal static partial class PhotoInventoryCommand
                         writer.Line($"{finding.Severity} · {finding.Status}");
                         writer.Line($"Registered original — KEEP · {finding.ExpectedPath}");
                         var role = finding.RemovalCandidate ? "REMOVAL CANDIDATE after independent backup verification" : "KEEP for review";
-                        writer.Line($"Additional copy — {role} · {finding.Path}");
+                        writer.Line($"Additional copy — {role} · {finding.Path} · {PhotoReport.Size(finding.SizeBytes)}");
                         return;
                     }
 
@@ -99,7 +99,11 @@ internal static partial class PhotoInventoryCommand
                 options.Selection, progress);
             var summary = result.Summary;
             var exitCode = summary.Failures == 0 ? 0 : 1;
-            var shown = 0;
+            var covered = new HashSet<string>(StringComparer.Ordinal);
+            var recommended = 0;
+            var coveredFiles = 0;
+            static string Parent(string path) => Path.GetDirectoryName(path) is { Length: > 0 } dir ? dir : ".";
+            var groups = result.Findings.ToLookup(file => Parent(file.Path), StringComparer.Ordinal);
             var skippedDirectories = result.Directories[0].SkippedDirectories;
             var eligibleDirectories = result.Directories.Count(row => row.Status == "eligible");
             var emptyDirectories = result.Directories.Count(row => row.Status == "empty");
@@ -107,6 +111,8 @@ internal static partial class PhotoInventoryCommand
             {
                 writer.Line($"Source {source} ({sourceId}) · directory {options.Directory ?? "."} · recursive {options.Recursive} · {checkedAt:O}");
                 writer.Line(Backup);
+                writer.Line(exitCode == 0 ? "Assessment complete for requested selection. Keep the registered source root." :
+                    "Assessment incomplete. No removal recommendations. Resolve failures and repeat.");
             }
             else
             {
@@ -128,10 +134,10 @@ internal static partial class PhotoInventoryCommand
                     "retained" => file.Status != "eligible",
                     "errors" => file.Failed,
                     "all" => true,
-                    _ => shown++ < 10
+                    _ => false
                 })
                 {
-                    writer.Line($"{file.Status} · {sourcePath} · {file.SizeBytes} bytes · {managedPath ?? "no verified destination"}");
+                    writer.Line($"{file.Status} · {sourcePath} · {PhotoReport.Size(file.SizeBytes)} · {managedPath ?? "no verified destination"}");
                 }
             }
 
@@ -139,32 +145,73 @@ internal static partial class PhotoInventoryCommand
             {
                 token.ThrowIfCancellationRequested();
                 var sourcePath = Path.GetFullPath(folder.Path, source);
+                var registeredRoot = folder.Path == ".";
+                var coveredByParent = !registeredRoot && covered.Contains(Parent(folder.Path));
+                var removalRecommended = exitCode == 0 && !registeredRoot && !coveredByParent &&
+                    folder.Status is "eligible" or "empty";
+                if (removalRecommended || coveredByParent)
+                {
+                    covered.Add(folder.Path);
+                }
+
+                if (removalRecommended)
+                {
+                    recommended++;
+                    coveredFiles += folder.Files;
+                }
+
+                var direct = groups[folder.Path].ToArray();
+                var reasons = direct.Where(file => file.Status != "eligible").GroupBy(file => file.Status)
+                    .ToDictionary(group => group.Key, group => group.Count());
+                var directEligible = direct.Where(file => file.Status == "eligible").ToArray();
                 if (!writer.Text)
                 {
-                    writer.Record("directory", folder, new { checkedAt, sourceId, sourcePath });
+                    writer.Record("directory", folder, new
+                    {
+                        checkedAt, sourceId, sourcePath, registeredRoot, coveredByParent, removalRecommended,
+                        directFiles = direct.Length, retentionReasons = reasons
+                    });
+                }
+                else if (options.Show is null or "removable-directories")
+                {
+                    if (removalRecommended)
+                    {
+                        writer.Line($"Complete directory ({folder.Status}) · {sourcePath} · {folder.Files} files · {PhotoReport.Size(folder.PotentialSavingsBytes)}");
+                    }
+
+                    if (options.Show == null && !covered.Contains(folder.Path))
+                    {
+                        if (directEligible.Length > 0 && exitCode == 0)
+                        {
+                            writer.Line($"Individual files only · {sourcePath} · {directEligible.Length} files · {PhotoReport.Size(directEligible.Sum(file => file.SizeBytes))}");
+                        }
+
+                        if (folder.Reason != null)
+                        {
+                            var details = string.Join(", ", reasons.Select(pair => $"{pair.Key} {pair.Value}"));
+                            writer.Line($"Review · {sourcePath} · {folder.Reason} · {details}");
+                        }
+                    }
                 }
                 else if (options.Show switch
                 {
                     "eligible" => folder.Status == "eligible",
                     "retained" => folder.Status == "retained",
                     "errors" => folder.Status == "retained" && summary.Failures > 0,
-                    "all" => true,
-                    _ => folder == result.Directories[0] || shown++ < 10
+                    _ => true
                 })
                 {
-                    writer.Line($"Directory {sourcePath} · {folder.Status} {folder.Reason} · files {folder.Files} · eligible {folder.Eligible} · retained {folder.Retained} · skipped children {folder.SkippedDirectories}");
+                    var role = registeredRoot ? "keep registered root" : coveredByParent ? "covered by parent" :
+                        removalRecommended ? "recommended" : "retain";
+                    writer.Line($"Directory {sourcePath} · {folder.Status} {folder.Reason} · {role} · files {folder.Files} · eligible {folder.Eligible} · retained {folder.Retained} · skipped children {folder.SkippedDirectories}");
                 }
             }
 
             var retained = summary.Files - summary.Eligible;
             if (writer.Text)
             {
-                if (shown > 10)
-                {
-                    writer.Line("Details truncated. Use --show all for the complete assessment.");
-                }
-
-                writer.Line($"Files {summary.Files} · eligible {summary.Eligible} · retained {retained} · potential savings {summary.PotentialSavingsBytes} bytes");
+                writer.Line($"Recommended directories {recommended} · files covered {coveredFiles} · individual files {(exitCode == 0 ? summary.Eligible - coveredFiles : 0)}");
+                writer.Line($"Files {summary.Files} · eligible {summary.Eligible} · retained {retained} · potential savings {PhotoReport.Size(summary.PotentialSavingsBytes)}");
                 writer.Line($"Directories {result.Directories.Count} · eligible {eligibleDirectories} · empty {emptyDirectories} · skipped {skippedDirectories}");
                 writer.Line($"Failures {summary.Failures} · no files changed");
             }
@@ -180,6 +227,9 @@ internal static partial class PhotoInventoryCommand
                     retained,
                     scannedDirectories = result.Directories.Count,
                     skippedDirectories,
+                    recommendedDirectories = recommended,
+                    coveredFiles,
+                    individualFiles = exitCode == 0 ? summary.Eligible - coveredFiles : 0,
                     eligibleDirectories,
                     emptyDirectories,
                     backupReminder = Backup,

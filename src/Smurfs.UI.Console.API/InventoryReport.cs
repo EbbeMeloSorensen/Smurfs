@@ -299,14 +299,14 @@ internal sealed class InventoryReport(InventoryPhotos options, PhotoReport repor
         }
 
         report.Line($"Directories scanned {scan.ScannedDirectories} · skipped {scan.SkippedDirectories}");
-        report.Line($"Files {summary.Files} · bytes {summary.TotalBytes} · images {_recognized} · unsupported {_unsupported} · metadata problems {_metadataProblems}");
+        report.Line($"Files {summary.Files} · {PhotoReport.Size(summary.TotalBytes)} · images {_recognized} · unsupported {_unsupported} · metadata problems {_metadataProblems}");
         foreach (var pair in _diagnostics.OrderBy(x => x.Key))
         {
             report.Line($"{pair.Key} · {pair.Value}");
         }
 
-        report.Line($"Distinct hashes {summary.UniqueFiles} · duplicate groups {summary.DuplicateGroups} · extra files {summary.DuplicateFiles} · duplicate bytes {summary.DuplicateBytes}");
-        report.Line($"Proposed assets {_proposed.Count} · estimated additional bytes {_additionalBytes} · filename collisions {_collisions}");
+        report.Line($"Distinct hashes {summary.UniqueFiles} · duplicate groups {summary.DuplicateGroups} · extra files {summary.DuplicateFiles} · duplicate storage {PhotoReport.Size(summary.DuplicateBytes)}");
+        report.Line($"Proposed assets {_proposed.Count} · estimated additional storage {PhotoReport.Size(_additionalBytes)} · filename collisions {_collisions}");
         report.Line($"Embedded year conflicts {_embeddedConflicts}");
         if (catalog != null)
         {

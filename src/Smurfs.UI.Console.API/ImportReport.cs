@@ -139,7 +139,7 @@ internal sealed class ImportReport(ImportPhotos options, PhotoReport writer, Tex
         if (writer.Text)
         {
             writer.Line($"Files {files} · processed {_processed} · directories scanned {scan.ScannedDirectories} · skipped {scan.SkippedDirectories}");
-            writer.Line($"Additional bytes estimated {_required?.ToString() ?? "unknown"} · available {_available?.ToString() ?? "unknown"}");
+            writer.Line($"Estimated storage {PhotoReport.Size(_required)} · available {PhotoReport.Size(_available)}");
             writer.Line($"Originals copied {summary.Copied} · occurrences reusing originals {_reused} · new photos {_newPhotos} · year overrides {_overrides}");
             writer.Line($"Registrations {summary.Registered} (including {_recovered} recovered) · new provenance {_newProvenance} · already recorded {summary.AlreadyRecorded} · skipped {summary.Skipped} · failures {summary.Failures}");
             writer.Line(exitCode == 0 ? "Import complete." : $"Import stopped. Pending checkpoint {pending}. Use inspect-recovery before retrying.");

@@ -78,6 +78,25 @@ internal sealed class PhotoReport : IDisposable
         }
     }
 
+    internal static string Size(long? bytes)
+    {
+        if (bytes == null)
+        {
+            return "unknown";
+        }
+
+        string[] units = ["B", "kB", "MB", "GB", "TB", "PB", "EB"];
+        var value = (decimal) bytes.Value;
+        var index = 0;
+        while (value >= 1000)
+        {
+            value /= 1000;
+            index++;
+        }
+
+        return index == 0 ? $"{bytes} B" : $"{value:F2} {units[index]}";
+    }
+
     internal bool Text => _format == "text";
 
     internal void Begin()

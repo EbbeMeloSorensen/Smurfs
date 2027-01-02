@@ -92,7 +92,7 @@ internal static class Program
         if (options.Format is not ("text" or "csv" or "json") ||
             (options is RelocatePhotos ? options.Show is not (null or "all" or "errors") :
                 options is CheckPhotos ? options.Show is not (null or "all" or "errors" or "duplicates") :
-                options.Show is not (null or "all" or "errors" or "eligible" or "retained")))
+                options.Show is not (null or "all" or "errors" or "eligible" or "retained" or "directories" or "removable-directories")))
         {
             System.Console.Error.WriteLine("Use --format text, csv or json and a supported --show filter. See the command guide.");
             return Task.FromResult(2);

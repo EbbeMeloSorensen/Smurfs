@@ -116,7 +116,7 @@ public static class LocalPhotoCleanup
             }
 
             var reason = current.Reason ?? (summary.Failures > 0 ? "incompleteAssessment" : null);
-            var status = current.Empty && current.Reason == null ? "empty" :
+            var status = current.Files == 0 && reason == null ? "empty" :
                 reason == null && current.Files > 0 ? "eligible" : "retained";
             results.Add(new(current.Path, current.Files, current.Eligible, current.Files - current.Eligible,
                 current.Bytes, current.Skipped, status, reason ?? (status == "retained" ? "noFiles" : null)));

@@ -65,7 +65,7 @@ internal static partial class PhotoInventoryCommand
             {
                 writer.Line($"{(options.Apply ? "Apply" : "Preview")} · {root} · asset {selection.AssetId?.ToString() ?? "all"} · from {selection.FromDirectory ?? selection.FromYear ?? "any"} · to {selection.ToYear ?? "any"}");
                 writer.Line($"Original count {startingCount} · last confirmed {previous?.Confirmed ?? 0} of {previous?.PassCount ?? 0} · currently eligible {currentCount}");
-                writer.Line($"Additional bytes {requiredBytes} · available {availableBytes?.ToString() ?? "unknown"}");
+                writer.Line($"Additional storage {PhotoReport.Size(requiredBytes)} · available {PhotoReport.Size(availableBytes)}");
             }
 
             void Emit(PhotoRelocationResult result, string kind = "asset")
@@ -78,7 +78,7 @@ internal static partial class PhotoInventoryCommand
                     options.Show == "all" || options.Show == null && shown++ < 10)
                 {
                     var retained = result.RetainedPath == null ? "" : $" · retained {result.RetainedPath}";
-                    writer.Line($"{result.AssetId} · {result.Status} · current {result.CurrentPath} · destination {result.Destination}{retained} · bytes {result.Bytes} {result.Error}");
+                    writer.Line($"{result.AssetId} · {result.Status} · current {result.CurrentPath} · destination {result.Destination}{retained} · {PhotoReport.Size(result.Bytes)} {result.Error}");
                 }
             }
 
