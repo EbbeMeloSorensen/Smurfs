@@ -105,7 +105,7 @@ public sealed record RelocationState(RelocationBatch Batch, RelocationCheckpoint
 
         var committed = live.RelativePath == pending.Destination;
         if (live.PhotoId != old.PhotoId || live.FileHash != old.FileHash || live.FileSize != old.FileSize ||
-            !committed && (live.RelativePath != old.RelativePath || pending.Stage == RelocationStage.Confirmed) ||
+            !committed && (live.RelativePath != old.RelativePath || pending.Stage >= RelocationStage.Confirmed) ||
             storage.Verify(live.RelativePath, live.FileSize, live.FileHash) != OriginalStatus.Verified)
         {
             throw new InvalidDataException("Registered original or ownership changed unexpectedly. Preserve both paths and investigate.");
@@ -122,6 +122,8 @@ public sealed record RelocationState(RelocationBatch Batch, RelocationCheckpoint
 /// </summary>
 public sealed class RelocationJournal : IDisposable
 {
+    internal Guid BatchId => _batch?.Id ?? throw new InvalidOperationException("No active batch.");
+
     private readonly IDisposable _lease;
 
     private readonly string _root;

@@ -158,7 +158,7 @@ public static class LocalPhotoCleanup
         }
     }
 
-    private static bool HasSingleLink(SafeFileHandle handle)
+    internal static bool HasSingleLink(SafeFileHandle handle)
     {
         if (OperatingSystem.IsWindows())
         {

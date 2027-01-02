@@ -83,7 +83,22 @@ public enum RelocationStage
     /// <summary>
     /// The registered destination was read back and verified.
     /// </summary>
-    Confirmed
+    Confirmed,
+
+    /// <summary>
+    /// The registered destination is verified and the previous file may be staged.
+    /// </summary>
+    Removing,
+
+    /// <summary>
+    /// The previous file was moved to the private retirement name.
+    /// </summary>
+    Staged,
+
+    /// <summary>
+    /// The previous copy was retired.
+    /// </summary>
+    Removed
 }
 
 /// <summary>

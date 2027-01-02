@@ -50,7 +50,7 @@ dotnet $app relocate-photos @filter
 dotnet $app check-photos --show duplicates
 ```
 
-Application verifies the destination and switches the registered path. The earlier copy remains for review. A failed asset can be excluded while others finish. Investigate exit 1 even if the pass completed.
+Application verifies the destination and switches the registered path. The console rechecks both locations and ownership, retires the superseded registered file and prunes empty parents below Photos. A failed directory cleanup warns. For an interrupted retirement preserve staging files and retry the original filters after inspection. A failed asset can be excluded while others finish. Investigate exit 1 even if the pass completed.
 
 ## Recover after interruption
 

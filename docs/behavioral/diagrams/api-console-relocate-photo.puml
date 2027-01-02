@@ -56,9 +56,14 @@ else Apply with sufficient or unknown space
       Command --> Operator : Stop further writes and preserve checkpoint
     end
     Move -> Journal : Confirmed
+    Command -> Disk : Recheck owner and verified paths, stage old file
+    Command -> Journal : Removing, Staged
+    Command -> Disk : Retire staged file after revalidation
+    Command -> Journal : Removed
+    Command -> Disk : Prune only empty previous year and descriptive folder
     Command -> Journal : Advance and clear item
   end
   Command -> Journal : Finish even with resolved preflight exclusions
-  Command --> Operator : Report retained paths, progress and exclusions
+  Command --> Operator : Report retirement, progress and exclusions
 end
 @enduml

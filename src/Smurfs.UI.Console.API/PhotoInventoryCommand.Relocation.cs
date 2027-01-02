@@ -9,7 +9,7 @@ internal static partial class PhotoInventoryCommand
     private static readonly string[] RelocationColumns = ("recordType,assetId,archiveId,status,currentPath,destination,retainedPath," +
         "copied,bytes,error,apply,selection.assetId,selection.fromYear,selection.toYear,selection.fromDirectory," +
         "startingCount,lastConfirmed,lastPassCount,currentCount,requiredBytes,availableBytes,relocated,copiedBytes," +
-        "remaining,excluded,completed,exitCode").Split(',');
+        "removed,foldersRemoved,yearsRemoved,cleanupWarnings,remaining,excluded,completed,exitCode").Split(',');
 
     internal static async Task<int> RelocateAsync(string root, Guid repositoryId, Uri address, RelocatePhotos options,
         IPhotoRelocationCatalog catalog, TextWriter output, TextWriter error, CancellationToken cancellation = default,
@@ -48,6 +48,16 @@ internal static partial class PhotoInventoryCommand
             }
 
             using var journal = options.Apply ? new RelocationJournal(root, repositoryId, address, selection) : null;
+            int removed = 0, foldersRemoved = 0, yearsRemoved = 0, cleanupWarnings = 0;
+            async Task RetireAsync(PlannedRelocation move, RelocationStage stage)
+            {
+                var cleanup = await storage.RetireAsync(catalog, repositoryId, journal!, move, stage, error.WriteLine, CancellationToken.None);
+                removed++;
+                foldersRemoved += cleanup.Folders;
+                yearsRemoved += cleanup.Years;
+                cleanupWarnings += cleanup.Warnings;
+            }
+
             var state = journal == null ? RelocationJournal.Inspect(root, repositoryId, address, selection) : journal.Previous;
             var previous = state?.Batch;
             var resolved = state == null ? null : await state.ReconcileAsync(catalog, storage, token);
@@ -122,6 +132,12 @@ internal static partial class PhotoInventoryCommand
                         throw new InvalidDataException("Placement changed during reconciliation. Preview again.");
                     }
 
+                    if (resolved?.Status == "committed")
+                    {
+                        var pending = state.Pending;
+                        await RetireAsync(new(pending.Original, pending.Destination, false), pending.Stage);
+                    }
+
                     recovering = false;
                 }
 
@@ -144,6 +160,8 @@ internal static partial class PhotoInventoryCommand
 
                             journal.Save(move, stage);
                         }, token);
+                        await RetireAsync(move, RelocationStage.Confirmed);
+                        outcome = outcome with { RetainedPath = null };
                         journal.Advance();
                         relocated++;
                     }
@@ -196,9 +214,10 @@ internal static partial class PhotoInventoryCommand
                 }
 
                 writer.Line($"Relocated {relocated} · verified new bytes {copiedBytes} · remaining {remaining} · excluded {excluded}");
+                writer.Line($"Previous originals removed {removed} · empty folders {foldersRemoved} · empty years {yearsRemoved} · cleanup warnings {cleanupWarnings}");
                 writer.Line(stopped ? "Stopped. Inspect recovery and review the current placement before retrying." :
                     journal == null ? "Preview only. Review before repeating with --apply." :
-                    "Previous copies retained. Use check-photos --show duplicates for review.");
+                    "Relocation pass closed. Verify with check-photos.");
             }
             else
             {
@@ -214,6 +233,10 @@ internal static partial class PhotoInventoryCommand
                     availableBytes,
                     relocated,
                     copiedBytes,
+                    removed,
+                    foldersRemoved,
+                    yearsRemoved,
+                    cleanupWarnings,
                     remaining,
                     excluded,
                     completed = !stopped,

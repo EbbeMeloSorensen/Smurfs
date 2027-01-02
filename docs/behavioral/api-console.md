@@ -138,7 +138,7 @@ Managed import preserves calendar-only information and the EXIF text on the firs
 
 **Registered files.** `metadata.captureYear` describes the source. When exactly one active photo owns a registered original, `repository.expectedFolder` describes the accepted year and desired folder and `repository.relocationPending` indicates a folder difference. Both fields are null when no unique comparison is available. The preview keeps the existing verified location in `suggestedDestination`. Re-import preserves the catalog interpretation and current location even when EXIF disagrees.
 
-Preview [verified relocation](#relocate-a-photo-original) after a correction. Only an explicit `--apply` can switch locations. The server rechecks the active archive ID and permitted year. A move retains the previous file for review.
+Preview [verified relocation](#relocate-a-photo-original) after a correction. Only an explicit `--apply` can switch locations. The server rechecks the active archive ID and permitted year. An applied move retires the previous verified file after confirming registration.
 
 ## Repository inventory
 
@@ -288,7 +288,7 @@ Run `list-removable-photos` after import with the saved default, `--source Inbox
 | `missingOriginal` or `mismatchedOriginal` | Investigate the registered location and run `check-photos`. |
 | `unsafeLink` or `unreadable` | Multiple hard links, unverifiable link count, skipped links or a filesystem error prevent assessment. |
 
-Run `list-removable-photos --recursive --show eligible` for a complete text list of candidates. Use `--show retained`, `errors` or `all` for other details. The default limits detail to ten entries plus the selected folder and totals. To export every result, use `--format csv --output D:/Reports/removal.csv` or `--format json` for JSON Lines. Choose a new report file outside the source and repository. Full local paths can be private.
+Run `list-removable-photos --recursive --show eligible` for a complete text list of candidates. Use `--show retained`, `errors` or `all` for other details. The default groups eligible subtrees and retained reasons. Use `--show directories` or `--show removable-directories`. To export every result, use `--format csv --output D:/Reports/removal.csv` or `--format json` for JSON Lines. Choose a new report file outside the source and repository. Full local paths can be private.
 
 A directory record covers files in the examined subtree. Skipped children, hidden files or directories, sidecars without provenance, links and retained descendants block whole-directory eligibility. Empty directories are separate. A nonrecursive selection with any child directory is incomplete for whole-directory removal. A verification failure anywhere suppresses every directory recommendation. Use only a finished report with exit 0, recheck the files and confirm independent backup coverage. Never sum nested directory totals.
 

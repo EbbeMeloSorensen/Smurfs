@@ -70,7 +70,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(apply.Exit == 0, apply.Error);
             Assert.Contains(stop == RelocationStage.Prepared ? "\"copied\":true" : "\"copied\":false", apply.Output);
             Assert.Equal(move.Destination, (await _client.GetPlacementAsync(original.AssetId)).RelativePath);
-            Assert.True(File.Exists(Path.Combine(root.FullName, original.RelativePath)));
+            Assert.False(File.Exists(Path.Combine(root.FullName, original.RelativePath)));
             Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(root.FullName, ".smurfs")));
         }
         finally
@@ -125,7 +125,8 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(applied.Exit == 0, applied.Error);
             Assert.Contains("superseded", applied.Output);
             Assert.Equal("Photos/1972/Italy/Scan.tif", (await _client.GetPlacementAsync(original.AssetId)).RelativePath);
-            Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(surplus));
+            Assert.False(File.Exists(source));
+            Assert.Equal(File.ReadAllBytes(surplus), File.ReadAllBytes(Path.Combine(root.FullName, "Photos/1972/Italy/Scan.tif")));
         }
         finally
         {
@@ -177,7 +178,10 @@ public sealed partial class PhotoAssetApiTests
             Assert.Contains("\"excluded\":1", applied.Output);
             Assert.Contains("\"relocated\":2", applied.Output);
             Assert.Equal(2, Directory.GetFiles(Path.Combine(root.FullName, "Photos/1973")).Length);
-            Assert.Equal(bytes, File.ReadAllBytes(file));
+            Assert.False(File.Exists(file));
+            Assert.False(Directory.Exists(Path.GetDirectoryName(file)));
+            Assert.Contains(Directory.GetFiles(Path.Combine(root.FullName, "Photos/1973")),
+                target => File.ReadAllBytes(target).SequenceEqual(bytes));
             var retry = await RunConfiguredAsync(lab, [.. args, "--apply", "--format", "json"]);
             Assert.Equal(1, retry.Exit);
             Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(root.FullName, ".smurfs")));

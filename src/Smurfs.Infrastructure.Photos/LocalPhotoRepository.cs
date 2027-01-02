@@ -5,7 +5,7 @@ namespace Smurfs.Infrastructure.Photos;
 /// <summary>
 /// Validates local destinations and publishes verified copies without replacing existing originals.
 /// </summary>
-public sealed class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySource, IPhotoRelocationStorage
+public sealed partial class LocalPhotoRepository : IPhotoPublisher, IPhotoIntegritySource, IPhotoRelocationStorage
 {
     private readonly string _root;
 
