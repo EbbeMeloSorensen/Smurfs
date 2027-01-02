@@ -18,3 +18,5 @@ I01 identified persisted managed paths, registration validation, backup paths, r
 R3 · A14–A17. PhotoIntegritySeparatesWarningsAndCandidates checks registeredOriginal and additionalCopy. Only the latter can be a removal candidate. Retain both if verification is incomplete.
 
 R5 · A18–A26. Directory rows distinguish coveredByParent, registeredRoot and removalRecommended. Count coveredFiles once. Empty subtrees with no unexamined contents qualify separately. Human sizes use decimal units. Exports retain bytes.
+
+R6 · A39–A62. BulkApprovals exercises two archives, a missing confirmation, replay, operation lookup and a stale selection. Format 10 stores operation receipts alongside registration receipts. Provider migration checks cover both models.

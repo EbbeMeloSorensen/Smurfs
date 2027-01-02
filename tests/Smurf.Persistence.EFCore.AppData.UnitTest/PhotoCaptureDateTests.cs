@@ -67,7 +67,7 @@ public sealed class PhotoCaptureDateTests
         context.ChangeTracker.Clear();
         var json = JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), JsonSerializerOptions.Web);
         var snapshot = JsonSerializer.Deserialize<EncyclopediaExport>(json, JsonSerializerOptions.Web)!;
-        Assert.Equal(9, snapshot.FormatVersion);
+        Assert.Equal(10, snapshot.FormatVersion);
         Assert.Equal(dates.Length, snapshot.PhotoVersions!.Count);
         Assert.All(snapshot.PhotoVersions, row => Assert.Null(row.DateTaken));
         await clear.Handle(new(selection), ct);

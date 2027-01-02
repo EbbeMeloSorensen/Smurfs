@@ -27,12 +27,13 @@ public sealed record EncyclopediaExport(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PhotoRepositoryIdentity? PhotoRepository = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PhotoSourceCollection>? PhotoSourceCollections = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? UnnamedPhotoSourceIds = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PhotoRegistrationReceipt>? PhotoRegistrationReceipts = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PhotoRegistrationReceipt>? PhotoRegistrationReceipts = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PhotoBulkReceipt>? PhotoBulkReceipts = null)
 {
     /// <summary>
     /// Identifies the native JSON format written for every export scope.
     /// </summary>
-    public const int CurrentFormatVersion = 9;
+    public const int CurrentFormatVersion = 10;
 
     /// <summary>
     /// Stores inclusive calendar bounds and only the nominal components actually supplied.

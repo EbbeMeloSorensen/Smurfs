@@ -78,7 +78,7 @@ public sealed class ScopedDataTests
         {
             var export = await reads.ExportAsync(ct, dataScope);
             var json = JsonSerializer.SerializeToElement(export, JsonSerializerOptions.Web);
-            Assert.Equal(9, json.GetProperty("formatVersion").GetInt32());
+            Assert.Equal(10, json.GetProperty("formatVersion").GetInt32());
             Assert.Equal(dataScope.ToString(), json.GetProperty("scope").GetString());
             var expected = new List<string> { "formatVersion", "scope" };
             if (dataScope is DataScope.People or DataScope.Entire)
@@ -99,7 +99,7 @@ public sealed class ScopedDataTests
             if (dataScope is DataScope.Photos or DataScope.Entire)
             {
                 expected.AddRange(["photos", "photoVersions", "photoAssets", "photoImportSources",
-                    "photoSourceCollections", "unnamedPhotoSourceIds", "photoRegistrationReceipts"]);
+                    "photoSourceCollections", "unnamedPhotoSourceIds", "photoRegistrationReceipts", "photoBulkReceipts"]);
             }
 
             Assert.Equal(expected.Order(), json.EnumerateObject().Select(property => property.Name).Order());
@@ -107,9 +107,10 @@ public sealed class ScopedDataTests
             var input = json.Deserialize<EncyclopediaExport>(strict)!;
             Assert.Empty((await restore.Handle(new(input, true, dataScope), ct)).Issues);
             Assert.NotEmpty((await restore.Handle(new(input with { Scope = null }, true, dataScope), ct)).Issues);
-            Assert.NotEmpty((await restore.Handle(new(input with { FormatVersion = 10 }, true, dataScope), ct)).Issues);
+            Assert.NotEmpty((await restore.Handle(new(input with { FormatVersion = 11 }, true, dataScope), ct)).Issues);
 
-            input = input with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null };
+            Assert.Empty((await restore.Handle(new(input with { FormatVersion = 9, PhotoBulkReceipts = null }, true, dataScope), ct)).Issues);
+            input = input with { PhotoBulkReceipts = null, PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null };
             Assert.Empty((await restore.Handle(new(input with { FormatVersion = 7 }, true, dataScope), ct)).Issues);
             var six = input with { FormatVersion = 6, PhotoAssets = null, PhotoImportSources = null };
             var sixPreview = await restore.Handle(new(six, true, dataScope), ct);
@@ -164,8 +165,8 @@ public sealed class ScopedDataTests
         var glossary = await ReadBackup(DataScope.Glossary);
         var all = await ReadBackup(DataScope.Entire);
         var places = await reads.ExportAsync(ct, DataScope.Places);
-        Assert.Equal(9, places.FormatVersion);
-        Assert.Equal(9, all.FormatVersion);
+        Assert.Equal(10, places.FormatVersion);
+        Assert.Equal(10, all.FormatVersion);
         Assert.Null(people.Places);
         Assert.Null(glossary.Places);
         Assert.Null(places.Terms);
@@ -465,7 +466,7 @@ public sealed class ScopedDataTests
         var json = JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Photos), options);
         var backup = JsonSerializer.Deserialize<EncyclopediaExport>(json, options)!;
         var all = await reads.ExportAsync(ct, DataScope.Entire);
-        Assert.Equal(9, backup.FormatVersion);
+        Assert.Equal(10, backup.FormatVersion);
         Assert.Equal(2, backup.Photos?.Count);
         Assert.NotNull(backup.PhotoVersions);
         Assert.Equal(3, backup.PhotoVersions.Count);

@@ -95,6 +95,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IUserAccessor, UserAccessor>();
         services.AddScoped<IUnitOfWorkFactory, Persistence.EFCore.AppData.UnitOfWorkFactory>();
         services.AddScoped<ISmurfReadService, SmurfReadService>();
+        services.AddScoped<IPhotoBulkService, PhotoBulkService>();
         services.AddScoped<IPersonReadService, PersonReadService>();
         services.AddScoped<ITermReadService, TermReadService>();
         services.AddScoped<IPlaceReadService, PlaceReadService>();

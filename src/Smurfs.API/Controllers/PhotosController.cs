@@ -9,6 +9,30 @@ namespace Smurfs.API.Controllers;
 public sealed class PhotosController : BaseApiController
 {
     /// <summary>
+    /// Reviews explicit version-pinned edits.
+    /// </summary>
+    [HttpPost("bulk/preview")]
+    public async Task<ActionResult> Preview(PhotoBatch batch, [FromServices] IPhotoBulkService service,
+        CancellationToken token) => Respond(await service.RunAsync(batch, false, token));
+
+    /// <summary>
+    /// Applies a confirmed review atomically.
+    /// </summary>
+    [HttpPost("bulk/apply")]
+    public async Task<ActionResult> Apply(PhotoBatch batch, [FromServices] IPhotoBulkService service,
+        CancellationToken token) => Respond(await service.RunAsync(batch, true, token));
+
+    /// <summary>
+    /// Looks up a committed operation.
+    /// </summary>
+    [HttpGet("bulk/{operationId:guid}")]
+    public async Task<ActionResult> Result(Guid operationId, [FromServices] IPhotoBulkService service,
+        CancellationToken token) => await service.FindAsync(operationId, token) is { } result ? Ok(result) : NotFound();
+
+    private ActionResult Respond(PhotoBatchResult result) =>
+        result.Conflict ? Conflict(result.Error) : result.Error != null ? BadRequest(result.Error) : Ok(result);
+
+    /// <summary>
     /// Returns a page of photos visible at the requested knowledge instant.
     /// </summary>
     [HttpGet]

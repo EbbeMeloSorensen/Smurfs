@@ -65,7 +65,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(configured.Exit == 0, configured.Error);
             var files = lab.GetFiles("*", SearchOption.AllDirectories).ToDictionary(f => f.FullName, f => File.ReadAllBytes(f.FullName));
             var backup = (await _http.GetFromJsonAsync<EncyclopediaExport>($"api/encyclopedia/export?scope={selection}"))!;
-            Assert.Equal(9, backup.FormatVersion);
+            Assert.Equal(10, backup.FormatVersion);
             Assert.Equal(_repository.Id, backup.PhotoRepository!.Id);
             Assert.Equal(_sourceId, Assert.Single(backup.UnnamedPhotoSourceIds!));
             var name = Assert.Single(backup.PhotoSourceCollections!);

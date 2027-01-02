@@ -128,6 +128,12 @@ public abstract class DataContext : DbContext
         modelBuilder.ApplyConfiguration(new TermVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PlaceVersionConfiguration());
         modelBuilder.ApplyConfiguration(new PhotoRegistrationReceiptConfiguration());
+        modelBuilder.Entity<Smurfs.Persistence.Encyclopedia.Repositories.PhotoBulkReceipt>(b =>
+        {
+            b.ToTable("PhotoBulkReceipts");
+            b.HasKey(row => row.OperationId);
+            b.Property(row => row.OperationId).ValueGeneratedNever();
+        });
         modelBuilder.Entity<PhotoRepositoryIdentity>(repository =>
         {
             repository.ToTable("PhotoRepositories", table =>

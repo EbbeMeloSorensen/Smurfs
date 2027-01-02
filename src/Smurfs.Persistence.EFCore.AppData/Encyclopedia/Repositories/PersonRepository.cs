@@ -225,6 +225,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
                 await LockPhotoCatalogAsync(cancellationToken);
             }
 
+            await context.Set<PhotoBulkReceipt>().ExecuteDeleteAsync(cancellationToken);
             var receipts = await context.Set<PhotoRegistrationReceipt>().ExecuteDeleteAsync(cancellationToken);
             var versions = await context.PhotoVersions.ExecuteDeleteAsync(cancellationToken);
             var photos = await context.Photos.ExecuteDeleteAsync(cancellationToken);
@@ -361,6 +362,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
             await context.PhotoImportSources.AnyAsync(cancellationToken) ||
             await context.Set<PhotoRepositoryIdentity>().AnyAsync(cancellationToken) ||
             await context.Set<PhotoSourceCollection>().AnyAsync(cancellationToken) ||
+            await context.Set<PhotoBulkReceipt>().AnyAsync(cancellationToken) ||
             await context.Set<PhotoRegistrationReceipt>().AnyAsync(cancellationToken)))
         {
             return false;
@@ -398,6 +400,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
                 context.PhotoVersions.AddRange(rows.PhotoVersions);
                 context.AddRange(rows.PhotoSourceCollections);
                 context.AddRange(rows.PhotoRegistrationReceipts);
+                context.AddRange(rows.PhotoBulkReceipts);
                 if (rows.PhotoRepository != null)
                 {
                     context.Add(rows.PhotoRepository);
@@ -415,7 +418,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
         context.Database.ExecuteSqlRawAsync(
             """
             LOCK TABLE "Photos", "PhotoVersions", "PhotoAssets", "PhotoImportSources",
-                "PhotoRepositories", "PhotoSourceCollections", "PhotoRegistrationReceipts" IN SHARE ROW EXCLUSIVE MODE
+                "PhotoRepositories", "PhotoSourceCollections", "PhotoRegistrationReceipts", "PhotoBulkReceipts" IN SHARE ROW EXCLUSIVE MODE
             """, token);
 
     private IQueryable<PersonVersion> CurrentVersions(Guid id)

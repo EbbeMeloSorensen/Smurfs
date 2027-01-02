@@ -159,6 +159,8 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
         var collections = includeAssets ? await context.Set<PhotoSourceCollection>().AsNoTracking()
             .OrderBy(row => row.Id).ToListAsync(cancellationToken) : null;
         var unnamed = sources?.Select(row => row.SourceId).Except(collections!.Select(row => row.Id)).Order().ToArray();
+        var bulk = includeAssets ? await context.Set<PhotoBulkReceipt>().AsNoTracking()
+            .OrderBy(row => row.OperationId).ToListAsync(cancellationToken) : null;
         var receipts = includeAssets ? await context.Set<PhotoRegistrationReceipt>().AsNoTracking()
             .OrderBy(row => row.OperationId).ToListAsync(cancellationToken) : null;
 
@@ -177,7 +179,7 @@ public sealed class PersonReadService(DataContext context) : IPersonReadService
             assertions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(),
             photos?.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArray(),
             photoVersions?.OrderBy(row => row.RecordedAt).ThenBy(row => row.ArchiveId).ToArray(), assets, sources,
-            repository, collections, unnamed, receipts);
+            repository, collections, unnamed, receipts, bulk);
     }
 
     /// <inheritdoc />

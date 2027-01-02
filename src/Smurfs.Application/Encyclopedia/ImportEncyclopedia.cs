@@ -75,7 +75,7 @@ public static class ImportEncyclopedia
                 snapshot.PhotoRegistrationReceipts?.Count ?? 0, snapshot.UnnamedPhotoSourceIds?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
             var version = snapshot.FormatVersion;
-            var allScopesSupported = version is 6 or 7 or 8 or EncyclopediaExport.CurrentFormatVersion;
+            var allScopesSupported = version is 6 or 7 or 8 or 9 or EncyclopediaExport.CurrentFormatVersion;
             var supported = allScopesSupported || (request.Scope switch
             {
                 DataScope.People => version == 1,
@@ -169,6 +169,20 @@ public static class ImportEncyclopedia
             ValidateAssets(assets, sources.Values, photoVersions.Values, issues, cancellationToken);
             var collections = ReadRows(withCatalog ? snapshot.PhotoSourceCollections : [], "photoSourceCollections",
                 row => row.Id, issues, cancellationToken);
+            var bulk = ReadRows(withCatalog && version >= 10 ? snapshot.PhotoBulkReceipts : [], "photoBulkReceipts",
+                row => row.OperationId, issues, cancellationToken);
+            foreach (var (position, receipt) in bulk.Values)
+            {
+                var ids = receipt.Archives?.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                if (receipt.RequestHash is not { Length: 64 } || !receipt.RequestHash.All(Uri.IsHexDigit) ||
+                    ids == null || ids.Length > 1000 || ids.Distinct().Count() != ids.Length ||
+                    ids.Any(value => !Guid.TryParseExact(value, "D", out var id) || !photoVersions.ContainsKey(id)) ||
+                    string.Join(",", ids) != receipt.Archives)
+                {
+                    issues.Add(new("photoBulkReceipts", position, "Invalid operation hash or archive references."));
+                }
+            }
+
             var receipts = ReadRows(withCatalog ? snapshot.PhotoRegistrationReceipts : [], "photoRegistrationReceipts",
                 row => row.OperationId, issues, cancellationToken);
             if (withCatalog)
@@ -338,7 +352,8 @@ public static class ImportEncyclopedia
                 restoredTermVersions, restoredPlaces.Values, restoredPlaceVersions, restoredTermRelations.Values,
                 restoredAssertions, restoredPhotos.Values, restoredPhotoVersions,
                 restoredAssets.Values, restoredSources, request.Scope, pairing,
-                collections.Values.Select(item => item.Row).ToArray(), receipts.Values.Select(item => item.Row).ToArray()),
+                collections.Values.Select(item => item.Row).ToArray(), receipts.Values.Select(item => item.Row).ToArray(),
+                bulk.Values.Select(item => item.Row).ToArray()),
                 request.DryRun, cancellationToken);
             return Report(empty && !request.DryRun, !empty);
         }

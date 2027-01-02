@@ -656,6 +656,24 @@ namespace Smurfs.Persistence.EFCore.AppData.Migrations.Postgres
                     b.ToTable("PersonImportReferences", (string)null);
                 });
 
+            modelBuilder.Entity("Smurfs.Persistence.Encyclopedia.Repositories.PhotoBulkReceipt", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Archives")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("OperationId");
+
+                    b.ToTable("PhotoBulkReceipts", (string)null);
+                });
+
             modelBuilder.Entity("Smurfs.Persistence.Encyclopedia.Repositories.PhotoRegistrationReceipt", b =>
                 {
                     b.Property<Guid>("OperationId")
