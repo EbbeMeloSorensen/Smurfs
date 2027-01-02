@@ -7,7 +7,7 @@ namespace Smurfs.UI.Console.API;
 
 internal static partial class PhotoInventoryCommand
 {
-    private static readonly string[] IntegrityColumns = ("recordType,checkedAt,severity,status,path,expectedPath,removalCandidate," +
+    private static readonly string[] IntegrityColumns = ("recordType,checkedAt,severity,status,path,expectedPath,removalCandidate,registeredOriginal,additionalCopy," +
         "photoAssetId,sizeBytes,sha256,error,registered,verified,missing,changed,misplaced,duplicates,unregistered," +
         "recoveryArtifacts,failures,errors,warnings,completed,exitCode").Split(',');
 
@@ -37,7 +37,12 @@ internal static partial class PhotoInventoryCommand
                 token.ThrowIfCancellationRequested();
                 if (!writer.Text)
                 {
-                    writer.Record("finding", finding, new { checkedAt });
+                    writer.Record("finding", finding, new
+                    {
+                        checkedAt,
+                        registeredOriginal = finding.ExpectedPath ?? (finding.Status == "verified" ? finding.Path : null),
+                        additionalCopy = finding.Status == "duplicate" ? finding.Path : null
+                    });
                     return;
                 }
 
@@ -50,6 +55,15 @@ internal static partial class PhotoInventoryCommand
                 };
                 if (show)
                 {
+                    if (finding.Status is "duplicate" or "misplaced")
+                    {
+                        writer.Line($"{finding.Severity} · {finding.Status}");
+                        writer.Line($"Registered original — KEEP · {finding.ExpectedPath}");
+                        var role = finding.RemovalCandidate ? "REMOVAL CANDIDATE after independent backup verification" : "KEEP for review";
+                        writer.Line($"Additional copy — {role} · {finding.Path}");
+                        return;
+                    }
+
                     var expected = finding.ExpectedPath == null ? "" : $" · registered {finding.ExpectedPath}";
                     var action = finding.RemovalCandidate ? " · manual removal candidate after backup verification" : "";
                     writer.Line($"{finding.Severity} · {finding.Status} · {finding.Path}{expected}{action} {finding.Error}");

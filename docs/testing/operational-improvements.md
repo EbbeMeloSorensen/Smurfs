@@ -14,3 +14,5 @@ The baseline is 71b2aae. Run against disposable sources, separate profiles and p
 | Integrated | A77–A86 | Clean walkthrough, recovery, builds, backups and documentation |
 
 I01 identified persisted managed paths, registration validation, backup paths, recovery and browser path projections as layout dependencies. Preserve independent source names and collection IDs. Keep diagnostic evidence in occurrence metadata. Bulk changes need durable replay data and version associations on both providers. Never infer permission to remove a file solely from a checkpoint.
+
+R3 · A14–A17. PhotoIntegritySeparatesWarningsAndCandidates checks registeredOriginal and additionalCopy. Only the latter can be a removal candidate. Retain both if verification is incomplete.

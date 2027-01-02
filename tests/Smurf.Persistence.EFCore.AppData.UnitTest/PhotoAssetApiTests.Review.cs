@@ -44,6 +44,8 @@ public sealed partial class PhotoAssetApiTests
             {
                 Assert.Equal("warning", row.GetProperty("severity").GetString());
                 Assert.Equal(asset.RelativePath, row.GetProperty("expectedPath").GetString());
+                Assert.Equal(asset.RelativePath, row.GetProperty("registeredOriginal").GetString());
+                Assert.Equal(row.GetProperty("path").GetString(), row.GetProperty("additionalCopy").GetString());
             });
             Assert.Equal(1, PhotoInventoryCommand.Check(root.FullName, [asset], TextWriter.Null, adopting: true));
             var csv = Path.Combine(lab.FullName, "check.csv");
