@@ -41,6 +41,6 @@ public abstract class PhotoReportOptions
     /// <summary>
     /// Gets or sets the text detail selection.
     /// </summary>
-    [Option("show", HelpText = "Text details: all or errors. Use duplicates for checks, eligible or retained for removal, conflicts or duplicates for preview/import.")]
+    [Option("show", HelpText = "Text details: all or errors. Use duplicates for checks, eligible or retained for removal, conflicts, warnings, metadata or duplicates for preview/import.")]
     public string? Show { get; set; }
 }

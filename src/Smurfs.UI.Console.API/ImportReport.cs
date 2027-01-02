@@ -10,7 +10,7 @@ namespace Smurfs.UI.Console.API;
 /// </summary>
 internal sealed class ImportReport(ImportPhotos options, PhotoReport writer, TextWriter error)
 {
-    internal static readonly string[] Columns = ("recordType,path,destination,status,operationId,photoAssetId,copiedOriginal,newPhoto," +
+    internal static readonly string[] Columns = ("recordType,path,metadata.diagnostics,metadata.severity,metadata.captureDateStatus,destination,status,operationId,photoAssetId,copiedOriginal,newPhoto," +
         "sizeBytes,sha256,duplicateOf,embeddedYearConflict,catalogYearConflict,catalogFolderConflict,invalidEmbeddedDate," +
         "accepted.year,accepted.dateTaken,accepted.captureDate,accepted.evidence,expectedFolder,message,source,sourceId,repositoryRoot," +
         "directory,recursive,suppliedYear,suppliedFolder,dateEvidence,scannedDirectories,skippedDirectories,files,processed," +
@@ -96,6 +96,7 @@ internal sealed class ImportReport(ImportPhotos options, PhotoReport writer, Tex
         {
             writer.Record("file", result, new
             {
+                row.Metadata,
                 row.SizeBytes,
                 row.Sha256,
                 row.DuplicateOf,
@@ -113,6 +114,8 @@ internal sealed class ImportReport(ImportPhotos options, PhotoReport writer, Tex
         {
             "all" => true,
             "duplicates" => duplicate,
+            "warnings" => conflict || row.Metadata.Severity == "warning",
+            "metadata" => row.Metadata.Diagnostics.Count > 0,
             "conflicts" => conflict,
             "errors" => result.Status == "failed",
             _ => (conflict || decision?.InvalidEmbeddedDate == true || result.Status is "failed" or "skipped" or "recovered") && _shown++ < 10
@@ -121,6 +124,11 @@ internal sealed class ImportReport(ImportPhotos options, PhotoReport writer, Tex
         {
             var reason = decision is { CatalogYearConflict: true } or { CatalogFolderConflict: true }
                 ? " · retained catalog placement" : conflict ? " · embedded year conflict" : "";
+            foreach (var item in row.Metadata.Diagnostics)
+            {
+                writer.Line($"{item.Severity} · {item.Origin} · {item.Message}");
+            }
+
             writer.Line($"{result.Path} · {result.Status} · {result.Destination ?? row.Metadata.Status}{reason}");
         }
     }

@@ -32,9 +32,9 @@ internal static partial class PhotoInventoryCommand
     internal static PhotoPlacementPolicy Policy(PhotoPlacementOptions options)
     {
         if (options.Format is not ("text" or "csv" or "json") ||
-            options.Show is not (null or "all" or "conflicts" or "duplicates" or "errors"))
+            options.Show is not (null or "all" or "conflicts" or "warnings" or "metadata" or "duplicates" or "errors"))
         {
-            throw new ArgumentException("Use --format text, csv or json and --show all, conflicts, duplicates or errors.");
+            throw new ArgumentException("Use --format text, csv or json and --show all, conflicts, warnings, metadata, duplicates or errors.");
         }
 
         return new PhotoPlacementPolicy(options.Year == null ? null : PhotoPlacementPolicy.ParseYear(options.Year),

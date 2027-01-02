@@ -8,6 +8,23 @@ namespace Smurfs.Application.Encyclopedia.Inventory;
 public sealed record PhotoMetadata(string Status, string? Format = null)
 {
     /// <summary>
+    /// Extraction evidence stored with this occurrence.
+    /// </summary>
+    public IReadOnlyList<MetadataFinding> Diagnostics { get; init; } = [];
+
+    /// <summary>
+    /// Highest extraction severity, independent of placement conflicts.
+    /// </summary>
+    public string Severity => Status is "unreadable" or "readError" ? "error" :
+        Diagnostics.Any(x => x.Severity == "warning") ? "warning" : Diagnostics.Count > 0 ? "information" : "none";
+
+    /// <summary>
+    /// Classifies capture evidence independently of the supplied year.
+    /// </summary>
+    public string CaptureDateStatus => DateTaken != null ? "complete" : CaptureDate != null ? "partial" :
+        OriginalDateText == null ? "missing" : "invalid";
+
+    /// <summary>
     /// Stored pixel width before orientation.
     /// </summary>
     public int? Width { get; init; }

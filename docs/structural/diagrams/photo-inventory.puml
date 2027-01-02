@@ -62,6 +62,7 @@ component "Smurfs.Application" as App {
   interface IPhotoMetadataReader
   class InventoryFile
   class PhotoMetadata
+  class MetadataFinding
   class PhotoInventory
   class InventoryEntry
   class InventorySummary
@@ -354,6 +355,8 @@ Reader ..> UncertainDate : partial EXIF
 Reader ..> CalendarRow
 CalendarRow ..> UncertainDate
 PhotoMetadata ..> CalendarRow
+PhotoMetadata --> MetadataFinding
+Reader ..> MetadataFinding
 PhotoDto ..> CalendarRow
 PhotoDto ..> ManagedPhotoPath : expected folder
 PhotoAssetLookup ..> ManagedPhotoPath : expected folder

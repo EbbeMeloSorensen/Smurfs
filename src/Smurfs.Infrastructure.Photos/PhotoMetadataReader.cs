@@ -44,9 +44,21 @@ public sealed class PhotoMetadataReader : IPhotoMetadataReader
             var (width, height) = Dimensions(directories, camera, exif);
             var taken = LocalTime(original);
             var calendar = taken == null ? PartialDate(original) : null;
+            var findings = directories.SelectMany(directory => directory.Errors.Select(message =>
+                MetadataFinding.Classify(directory.Name, message))).ToList();
+            if (taken == null)
+            {
+                findings.Add(original == null
+                    ? new("missingDate", "information", "EXIF", "No capture date")
+                    : calendar != null
+                        ? new("partialDate", "information", "EXIF", "Calendar evidence only")
+                        : new("invalidDate", "warning", "EXIF", "Invalid capture date"));
+            }
+
             var incomplete = directories.Any(directory => directory.HasError) || (original != null && taken == null);
             return new PhotoMetadata(incomplete ? "partial" : "read", format)
             {
+                Diagnostics = findings,
                 Width = width,
                 Height = height,
                 CameraMake = camera?.GetString(ExifDirectoryBase.TagMake)?.Trim(),
@@ -66,7 +78,10 @@ public sealed class PhotoMetadataReader : IPhotoMetadataReader
             IOException or ArgumentException or FormatException or OverflowException or InvalidDataException
             or IndexOutOfRangeException or NotSupportedException)
         {
-            return new("unreadable", format);
+            return new("unreadable", format)
+            {
+                Diagnostics = [new("extraction", "error", "Reader", "Unable to extract image metadata")]
+            };
         }
     }
 

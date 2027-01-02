@@ -8,6 +8,19 @@ namespace Smurf.Persistence.EFCore.AppData.UnitTest;
 public class LayoutTests
 {
     /// <summary>
+    /// Only known camera diagnostics are informational.
+    /// </summary>
+    [Theory]
+    [InlineData("Apple Makernote", "0017", "information")]
+    [InlineData("Apple Makernote", "0025", "information")]
+    [InlineData("Apple Makernote", "0018", "warning")]
+    [InlineData("Unknown", "0017", "warning")]
+    public void PhotoDiagnostics(string section, string tag, string expected)
+    {
+        Assert.Equal(expected, MetadataFinding.Classify(section, "Invalid TIFF tag format code 16 for tag 0x" + tag).Severity);
+    }
+
+    /// <summary>
     /// Allows only the current layout.
     /// </summary>
     [Fact]

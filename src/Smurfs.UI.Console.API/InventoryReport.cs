@@ -11,7 +11,7 @@ namespace Smurfs.UI.Console.API;
 internal sealed class InventoryReport(InventoryPhotos options, PhotoReport report, PhotoPlacementPolicy policy)
 {
     internal static readonly string[] Columns = (
-        "recordType,path,fileName,sizeBytes,sha256,duplicateOf,metadata.status,metadata.format,metadata.dateTaken,metadata.originalDateText," +
+        "recordType,path,diagnosticTotals,metadata.diagnostics,metadata.severity,metadata.captureDateStatus,fileName,sizeBytes,sha256,duplicateOf,metadata.status,metadata.format,metadata.dateTaken,metadata.originalDateText," +
         "metadata.captureDate,metadata.captureYear,metadata.utcOffset,metadata.width,metadata.height,metadata.cameraMake,metadata.cameraModel," +
         "metadata.orientation,metadata.dateDigitized,metadata.latitude,metadata.longitude,metadata.altitude,suppliedYear,suppliedFolder,dateEvidence," +
         "accepted.year,accepted.dateTaken,accepted.captureDate,accepted.utcOffset,accepted.evidence,expectedFolder,registeredPath,suggestedDestination," +
@@ -27,8 +27,12 @@ internal sealed class InventoryReport(InventoryPhotos options, PhotoReport repor
 
     private readonly HashSet<string> _proposed = new(StringComparer.Ordinal);
 
+    private readonly Dictionary<string, int> _diagnostics = [];
+
     private long _newOccurrences, _additionalBytes, _recognized, _unsupported, _metadataProblems, _collisions, _missing, _changed,
         _embeddedConflicts, _catalogConflicts, _shown, _exceptions;
+
+    private void Count(string key) => _diagnostics[key] = _diagnostics.GetValueOrDefault(key) + 1;
 
     internal void Begin()
     {
@@ -92,12 +96,35 @@ internal sealed class InventoryReport(InventoryPhotos options, PhotoReport repor
         {
             _unsupported++;
         }
-        else if (source.Status != "read")
+        else if (source.Severity is "warning" or "error")
         {
             _metadataProblems++;
         }
 
-        if (source.Status != "read")
+        if (recognized)
+        {
+            Count("date." + source.CaptureDateStatus);
+            if (decision?.ExpectedFolder?.StartsWith("Photos/UnknownYear", StringComparison.Ordinal) == true)
+            {
+                Count("unknownDestination");
+            }
+        }
+
+        if (source.Severity != "none")
+        {
+            Count("files." + source.Severity);
+        }
+
+        foreach (var item in source.Diagnostics)
+        {
+            Count("findings." + item.Code);
+            if (options.Show is "metadata" or "all" || item.Severity != "information")
+            {
+                warnings.Add($"{item.Severity} {item.Origin} {item.Message}");
+            }
+        }
+
+        if (source.Status != "read" && (source.Severity != "information" || options.Show != null))
         {
             warnings.Add(source.Status);
         }
@@ -199,6 +226,8 @@ internal sealed class InventoryReport(InventoryPhotos options, PhotoReport repor
             "all" => true,
             "errors" => problem,
             "duplicates" => row.DuplicateOf != null,
+            "metadata" => source.Diagnostics.Count > 0,
+            "warnings" => source.Severity == "warning" || embedded || catalogYear || catalogFolder || invalid,
             "conflicts" => embedded || catalogYear || catalogFolder || row.Collision,
             _ => warnings.Count > 0
         };
@@ -245,6 +274,7 @@ internal sealed class InventoryReport(InventoryPhotos options, PhotoReport repor
                 recognized = _recognized,
                 unsupported = _unsupported,
                 metadataProblems = _metadataProblems,
+                diagnosticTotals = _diagnostics,
                 proposedAssets = _proposed.Count,
                 additionalBytes = _additionalBytes,
                 collisions = _collisions,
@@ -270,6 +300,11 @@ internal sealed class InventoryReport(InventoryPhotos options, PhotoReport repor
 
         report.Line($"Directories scanned {scan.ScannedDirectories} · skipped {scan.SkippedDirectories}");
         report.Line($"Files {summary.Files} · bytes {summary.TotalBytes} · images {_recognized} · unsupported {_unsupported} · metadata problems {_metadataProblems}");
+        foreach (var pair in _diagnostics.OrderBy(x => x.Key))
+        {
+            report.Line($"{pair.Key} · {pair.Value}");
+        }
+
         report.Line($"Distinct hashes {summary.UniqueFiles} · duplicate groups {summary.DuplicateGroups} · extra files {summary.DuplicateFiles} · duplicate bytes {summary.DuplicateBytes}");
         report.Line($"Proposed assets {_proposed.Count} · estimated additional bytes {_additionalBytes} · filename collisions {_collisions}");
         report.Line($"Embedded year conflicts {_embeddedConflicts}");
