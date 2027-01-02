@@ -108,7 +108,7 @@ public sealed partial class PhotoAssetApiTests
             var moved = await RunRelocationAsync(root, asset.Id, true);
             Assert.Equal(pending.Destination, moved.CurrentPath);
             Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(root.FullName, moved.CurrentPath)));
-            Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(root.FullName, original.RelativePath)));
+            Assert.False(File.Exists(Path.Combine(root.FullName, original.RelativePath)));
             var after = await RegisteredYearEntry(options.Source, root.FullName);
             Assert.False(after.Repository!.RelocationPending);
             Assert.Equal(moved.CurrentPath, after.SuggestedDestination);

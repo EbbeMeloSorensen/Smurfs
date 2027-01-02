@@ -64,3 +64,11 @@ dotnet $app inspect-recovery --online
 Local inspection works without a running API. Online inspection checks pairing and available server evidence. Restore access to the original endpoint and root before retrying. Restart read-only scans. For import rerun the original command with identical selection, placement and evidence. Use a new report filename. If a legacy checkpoint lacks options, recover them from your own records.
 
 For relocation repeat the filtered preview and review fresh eligibility before another explicit `--apply`. Original counts describe the interrupted pass. New corrections can change today's list. On exit 4 preserve evidence and resolve the reported incompatibility before writing. See [recovery details](behavioral/api-console.md#inspect-recovery).
+
+## Reviewing trial results
+
+Use `inventory-photos --show metadata` to inspect extraction evidence or `--show warnings` to focus on warnings. A partial read can still yield an accepted date. Two known Apple Makernote format-16 reports for tags 0x0017 and 0x0025 are informational. Other interpretation findings remain warnings. Keep the raw evidence for investigation.
+
+For duplicates, **KEEP** identifies the registered path. Only an independently verified additional copy can become a **REMOVAL CANDIDATE**. Check an independent backup first. For source cleanup, `list-removable-photos --recursive --show directories` shows subtree assessments. Use `--show removable-directories` for recommendations or `--show all` to examine files and directories together. A parent recommendation covers its children. Retain registered roots, unregistered occurrences and incomplete selections. Source removal is manual.
+
+Use [bulk edits and folder management](behavioral/http-api.md#bulk-photo-operations) before previewing `relocate-photos`. Inspect the proposed destinations before adding `--apply`. If interrupted, inspect recovery and resume the same selection. Keep the repository offline to other writers until retirement completes.

@@ -24,7 +24,7 @@ else manifest received
   break invalid or ambiguous manifest
     Check --> Operator : Stop before scanning
   end
-  Command -> RepositoryMarker : Originals excludes validated identity
+  Command -> RepositoryMarker : Photos tree excludes validated identity
   Check -> RepositoryMarker : VisitOriginals
   RepositoryMarker -> Disk : VisitOriginals and separate administrative state
   Disk -> Files : Traverse repository without following links

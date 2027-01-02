@@ -70,7 +70,7 @@ Read status and reason for each file and directory. Savings count eligible sourc
 
 ### Relocation
 
-Selection describes the filters. Starting and confirmed counts refer to earlier progress. Current eligibility is recomputed. Retained paths identify previous originals.
+Selection describes the filters. Starting and confirmed counts refer to earlier progress. Current eligibility is recomputed. A successful retirement clears the retained path. Review the removal, empty directory and cleanup warning counts.
 
 `recordType`, `assetId`, `archiveId`, `status`, `currentPath`, `destination`, `retainedPath`, `copied`, `bytes`, `error`, `apply`, `selection.assetId`, `selection.fromYear`, `selection.toYear`, `selection.fromDirectory`, `startingCount`, `lastConfirmed`, `lastPassCount`, `currentCount`, `requiredBytes`, `availableBytes`, `relocated`, `copiedBytes`, `remaining`, `excluded`, `completed`, `exitCode`.
 

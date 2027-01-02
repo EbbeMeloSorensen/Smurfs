@@ -74,6 +74,7 @@ axios.interceptors.response.use(async response => {
             history.push('/not-found');
             break;
         case 500:
+            if (config.url === "/photos/bulk/apply") break;
             store.commonStore.setServerError(data_as_any);
             history.push('/server-error');
             break;

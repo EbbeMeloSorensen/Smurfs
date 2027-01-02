@@ -123,17 +123,30 @@ public static class PhotoBulk
 
         var content = new UpdatePhoto.PhotoRequest
         {
-            ExpectedArchiveId = v.ArchiveId, FilePath = v.FilePath,
-            Title = Change("title", v.Title), Description = Change("description", v.Description),
-            Source = Change("source", v.Source), Photographer = Change("photographer", v.Photographer),
-            Copyright = Change("copyright", v.Copyright), Category = Change("category", v.Category),
+            ExpectedArchiveId = v.ArchiveId,
+            FilePath = v.FilePath,
+            Title = Change("title", v.Title),
+            Description = Change("description", v.Description),
+            Source = Change("source", v.Source),
+            Photographer = Change("photographer", v.Photographer),
+            Copyright = Change("copyright", v.Copyright),
+            Category = Change("category", v.Category),
             DesiredSubfolder = Change("desiredSubfolder", v.DesiredSubfolder),
             DateTakenEvidence = Change("dateTakenEvidence", v.DateTakenEvidence),
-            DateTaken = timestamp, CaptureDate = calendar, UtcOffset = offset,
-            Latitude = v.Latitude, Longitude = v.Longitude, Altitude = v.Altitude,
-            Width = v.Width, Height = v.Height, Orientation = v.Orientation,
-            FileSize = v.FileSize, FileType = v.FileType, FileHash = v.FileHash,
-            CameraMake = v.CameraMake, CameraModel = v.CameraModel
+            DateTaken = timestamp,
+            CaptureDate = calendar,
+            UtcOffset = offset,
+            Latitude = v.Latitude,
+            Longitude = v.Longitude,
+            Altitude = v.Altitude,
+            Width = v.Width,
+            Height = v.Height,
+            Orientation = v.Orientation,
+            FileSize = v.FileSize,
+            FileType = v.FileType,
+            FileHash = v.FileHash,
+            CameraMake = v.CameraMake,
+            CameraModel = v.CameraModel
         };
         if (fields.Count > 0 || (v.PhotoAsset == null && edits.Any(e => e.Field == "desiredSubfolder")))
         {
@@ -147,8 +160,8 @@ public static class PhotoBulk
 
         var folder = v.PhotoAsset == null ? null :
             ManagedPhotoPath.Folder(CalendarRow.ConfirmedYear(timestamp, calendar), content.DesiredSubfolder);
-        var pending = folder != null && !string.Equals(v.PhotoAsset!.RelativePath.Replace('\\', '/').Split('/')[..^1]
-            .Aggregate((x, y) => x + "/" + y), folder, StringComparison.OrdinalIgnoreCase);
+        var path = v.PhotoAsset?.RelativePath.Replace('\\', '/');
+        var pending = path != null && !string.Equals(path[..path.LastIndexOf('/')], folder, StringComparison.OrdinalIgnoreCase);
         return (new(v.PhotoId, v.FilePath, differences.ToArray(), folder, pending),
             differences.Count == 0 ? null : content.CreateVersion(v.Photo, now, asset: v.PhotoAsset, previous: v));
     }

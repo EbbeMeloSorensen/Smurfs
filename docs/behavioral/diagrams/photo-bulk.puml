@@ -1,0 +1,33 @@
+@startuml
+title Review and apply metadata or a logical folder change
+actor Operator
+participant WebClient
+participant PhotosController
+participant PhotoBulkService
+participant PhotoBulk
+database DataContext
+Operator -> WebClient : Choose current archives and explicit edits
+WebClient -> PhotosController : Preview
+PhotosController -> PhotoBulkService : RunAsync without apply
+PhotoBulkService -> DataContext : Read current versions and folder membership
+PhotoBulkService -> PhotoBulk : Validate fields and calculate changes
+PhotoBulkService --> WebClient : Review, merge count and fingerprint via API
+Operator -> WebClient : Confirm reviewed changes and any merge
+WebClient -> PhotosController : Apply with same operation ID
+PhotosController -> PhotoBulkService : RunAsync with apply
+PhotoBulkService -> DataContext : Begin transaction and look up operation
+alt Identical committed operation
+  PhotoBulkService --> WebClient : Original archive IDs via API
+else New operation
+  PhotoBulkService -> DataContext : Recheck membership and versions
+  PhotoBulkService -> PhotoBulk : Rebuild review
+  alt Stale or unconfirmed
+    PhotoBulkService --> WebClient : Reject without changes via API
+  else Approved
+    PhotoBulkService -> DataContext : Supersede changed versions and save replacements and receipt
+    PhotoBulkService -> DataContext : Commit
+    PhotoBulkService --> WebClient : Archive IDs via API
+  end
+end
+WebClient --> Operator : Refresh and review pending placements
+@enduml

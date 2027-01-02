@@ -10,8 +10,9 @@ Operator -> API : Export Photos or Entire
 API -> Export : Read consistent snapshot
 Export -> Catalog : Read folder history, pairing, sources and receipts
 Export --> API : Local timestamps or calendar rows, plus evidence
-API --> Operator : Format 9 JSON
+API --> Operator : Format 10 JSON
 Operator -> API : Validate or restore snapshot
+API -> Restore : Validate operation hashes and archive references
 API -> Restore : Check scope, format, references and restore purpose
 loop Each photo version with calendar data
  Restore -> Calendar : Reconstruct through validated factories

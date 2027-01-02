@@ -225,7 +225,7 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
                 await LockPhotoCatalogAsync(cancellationToken);
             }
 
-            await context.Set<PhotoBulkReceipt>().ExecuteDeleteAsync(cancellationToken);
+            var bulkReceipts = await context.Set<PhotoBulkReceipt>().ExecuteDeleteAsync(cancellationToken);
             var receipts = await context.Set<PhotoRegistrationReceipt>().ExecuteDeleteAsync(cancellationToken);
             var versions = await context.PhotoVersions.ExecuteDeleteAsync(cancellationToken);
             var photos = await context.Photos.ExecuteDeleteAsync(cancellationToken);
@@ -241,7 +241,8 @@ internal sealed class PersonRepository(DataContext context) : IPersonRepository
                 PhotoImportSources = sources,
                 PhotoRepositories = repositories,
                 PhotoSourceCollections = collections,
-                PhotoRegistrationReceipts = receipts
+                PhotoRegistrationReceipts = receipts,
+                PhotoBulkReceipts = bulkReceipts
             };
         }
 

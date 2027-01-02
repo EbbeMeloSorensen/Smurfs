@@ -16,6 +16,7 @@ export interface NativeImportReport {
         photoSourceCollections?: number;
         unnamedPhotoSourceIds?: number;
         photoRegistrationReceipts?: number;
+        photoBulkReceipts?: number;
         people: number;
         personVersions: number;
         personRelations: number;

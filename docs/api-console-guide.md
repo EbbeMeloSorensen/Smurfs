@@ -477,7 +477,7 @@ dotnet $app relocate-photos --asset-id $assetId --repository-root $root
 dotnet $app check-photos --repository-root $root
 ```
 
-Expect `relocated`, exit 0 and then `current`. Refresh the tutorial original in the WebClient. The recorded path still shows `UnknownYear` and the current managed path now shows `1973`. The integrity check now warns about the retained copy under `UnknownYear` and exits 0 if all originals verify. Run `check-photos --show duplicates` to compare both paths. See [verified relocation](behavioral/api-console.md#relocate-a-photo-original) for recovery and review.
+Expect `relocated`, exit 0 and then `current`. Refresh the tutorial original in the WebClient. The recorded path still shows `UnknownYear` and the current managed path now shows `1973`. The superseded file under `UnknownYear` is removed after verification. An empty `UnknownYear` is removed when possible. The integrity check should find no new duplicate from this operation. See [verified relocation](behavioral/api-console.md#relocate-a-photo-original) for recovery and review.
 
 ### Resume an interrupted import
 

@@ -110,7 +110,7 @@ public sealed class ScopedDataTests
             Assert.NotEmpty((await restore.Handle(new(input with { FormatVersion = 11 }, true, dataScope), ct)).Issues);
 
             Assert.Empty((await restore.Handle(new(input with { FormatVersion = 9, PhotoBulkReceipts = null }, true, dataScope), ct)).Issues);
-            input = input with { PhotoBulkReceipts = null, PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null };
+            input = input with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, PhotoBulkReceipts = null };
             Assert.Empty((await restore.Handle(new(input with { FormatVersion = 7 }, true, dataScope), ct)).Issues);
             var six = input with { FormatVersion = 6, PhotoAssets = null, PhotoImportSources = null };
             var sixPreview = await restore.Handle(new(six, true, dataScope), ct);
@@ -206,6 +206,7 @@ public sealed class ScopedDataTests
             PhotoSourceCollections = null,
             UnnamedPhotoSourceIds = null,
             PhotoRegistrationReceipts = null,
+            PhotoBulkReceipts = null,
             Places = null,
             PlaceVersions = null,
             TermRelations = null,
@@ -399,7 +400,7 @@ public sealed class ScopedDataTests
         Assert.True((await restore.Handle(new(snapshot, false, selection, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct)).Restored);
         Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), options));
         await clear.Handle(new(selection), ct);
-        var previous = snapshot with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, FormatVersion = 7 };
+        var previous = snapshot with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, PhotoBulkReceipts = null, FormatVersion = 7 };
         Assert.True((await restore.Handle(new(previous, false, selection, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct)).Restored);
         Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, selection), options));
     }
@@ -496,12 +497,12 @@ public sealed class ScopedDataTests
         var preview = await restore.Handle(new(backup, true, DataScope.Photos), ct);
         Assert.Equal(3, preview.Received.PhotoVersions);
         Assert.False(await context.Photos.AnyAsync(ct));
-        var legacyPhotos = backup with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, FormatVersion = 6, PhotoAssets = null, PhotoImportSources = null };
+        var legacyPhotos = backup with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, PhotoBulkReceipts = null, FormatVersion = 6, PhotoAssets = null, PhotoImportSources = null };
         Assert.True((await restore.Handle(new(legacyPhotos, false, DataScope.Photos, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct)).Restored);
         Assert.Equal(json, JsonSerializer.Serialize(await reads.ExportAsync(ct, DataScope.Photos), options));
 
         await clear.Handle(new(DataScope.Places), ct);
-        var older = all with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, FormatVersion = 4, Photos = null, PhotoVersions = null, PhotoAssets = null, PhotoImportSources = null };
+        var older = all with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, PhotoBulkReceipts = null, FormatVersion = 4, Photos = null, PhotoVersions = null, PhotoAssets = null, PhotoImportSources = null };
         var formatThree = older with { FormatVersion = 3, TermRelations = null, TermRelationVersions = null };
         var olderPreview = await restore.Handle(new(formatThree, true, DataScope.Entire), ct);
         Assert.Empty(olderPreview.Issues);

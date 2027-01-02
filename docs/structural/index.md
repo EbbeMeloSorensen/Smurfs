@@ -296,3 +296,7 @@ The SQLite and PostgreSQL `AddDesiredPhotoSubfolder` migrations add nullable `Ph
 ## Source cleanup assessment
 
 The authenticated collection manifest joins existing occurrences to current assets. `LocalPhotoCleanup` checks repository activity and link counts. `PhotoCleanup` matches occurrences, caches verification per asset and totals logical bytes per source path. The visitor reports empty directories and skipped children. LocalPhotoCleanup aggregates file outcomes from each child up to the selected root, buffers the CleanupAssessment and checks for writers again before returning it. No directory qualifies after an incomplete verification. The assessment requires no new persistent state or backup format.
+
+## Photo batch transactions
+
+PhotoBulkService checks the selected archives and whole-folder membership before applying PhotoBulk changes. SQLite uses a write transaction. PostgreSQL locks the photo, version, asset and bulk receipt tables before applying. PhotoBulkReceipts records the operation GUID, request fingerprint and created archive IDs in the same commit. The AddPhotoBulkReceipts migration applies to both providers. Native format 10 includes these rows for Photos and Entire. Supported earlier snapshots restore with an empty receipt set. Clearing the photo scope clears both kinds of receipt.

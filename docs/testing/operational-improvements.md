@@ -20,3 +20,7 @@ R3 · A14–A17. PhotoIntegritySeparatesWarningsAndCandidates checks registeredO
 R5 · A18–A26. Directory rows distinguish coveredByParent, registeredRoot and removalRecommended. Count coveredFiles once. Empty subtrees with no unexamined contents qualify separately. Human sizes use decimal units. Exports retain bytes.
 
 R6 · A39–A62. BulkApprovals exercises two archives, a missing confirmation, replay, operation lookup and a stale selection. Format 10 stores operation receipts alongside registration receipts. Provider migration checks cover both models.
+
+R1, R4, R6 and R7. Both SQLite and PostgreSQL passed an isolated walkthrough covering initialization, import, folder preview and apply, retry, verified relocation, directory cleanup, check, source assessment, export, clear, disaster recovery and replay after restore. The source bytes remained intact. The UI suite covers explicit confirmation and merge consent. RecoversBatchRelocation exercises durable stages including Removing, Staged and Removed.
+
+Release verification ran 349 .NET tests successfully. Eight Linux-only tests were skipped on Windows and the deferred Windows credential round trip was excluded. A concurrent file adapter test failed once in Debug and passed in isolation and in Release. The production WebClient walkthrough in Chrome exercised a folder rename followed by a description append. These checks cover representative scenarios. Operator acceptance remains separate.

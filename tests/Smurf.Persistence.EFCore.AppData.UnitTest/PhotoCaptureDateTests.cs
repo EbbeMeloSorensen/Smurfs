@@ -74,7 +74,7 @@ public sealed class PhotoCaptureDateTests
         Assert.False(await context.Photos.AnyAsync(ct));
         Assert.Empty((await restore.Handle(new(snapshot, true, selection), ct)).Issues);
         Assert.False(await context.Photos.AnyAsync(ct));
-        Assert.NotEmpty((await restore.Handle(new(snapshot with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, FormatVersion = 7 }, false, selection, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct)).Issues);
+        Assert.NotEmpty((await restore.Handle(new(snapshot with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, PhotoBulkReceipts = null, FormatVersion = 7 }, false, selection, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct)).Issues);
         foreach (var invalid in new[]
         {
             """{"precision":"Year","earliestDate":"1965-07-14","latestDate":"1965-12-31"}""",
@@ -158,7 +158,7 @@ public sealed class PhotoCaptureDateTests
         Assert.Null(Assert.Single(export.PhotoVersions!).CaptureDate);
         var factory = new UnitOfWorkFactory(scope.ServiceProvider.GetRequiredService<IDbContextFactory<DataContext>>());
         await new ClearEncyclopedia.Handler(factory).Handle(new(DataScope.Photos), ct);
-        var legacy = export with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, FormatVersion = 7 };
+        var legacy = export with { PhotoSourceCollections = null, UnnamedPhotoSourceIds = null, PhotoRegistrationReceipts = null, PhotoBulkReceipts = null, FormatVersion = 7 };
         var report = await new ImportEncyclopedia.Handler(factory).Handle(new(legacy, false, DataScope.Photos, ImportEncyclopedia.RestorePurpose.DisasterRecovery), ct);
         Assert.True(report.Restored);
         await migrator.MigrateAsync("AddPhotoSourceCollections");

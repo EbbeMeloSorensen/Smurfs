@@ -45,11 +45,11 @@ public sealed partial class PhotoAssetApiTests
             var applied = await RunRelocationAsync(root, original.AssetId, true);
             Assert.Equal("relocated", applied.Status);
             Assert.True(applied.Copied);
-            Assert.Equal(original.RelativePath, applied.RetainedPath);
+            Assert.Null(applied.RetainedPath);
             Assert.Equal(expected, applied.CurrentPath);
             var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
             Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(root.FullName, expected)));
-            Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(root.FullName, original.RelativePath)));
+            Assert.False(File.Exists(Path.Combine(root.FullName, original.RelativePath)));
             Assert.Equal("keep", File.ReadAllText(blocker));
             Assert.Equal("current", (await RunRelocationAsync(root, original.AssetId, true)).Status);
             Assert.Equal(2, folder.GetFiles().Length);
@@ -264,7 +264,8 @@ public sealed partial class PhotoAssetApiTests
             var moved = await RunRelocationAsync(root, original.AssetId, true);
             Assert.Equal(preview.Destination, moved.Destination);
             Assert.Equal(moved.Destination, (await _client.GetPlacementAsync(original.AssetId)).RelativePath);
-            Assert.Equal(File.ReadAllBytes(Path.Combine(root.FullName, original.RelativePath)),
+            Assert.False(Directory.Exists(Path.Combine(root.FullName, "Photos", "1975")));
+            Assert.Equal(Convert.FromBase64String(PhotoInventoryTests.CameraFixture),
                 File.ReadAllBytes(Path.Combine(root.FullName, moved.Destination)));
         }
         finally

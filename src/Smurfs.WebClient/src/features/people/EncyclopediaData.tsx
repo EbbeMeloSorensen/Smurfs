@@ -184,7 +184,8 @@ export default function EncyclopediaData() {
                     <>
                         {withPhotos && <>
                             <p>Backup repository ID {report.backupRepositoryId ?? "unavailable"}. Named sources {report.received.photoSourceCollections ?? 0},
-                                unnamed sources {report.received.unnamedPhotoSourceIds ?? 0}, receipts {report.received.photoRegistrationReceipts ?? 0}.</p>
+                                unnamed sources {report.received.unnamedPhotoSourceIds ?? 0}, receipts {report.received.photoRegistrationReceipts ?? 0},
+                                bulk operations {report.received.photoBulkReceipts ?? 0}.</p>
                             {report.missingPhotoCatalog && <Message warning role="alert"
                                 content="This legacy backup lacks repository identity, source names and registration receipts. Restore leaves the catalog unpaired." />}
                             {report.dryRun && <label>Restore purpose

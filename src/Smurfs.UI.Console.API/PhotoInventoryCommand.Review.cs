@@ -168,8 +168,14 @@ internal static partial class PhotoInventoryCommand
                 {
                     writer.Record("directory", folder, new
                     {
-                        checkedAt, sourceId, sourcePath, registeredRoot, coveredByParent, removalRecommended,
-                        directFiles = direct.Length, retentionReasons = reasons
+                        checkedAt,
+                        sourceId,
+                        sourcePath,
+                        registeredRoot,
+                        coveredByParent,
+                        removalRecommended,
+                        directFiles = direct.Length,
+                        retentionReasons = reasons
                     });
                 }
                 else if (options.Show is null or "removable-directories")

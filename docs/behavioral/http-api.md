@@ -193,7 +193,7 @@ Send `X-Smurfs-Repository-Id` with the verified GUID on photo registration, sour
 
 ## Register a managed original
 
-New registrations require a managed path under Originals with a four-digit year or UnknownYear, optionally one portable descriptive folder, then a filename. Reserved device names and nested descriptive folders are rejected. Restore validates year-based managed paths and retains older short paths. Source occurrence paths remain independent and may have multiple directories.
+New registrations require a managed path under Photos with a four-digit year or UnknownYear, optionally one portable descriptive folder, then a filename. Reserved device names and nested descriptive folders are rejected. Restore validates year-based managed paths and retains older short paths. Source occurrence paths remain independent and may have multiple directories.
 
 For the registration step of [UC-045](../requirements/use-cases.md#uc-045-import-local-originals), verify the original locally and retain a new operation GUID with the exact request before sending an authenticated `POST /api/photoregistrations`. The API receives metadata only. It cannot verify the local copy. Example request (illustrative digest):
 
@@ -441,15 +441,15 @@ The server sets `DeletedAt` in UTC and preserves every version. Current lists ex
 
 Send an authenticated `GET /api/encyclopedia/export?scope=Entire` for one consistent JSON snapshot. The export, check and native import routes accept the same `scope` query parameter. Omitting it retains the original People behavior.
 
-Every new export uses `formatVersion` 9 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
+Every new export uses `formatVersion` 10 and an explicit `scope` matching the first column. Each listed array is required even when empty. Single-scope files omit all other collections.
 
 | Scope | File | Contents |
 | --- | --- | --- |
 | `People` | `people.json` | `people`, `personVersions`, `personRelations` and `personRelationVersions` |
 | `Glossary` | `glossary.json` | `terms`, `termVersions`, `termRelations` and `termRelationVersions` |
 | `Places` | `places.json` | `places` and `placeVersions` |
-| `Photos` | `photos.json` | `photos`, `photoVersions`, `photoAssets`, `photoImportSources`, `photoSourceCollections`, `unnamedPhotoSourceIds`, `photoRegistrationReceipts` and optional `photoRepository` |
-| `Entire` | `encyclopedia.json` | All seventeen arrays and optional `photoRepository` |
+| `Photos` | `photos.json` | `photos`, `photoVersions`, `photoAssets`, `photoImportSources`, `photoSourceCollections`, `unnamedPhotoSourceIds`, `photoRegistrationReceipts`, `photoBulkReceipts` and optional `photoRepository` |
+| `Entire` | `encyclopedia.json` | All eighteen arrays and optional `photoRepository` |
 
 ### Photo catalog recovery
 
@@ -474,7 +474,7 @@ Findings include missing versions, invalid or overlapping intervals, gaps in lif
 
 ### Calendar dates in native backups
 
-Formats 8 and 9 preserve [capture dates and supporting evidence](../structural/index.md#photo-capture-date-storage) for each current and historical photo version in Photos and Entire. A version can carry a local `dateTaken` timestamp or a `captureDate` object. When both are absent or null the date is unknown. A timestamp retains its original local time and separate `utcOffset`.
+Formats 8 through 10 preserve [capture dates and supporting evidence](../structural/index.md#photo-capture-date-storage) for each current and historical photo version in Photos and Entire. A version can carry a local `dateTaken` timestamp or a `captureDate` object. When both are absent or null the date is unknown. A timestamp retains its original local time and separate `utcOffset`.
 
 This fragment represents a photograph estimated to be from 1965 with possible dates from 1963 through 1967.
 
@@ -505,13 +505,13 @@ Validation and restore reject inconsistent bounds, competing date representation
 
 Send the matching native JSON file to `POST /api/encyclopedia/import?scope=Glossary&dryRun=true` or select another scope. The default dry run checks counts, IDs, references and bounds without writing. Term and place histories must have a nonblank name per version and contiguous UTC intervals from creation to one open version. A malformed file or scope mismatch returns `400`.
 
-The importer accepts formats 6 through 9 for every matching scope. It also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
+The importer accepts formats 6 through 10 for every matching scope. It also accepts the original People format 1 without a scope, Glossary formats 2 and 4, Places format 3, Photos format 5 and combined formats 2 through 5. Formats 2 and 3 omit term relationships. Older single-scope files outside People may include four empty People arrays.
 
 Glossary and Entire Encyclopedia backups preserve `category` and `source` on each term version, including earlier versions. Null values are omitted from JSON. Missing fields in older backups restore as null.
 
 Each place version records its name, nullable latitude and nullable longitude. Coordinates must satisfy the same bounds as [place creation](#create-a-place). Older format 2 `Entire` files remain supported. The report sets `legacyEntire` to true for these files and the WebClient warns that they contain no Places. Combined files in formats 2, 3 and 4 set `missingPhotos` to true. The WebClient warns that these backups cannot restore photo registrations. All four collections must be empty before any combined restore.
 
-Formats 7 through 9 include unlinked assets. Each non-null `photoAssetId` on a version and every source occurrence must reference an included asset. Asset and source arrays are ordered by ID. Validation checks SHA-256 uniqueness, file sizes, UTC timestamps, relative paths and source occurrences. Managed paths ignore case and separator differences. Original paths preserve case. A source collection, normalized original path and asset identify one occurrence.
+Formats 7 through 10 include unlinked assets. Each non-null `photoAssetId` on a version and every source occurrence must reference an included asset. Asset and source arrays are ordered by ID. Validation checks SHA-256 uniqueness, file sizes, UTC timestamps, relative paths and source occurrences. Managed paths ignore case and separator differences. Original paths preserve case. A source collection, normalized original path and asset identify one occurrence.
 
 Photos and Entire files from formats 5 and 6 set `missingPhotoAssets` in the restore report. They restore registrations without managed links. Older formats cannot include asset or source arrays or non-null asset links. Existing assets alone block restore. Clearing Photos or Entire removes source occurrences and assets in the same transaction as registrations.
 
@@ -978,3 +978,17 @@ The application coordinates validation and writes through a unit of work. The AP
 ![API delete sequence](../_generated/diagrams/behavioral/diagrams/api-delete.svg)
 
 [Delete source](diagrams/api-delete.puml)
+
+## Bulk photo operations
+
+![Bulk review and confirmation](../_generated/diagrams/behavioral/diagrams/photo-bulk.svg)
+
+[Diagram source](diagrams/photo-bulk.puml)
+
+Use the current Photos list. Select individual rows, the loaded rows or all matching results up to 1,000. A changed filter resets the selection. Choose Replace, Fill missing or Clear for each field. Append adds a line to the description or date evidence. Use a year, month, day or inclusive range such as `1950-01-01..1953-12-31`. Replacing a timestamp removes its time and offset. Review existing and proposed values, unchanged rows and pending destinations before confirming. Refresh after saving. A historical view is read-only.
+
+**Browse folders** groups all managed photos independently of filters. Select a year or descriptive folder to see members. Rename or clear the desired folder for the whole group. When the destination already contains photos, explicitly confirm the merge. Use a distinct intermediate name for a case-only correction. An empty logical group disappears. Physical relocation remains a separate console operation.
+
+`GET /api/photos/folders` accepts optional `knownAt`. Each member has an ID, archive ID and file path. Historical groups omit live pending assessments. Send `POST /api/photos/bulk/preview` with a fresh `operationId`, `selection` mapping each photo GUID to its archive GUID and `edits` such as `[{"field":"description","mode":"append","value":"Family album"}]`. Supported modes are `set`, `clear`, `fill` and restricted `append`. Use `date` instead of `value` for calendar data. An optional `sourceFolder` binds a whole-group rename or clear to its complete membership.
+
+Post the same body to `/api/photos/bulk/apply` with the returned `preview`, `confirm` set to true and explicit `merge` for an occupied folder target. A conflict rejects the transaction. Changed photos receive new archives together. An unchanged photo keeps its archive. If a response is lost, retry the identical approved body or query `GET /api/photos/bulk/{operationId}`. A committed result contains the created archive IDs. Keep the operation ID private and use a new ID for a different request.

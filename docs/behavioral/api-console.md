@@ -356,13 +356,13 @@ dotnet $app relocate-photos --from-year 1975 --to-year 1973 --apply
 dotnet $app check-photos --show duplicates
 ```
 
-**Only `--apply` authorizes writes.** Apply rereads the selection under the repository writer lock. It refuses pending imports. It reserves distinct destinations across the pass using checksum suffixes, reuses verified matching files and checks available space for additional copies. Unknown capacity produces a warning. A known shortage stops the pass. Each eligible move verifies the registered original and the destination, requests a [conditional path switch](http-api.md#switch-a-managed-photo-location), reads the live placement again and verifies the registered bytes. The old copy stays on disk. Neither empty directories nor extra copies are removed.
+**Only `--apply` authorizes writes.** Apply rereads the selection under the repository writer lock. It refuses pending imports. It reserves distinct destinations across the pass using checksum suffixes, reuses verified matching files and checks available space for additional copies. Unknown capacity produces a warning. A known shortage stops the pass. Each eligible move verifies the registered original and the destination, requests a [conditional path switch](http-api.md#switch-a-managed-photo-location), reads the live placement again and verifies the registered bytes. After rechecking ownership, the repository marker and both files, the console stages and removes the superseded registered file. It removes empty descriptive and year directories, including UnknownYear. Directory cleanup failures produce warnings. Unrelated extra copies remain untouched.
 
 | Report field | Meaning |
 | --- | --- |
 | `assetId`, `archiveId` | Managed asset and current photo version when known. |
 | `status` | `pending`, `current`, `relocated`, `excluded`, `unconfirmed` or `notStarted`. Recovery rows describe the prior switch separately. |
-| `currentPath`, `destination`, `retainedPath` | Last known placement, proposed destination and previous copy after a confirmed move. Recheck unconfirmed results online. |
+| `currentPath`, `destination`, `retainedPath` | Last known placement, proposed destination and any retained previous copy. Recheck unconfirmed results online. |
 | `copied`, `bytes` | Verified new copy and logical bytes, or estimated additional bytes in a plan. |
 | `startingCount`, `lastConfirmed`, `lastPassCount`, `currentCount` | Original eligible count, last pass confirmations and size, and freshly eligible count. Counts cannot identify membership changes. |
 | `requiredBytes`, `availableBytes`, `copiedBytes` | Estimated demand, measured capacity when known and verified new bytes this pass. |

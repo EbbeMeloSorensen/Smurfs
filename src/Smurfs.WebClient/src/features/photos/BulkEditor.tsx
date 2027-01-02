@@ -36,7 +36,7 @@ export default function BulkEditor({ selection, sourceFolder, done }: Props) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [merge, setMerge] = useState(false);
-    const [review, setReview] = useState<{ result: PhotoReview; batch: object }>();
+    const [review, setReview] = useState<{ result: PhotoReview; batch: { operationId: string } }>();
     const [retry, setRetry] = useState<object>();
     const [saved, setSaved] = useState<number>();
     const result = review?.result;
@@ -111,6 +111,7 @@ export default function BulkEditor({ selection, sourceFolder, done }: Props) {
             <button className="ui button" disabled={!Object.values(draft).some(e => e.mode)} onClick={preview}>Preview changes</button>
         </fieldset>
         {error && <p role="alert">{error}</p>}
+        {retry && <p>Operation ID <code>{review?.batch.operationId}</code></p>}
         {result && <>
             <h4>{changed} of {result.rows.length} changing · {result.rows.filter(r => r.pending).length} pending after save</h4>
             <div style={{ maxHeight: 320, overflow: "auto", overflowWrap: "anywhere" }}>

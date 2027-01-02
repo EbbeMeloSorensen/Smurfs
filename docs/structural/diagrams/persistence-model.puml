@@ -220,4 +220,10 @@ entity "PhotoSourceCollections" as PhotoSourceCollectionsTable {
   NormalizedName : string <<unique>>
 }
 note right of PhotoSourceCollectionsTable : Optional directory for existing source IDs
+entity "PhotoBulkReceipts" as Bulk {
+  * OperationId : Guid <<PK>>
+  * RequestHash : string
+  * Archives : string
+}
+Bulk ..> PhotoVersionsTable : Archive IDs validated on restore
 @enduml

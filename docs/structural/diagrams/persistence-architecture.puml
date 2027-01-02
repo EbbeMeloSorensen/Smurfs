@@ -28,6 +28,7 @@ component "Smurfs.Persistence" as SmurfContracts {
   class PhotoRepositoryIdentity
   class PhotoSourceCollection
   class PhotoRegistrationReceipt
+  class PhotoBulkReceipt
   class PhotoRegistrationConflictException
   interface IPhotoAssetRepository
   interface IPhotoRepository
@@ -282,4 +283,7 @@ IPhotoAssetRepository ..> PhotoSourceCollection : lists and stages
 PhotoAssetRepository ..> PhotoSourceCollection
 DataContext ..> PhotoSourceCollection : maps
 DataContext ..> PhotoRepositoryIdentity : maps singleton
+DataContext ..> PhotoBulkReceipt : maps operations
+EncyclopediaRestore ..> PhotoBulkReceipt : replay history
+PersonRepository ..> PhotoBulkReceipt : restore and clear
 @enduml

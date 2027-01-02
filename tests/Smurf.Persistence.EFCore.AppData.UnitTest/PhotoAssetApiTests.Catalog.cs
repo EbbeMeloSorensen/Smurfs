@@ -72,6 +72,13 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal("Photos/1973/Album", Assert.Single(proposal.Rows!).Destination);
             var wrong = await _http.PostAsJsonAsync("api/photos/bulk/preview", rename with { SourceFolder = "Photos/1973" });
             Assert.Equal(HttpStatusCode.Conflict, wrong.StatusCode);
+            var approved = rename with { Preview = proposal.Preview, Confirm = true };
+            const string apply = "api/photos/bulk/apply";
+            var applied = await _http.PostAsJsonAsync(apply, approved);
+            applied.EnsureSuccessStatusCode();
+            pending = await _client.GetPlacementAsync(id);
+            Assert.Equal("Album", pending.DesiredSubfolder);
+            Assert.Equal(current.RelativePath, pending.RelativePath);
             var root = options.RepositoryRoot!;
             var configured = await RunConfiguredAsync(lab, "configure-repository", "--root", root);
             Assert.True(configured.Exit == 0, configured.Error);
@@ -82,6 +89,8 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(_sourceId, Assert.Single(backup.UnnamedPhotoSourceIds!));
             var name = Assert.Single(backup.PhotoSourceCollections!);
             var receipt = Assert.Single(backup.PhotoRegistrationReceipts!);
+            var bulk = Assert.Single(backup.PhotoBulkReceipts!);
+            Assert.Equal(pending.ArchiveId.ToString(), bulk.Archives);
             var route = $"api/encyclopedia/import?scope={selection}&dryRun=false";
             var recovery = route + "&purpose=DisasterRecovery";
             var clear = $"api/encyclopedia/clear/{selection}";
@@ -91,6 +100,8 @@ public sealed partial class PhotoAssetApiTests
             foreach (var invalid in new[]
             {
                 backup with { UnnamedPhotoSourceIds = [] },
+                backup with { PhotoBulkReceipts = [bulk with { Archives = Guid.NewGuid().ToString() }] },
+                backup with { PhotoBulkReceipts = [bulk with { RequestHash = "invalid" }] },
                 backup with { PhotoSourceCollections = [name, name with { Id = Guid.NewGuid() }] },
                 backup with { PhotoRegistrationReceipts = [receipt with { PhotoImportSourceId = Guid.NewGuid() }] }
             })
@@ -102,6 +113,7 @@ public sealed partial class PhotoAssetApiTests
             using var restored = await _http.PostAsJsonAsync(recovery, backup);
             Assert.True(restored.IsSuccessStatusCode, await restored.Content.ReadAsStringAsync());
             Assert.Equal(_repository.Id, (await _client.GetPhotoPairingAsync()).Repository!.Id);
+            (await _http.PostAsJsonAsync(apply, approved)).EnsureSuccessStatusCode();
             Assert.Equal(pending, await _client.GetPlacementAsync(id));
             Assert.NotNull(await _client.FindPhotoRegistrationAsync(receipt.OperationId));
             Assert.Equal(name.Name, Assert.Single(await _client.ListPhotoSourcesAsync()).Name);

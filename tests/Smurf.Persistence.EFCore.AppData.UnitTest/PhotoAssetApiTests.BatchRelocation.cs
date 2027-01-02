@@ -19,6 +19,9 @@ public sealed partial class PhotoAssetApiTests
     [InlineData(RelocationStage.Verified)]
     [InlineData(RelocationStage.Requested)]
     [InlineData(RelocationStage.Confirmed)]
+    [InlineData(RelocationStage.Removing)]
+    [InlineData(RelocationStage.Staged)]
+    [InlineData(RelocationStage.Removed)]
     public async Task RecoversBatchRelocation(RelocationStage stop)
     {
         var lab = Directory.CreateTempSubdirectory();
@@ -38,8 +41,27 @@ public sealed partial class PhotoAssetApiTests
                 await Assert.ThrowsAsync<OperationCanceledException>(() =>
                     new PhotoRelocation(_client, storage).ApplyAsync(move, stage =>
                     {
-                        if (stage == stop && stop == RelocationStage.Confirmed)
+                        if (stage == RelocationStage.Confirmed && stop >= stage)
                         {
+                            if (stop > stage)
+                            {
+                                journal.Save(move, RelocationStage.Removing);
+                                if (stop >= RelocationStage.Staged)
+                                {
+                                    var id = RelocationJournal.Inspect(root.FullName, _repository.Id,
+                                        _http.BaseAddress!, selection)!.Batch.Id;
+                                    var path = Path.Combine(root.FullName, original.RelativePath);
+                                    var temp = Path.Combine(Path.GetDirectoryName(path)!, $".smurfs-{id:N}-{original.AssetId:N}.tmp");
+                                    File.Move(path, temp);
+                                    journal.Save(move, RelocationStage.Staged);
+                                    if (stop == RelocationStage.Removed)
+                                    {
+                                        File.Delete(temp);
+                                        journal.Save(move, stop);
+                                    }
+                                }
+                            }
+
                             interruption.Cancel();
                             interruption.Token.ThrowIfCancellationRequested();
                         }
@@ -59,7 +81,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(inspect.Exit == 0, inspect.Error);
             Assert.Contains("--from-directory 'Photos/1975/Dad''s album'", inspect.Output);
             Assert.DoesNotContain("--apply", inspect.Output);
-            Assert.Contains(stop == RelocationStage.Confirmed ? "Placement committed" : "Placement uncommitted", inspect.Output);
+            Assert.Contains(stop >= RelocationStage.Confirmed ? "Placement committed" : "Placement uncommitted", inspect.Output);
             string[] args = ["relocate-photos", "--format", "json", "--repository-root", root.FullName, "--from-year", "1975",
                 "--to-year", "1973", "--from-directory", selection.FromDirectory!];
             var preview = await RunConfiguredAsync(lab, args);

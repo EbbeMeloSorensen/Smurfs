@@ -26,7 +26,7 @@ Scanning now defaults to direct files. Add `--recursive` deliberately to invento
 
 ## Restore and rollback
 
-Format 9 Photos and Entire exports include names, unnamed IDs, registration receipts, versioned folder preferences and available repository identity. Older exports can lack catalog data. Format 8 supplies no invented names, receipts or pairing. Validate the selected scope and omissions first. Restore needs an empty target scope. Clearing Photos removes the complete photo catalog including unused names and pairing. Entire also clears other scopes. Neither restores nor clears local files, bindings or credentials.
+Format 10 Photos and Entire exports include bulk operation receipts, names, unnamed IDs, registration receipts, versioned folder preferences and available repository identity. Older exports can lack catalog data. Format 8 supplies no invented names, receipts or pairing. Validate the selected scope and omissions first. Restore needs an empty target scope. Clearing Photos removes the complete photo catalog including unused names and pairing. Entire also clears other scopes. Neither restores nor clears local files, bindings or credentials.
 
 Use **DisasterRecovery** to restore the original pairing with its matching physical backup. Use **IndependentCopy** for a test database and a separate unmarked copy of originals. Adopt that copy to assign a fresh identity. Never point a clone at production files. See [HTTP validation and restore](behavioral/http-api.md#photo-catalog-recovery).
 

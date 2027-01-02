@@ -45,7 +45,8 @@ public static class ImportEncyclopedia
         int Terms = 0, int TermVersions = 0, int Places = 0, int PlaceVersions = 0,
         int TermRelations = 0, int TermRelationVersions = 0, int Photos = 0, int PhotoVersions = 0,
         int PhotoAssets = 0, int PhotoImportSources = 0, int PhotoRepositories = 0,
-        int PhotoSourceCollections = 0, int PhotoRegistrationReceipts = 0, int UnnamedPhotoSourceIds = 0);
+        int PhotoSourceCollections = 0, int PhotoRegistrationReceipts = 0, int UnnamedPhotoSourceIds = 0,
+        int PhotoBulkReceipts = 0);
 
     /// <summary>
     /// Reports validation and restore outcomes without including personal data.
@@ -72,7 +73,8 @@ public static class ImportEncyclopedia
                 snapshot.Photos?.Count ?? 0, snapshot.PhotoVersions?.Count ?? 0,
                 snapshot.PhotoAssets?.Count ?? 0, snapshot.PhotoImportSources?.Count ?? 0,
                 snapshot.PhotoRepository == null ? 0 : 1, snapshot.PhotoSourceCollections?.Count ?? 0,
-                snapshot.PhotoRegistrationReceipts?.Count ?? 0, snapshot.UnnamedPhotoSourceIds?.Count ?? 0);
+                snapshot.PhotoRegistrationReceipts?.Count ?? 0, snapshot.UnnamedPhotoSourceIds?.Count ?? 0,
+                snapshot.PhotoBulkReceipts?.Count ?? 0);
             var issues = new List<NativeImportIssue>();
             var version = snapshot.FormatVersion;
             var allScopesSupported = version is 6 or 7 or 8 or 9 or EncyclopediaExport.CurrentFormatVersion;
@@ -113,6 +115,7 @@ public static class ImportEncyclopedia
                 (!withRelations && (snapshot.TermRelations != null || snapshot.TermRelationVersions != null)) ||
                 (!glossary && (snapshot.Terms != null || snapshot.TermVersions != null)) ||
                 (!includePlaces && (snapshot.Places != null || snapshot.PlaceVersions != null)) ||
+                ((!withCatalog || version < 10) && snapshot.PhotoBulkReceipts != null) ||
                 (!withCatalog && (snapshot.PhotoRepository != null || snapshot.PhotoSourceCollections != null ||
                     snapshot.PhotoRegistrationReceipts != null || snapshot.UnnamedPhotoSourceIds != null)) ||
                 (!withAssets && (snapshot.PhotoAssets != null || snapshot.PhotoImportSources != null)) ||
