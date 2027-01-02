@@ -15,7 +15,7 @@
       "photoAssetId": "9456e9ad-45f6-498d-935c-6269e53e49bd",
       "recordedAt": "2026-12-28T17:53:23.3569032+00:00",
       "supersededAt": "9999-12-31T23:59:59.9999999+00:00",
-      "filePath": "Originals/2020/Scan.tif",
+      "filePath": "Photos/2020/Scan.tif",
       "title": null,
       "description": null,
       "category": null,
@@ -41,7 +41,7 @@
     {
       "id": "9456e9ad-45f6-498d-935c-6269e53e49bd",
       "createdAt": "2026-12-28T17:53:23.3569032+00:00",
-      "relativePath": "Originals/2020/Scan.tif",
+      "relativePath": "Photos/2020/Scan.tif",
       "fileHash": "b39d9efbd9057483939aa93a1002741bd519019767d7b342b511f138aed04594",
       "fileSize": 342,
       "fileType": "TIFF",
@@ -54,7 +54,7 @@
     {
       "id": "e056c7ee-4a89-4ec4-93f9-9ff19a42df3b",
       "createdAt": "2026-12-28T17:53:18.3824151+00:00",
-      "relativePath": "Originals/1973/Family #1.jpg",
+      "relativePath": "Photos/1973/Family #1.jpg",
       "fileHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "fileSize": 5000000000,
       "fileType": "JPEG",

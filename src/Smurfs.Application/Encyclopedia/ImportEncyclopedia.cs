@@ -418,10 +418,9 @@ public static class ImportEncyclopedia
                 }
 
                 if (RelativePath(row.RelativePath) is not { } path ||
-                    (path.StartsWith("Originals/", StringComparison.OrdinalIgnoreCase) && path.Count(c => c == '/') >= 2 &&
-                        !ManagedPhotoPath.IsValid(path)) || !paths.Add(path.ToUpperInvariant()))
+                    !ManagedPhotoPath.IsValid(path) || !paths.Add(path.ToUpperInvariant()))
                 {
-                    issues.Add(new("photoAssets", position, "Supply a unique managed relative path without traversal."));
+                    issues.Add(new("photoAssets", position, "Supply a unique managed Photos/year path. Legacy Originals paths are unsupported."));
                 }
 
                 if (row.FileSize < 0 || string.IsNullOrWhiteSpace(row.FileType) || row.CreatedAt.Offset != TimeSpan.Zero)

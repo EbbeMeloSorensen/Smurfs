@@ -12,7 +12,7 @@ dotnet $app inventory-photos @selection @placement --format csv --output "$repor
 dotnet $app inventory-photos @selection @placement --show conflicts
 ```
 
-Import the CSV into Excel as UTF-8 with a comma delimiter. Filter on `recordType` and review every exception. If the selection or dates change, preview again. Without a supplied year, uncertain dates can lead to `Originals/UnknownYear`. Evidence alone adds context. Existing registrations retain accepted dates and folders.
+Import the CSV into Excel as UTF-8 with a comma delimiter. Filter on `recordType` and review every exception. If the selection or dates change, preview again. Without a supplied year, uncertain dates can lead to `Photos/UnknownYear`. Evidence alone adds context. Existing registrations retain accepted dates and folders.
 
 ```powershell
 dotnet $app import-photos @selection @placement --format json --output "$report.jsonl"

@@ -31,7 +31,7 @@ $placement = @('--year','1973','--subfolder','Holiday in Italy','--date-evidence
 dotnet $app inventory-photos @selection @placement --show all
 ```
 
-Only direct files are included. For nested event folders append `$selection += '--recursive'` in PowerShell and repeat the preview. Check skipped directories, unsupported files, duplicate groups, date conflicts and proposed paths. The selected directory preserves provenance. The supplied year and folder place new originals under `Originals/1973/Holiday in Italy`. Omit `--subfolder` for the year alone. A supplied year wins a disagreement on a new registration without prompting. Resolve unexpected conflicts now.
+Only direct files are included. For nested event folders append `$selection += '--recursive'` in PowerShell and repeat the preview. Check skipped directories, unsupported files, duplicate groups, date conflicts and proposed paths. The selected directory preserves provenance. The supplied year and folder place new originals under `Photos/1973/Holiday in Italy`. Omit `--subfolder` for the year alone. A supplied year wins a disagreement on a new registration without prompting. Resolve unexpected conflicts now.
 
 ## Import and verify
 

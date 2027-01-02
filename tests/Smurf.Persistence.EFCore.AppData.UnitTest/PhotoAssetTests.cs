@@ -40,7 +40,7 @@ public sealed class PhotoAssetTests
         var asset = new PhotoAsset
         {
             CreatedAt = start,
-            RelativePath = "Originals/1973/Family.jpg",
+            RelativePath = "Photos/1973/Family.jpg",
             FileHash = new string('c', 64),
             FileSize = 4096,
             FileType = "JPEG"
@@ -49,7 +49,7 @@ public sealed class PhotoAssetTests
         var historical = new PhotoVersion(photo, archiveId, changed, asset)
         {
             RecordedAt = start,
-            FilePath = "Originals/1975/Family.jpg"
+            FilePath = "Photos/1975/Family.jpg"
         };
         var current = new PhotoVersion(photo, asset) { RecordedAt = changed, FilePath = asset.RelativePath };
 
@@ -76,7 +76,7 @@ public sealed class PhotoAssetTests
         var asset = new PhotoAsset
         {
             CreatedAt = DateTimeOffset.UtcNow,
-            RelativePath = "Originals/2024/Beach.jpg",
+            RelativePath = "Photos/2024/Beach.jpg",
             FileHash = new string('a', 64),
             FileSize = 4096,
             FileType = "JPEG"
@@ -119,7 +119,7 @@ public sealed class PhotoAssetTests
         var asset = new PhotoAsset(assetId)
         {
             CreatedAt = DateTimeOffset.UtcNow,
-            RelativePath = "Originals/UnknownYear/Scan_bbbbbbbb.tif",
+            RelativePath = "Photos/UnknownYear/Scan_bbbbbbbb.tif",
             FileHash = new string('b', 64),
             FileSize = 5_000_000_000,
             FileType = "TIFF"

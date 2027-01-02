@@ -31,7 +31,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(1, await Run(size - 1));
             Assert.Contains($"\"requiredBytes\":{size}", output.ToString());
             Assert.Contains("\"completed\":false", output.ToString());
-            Assert.False(Directory.Exists(Path.Combine(root, "Originals")));
+            Assert.False(Directory.Exists(Path.Combine(root, "Photos")));
             Assert.False(File.Exists(Path.Combine(root, ".smurfs", "batch.json")));
             Assert.Equal(before, await _client.GetCleanupManifestAsync(_sourceId));
 
@@ -138,7 +138,7 @@ public sealed partial class PhotoAssetApiTests
             var report = File.ReadAllText(options.Output);
             Assert.Contains("summary", report);
             var original = (await _client.FindPhotoAssetsByHashesAsync([hash]))[hash];
-            Assert.Equal($"Originals/{year ?? "2020"}/Family/Scan.tif", original.RelativePath);
+            Assert.Equal($"Photos/{year ?? "2020"}/Family/Scan.tif", original.RelativePath);
             var accepted = original.Placement!.Capture;
             Assert.Equal(year == "1973", accepted.DateTaken == null);
             Assert.NotNull(accepted.Evidence);

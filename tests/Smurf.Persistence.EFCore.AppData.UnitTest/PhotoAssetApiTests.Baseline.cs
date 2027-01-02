@@ -83,7 +83,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(1, cleanup.GetProperty("eligibleDuplicates").GetInt32());
             Assert.Equal(102, cleanup.GetProperty("potentialSavingsBytes").GetInt32());
             Assert.Equal(3, source.GetFiles("*", SearchOption.AllDirectories).Length);
-            Assert.Equal(gif, File.ReadAllBytes(Path.Combine(root, "Originals", "UnknownYear", "Photo_3206cfbc.gif")));
+            Assert.Equal(gif, File.ReadAllBytes(Path.Combine(root, "Photos", "UnknownYear", "Photo_3206cfbc.gif")));
             Assert.Equal(profile, File.ReadAllText(path));
         }
         finally
@@ -118,7 +118,7 @@ public sealed partial class PhotoAssetApiTests
         Assert.Equal(2, await db.PhotoAssets.CountAsync());
         var occurrence = await db.PhotoImportSources.AsNoTracking().SingleAsync(row => row.OriginalRelativePath == "Scan.tif");
         Assert.Equal(Guid.Parse("c31c6893-5d60-445e-bd41-419bfe05d38e"), occurrence.SourceId);
-        Assert.Equal("Originals/2020/Scan.tif", (await db.PhotoAssets.SingleAsync(row => row.Id == occurrence.PhotoAssetId)).RelativePath);
+        Assert.Equal("Photos/2020/Scan.tif", (await db.PhotoAssets.SingleAsync(row => row.Id == occurrence.PhotoAssetId)).RelativePath);
         Assert.Null(version.DesiredSubfolder);
         _http.DefaultRequestHeaders.Remove(PhotoPairing.Header);
         Assert.Empty(await _client.ListPhotoSourcesAsync());

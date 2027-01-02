@@ -30,6 +30,11 @@ public static class RepositoryMarker
     /// </summary>
     public static PhotoRepositoryIdentity? Read(string root)
     {
+        if (Directory.Exists(Path.Combine(root, "Originals")))
+        {
+            throw new InvalidDataException("Legacy Originals layout is unsupported. Use a fresh Photos repository and matching catalog.");
+        }
+
         if (LocalPhotoImportJournal.CheckFile(Path.Combine(root, Pending)))
         {
             throw new InvalidDataException("Repository setup is incomplete. Repeat the original initialization or adoption.");

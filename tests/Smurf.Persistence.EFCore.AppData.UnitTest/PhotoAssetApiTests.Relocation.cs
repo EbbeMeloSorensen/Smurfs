@@ -28,12 +28,12 @@ public sealed partial class PhotoAssetApiTests
             var original = await SeedRelocationAsync(root);
             var prior = await _http.GetFromJsonAsync<PhotoDto>($"api/photos/{original.PhotoId}");
             await CorrectYearAsync(original, 1973);
-            var folder = root.CreateSubdirectory("Originals/1973");
+            var folder = root.CreateSubdirectory("Photos/1973");
             var blocker = Path.Combine(folder.FullName, "Scan.tif");
             File.WriteAllText(blocker, "keep");
             await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(),
-                path: $"Originals/1973/Scan_{original.FileHash[..8]}.tif", hash: 'c'));
-            var expected = $"Originals/1973/Scan_{original.FileHash[..12]}.tif";
+                path: $"Photos/1973/Scan_{original.FileHash[..8]}.tif", hash: 'c'));
+            var expected = $"Photos/1973/Scan_{original.FileHash[..12]}.tif";
             MarkRepository(root.FullName);
             var preview = await RunRelocationAsync(root, original.AssetId, false);
             Assert.Equal("pending", preview.Status);
@@ -90,7 +90,7 @@ public sealed partial class PhotoAssetApiTests
         {
             var original = await SeedRelocationAsync(root);
             var command = new SwitchPhotoPath(original.AssetId, original.ArchiveId, original.RelativePath,
-                "Originals/1973/Scan.tif", original.FileHash, original.FileSize);
+                "Photos/1973/Scan.tif", original.FileHash, original.FileSize);
             using var anonymous = new HttpClient { BaseAddress = _http.BaseAddress };
             using var rejected = await anonymous.PostAsJsonAsync("api/photoassets/relocate", command);
             Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode);
@@ -100,13 +100,13 @@ public sealed partial class PhotoAssetApiTests
             var updated = await _client.GetPlacementAsync(original.AssetId);
             command = command with { ArchiveId = updated.ArchiveId };
             var unsafePath = await Assert.ThrowsAsync<ApiException>(() =>
-                _client.SwitchPathAsync(command with { Destination = "Originals/../Scan.tif" }));
+                _client.SwitchPathAsync(command with { Destination = "Photos/../Scan.tif" }));
             Assert.Equal(HttpStatusCode.BadRequest, unsafePath.StatusCode);
-            await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), path: "Originals/1973/SCAN.tif", hash: 'd'));
+            await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), path: "Photos/1973/SCAN.tif", hash: 'd'));
             foreach (var invalid in new[]
             {
-                command, command with { FileSize = 1 }, command with { ExpectedPath = "Originals/1974/Scan.tif" },
-                command with { Destination = "Originals/1974/Scan.tif" }, command with { Destination = "Originals/1973/Other.tif" }
+                command, command with { FileSize = 1 }, command with { ExpectedPath = "Photos/1974/Scan.tif" },
+                command with { Destination = "Photos/1974/Scan.tif" }, command with { Destination = "Photos/1973/Other.tif" }
             })
             {
                 var conflict = await Assert.ThrowsAsync<ApiException>(() => _client.SwitchPathAsync(invalid));
@@ -153,7 +153,7 @@ public sealed partial class PhotoAssetApiTests
                 Assert.Equal("relocated", resumed.Status);
             }
 
-            Assert.Equal("Originals/1973/Scan.tif", (await _client.GetPlacementAsync(original.AssetId)).RelativePath);
+            Assert.Equal("Photos/1973/Scan.tif", (await _client.GetPlacementAsync(original.AssetId)).RelativePath);
             Assert.Equal(2, root.GetFiles("*", SearchOption.AllDirectories).Length);
         }
         finally
@@ -206,7 +206,7 @@ public sealed partial class PhotoAssetApiTests
             var original = await SeedRelocationAsync(root);
             await CorrectYearAsync(original, 1973);
             var active = await _client.GetPlacementAsync(original.AssetId);
-            var target = Path.Combine(root.FullName, "Originals/1973/Scan.tif");
+            var target = Path.Combine(root.FullName, "Photos/1973/Scan.tif");
             using var http = new HttpClient(new EditBeforeSwitch(async () =>
             {
                 Assert.True(File.Exists(target));
@@ -220,7 +220,7 @@ public sealed partial class PhotoAssetApiTests
             var move = new PhotoRelocation(client, storage);
             var error = await Assert.ThrowsAsync<IOException>(() => move.RunAsync(original.AssetId, true));
             Assert.Equal(HttpStatusCode.Conflict, Assert.IsType<ApiException>(error.InnerException).StatusCode);
-            Assert.Contains("Originals/1973/Scan.tif", error.Message);
+            Assert.Contains("Photos/1973/Scan.tif", error.Message);
             var current = await _client.GetPlacementAsync(original.AssetId);
             Assert.Equal(original.RelativePath, current.RelativePath);
             Assert.Equal(1972, current.CaptureYear);
@@ -258,9 +258,9 @@ public sealed partial class PhotoAssetApiTests
             MarkRepository(root.FullName);
             await CorrectYearAsync(original, 1973);
             var asset = (await _client.FindPhotoAssetsByHashesAsync([original.FileHash]))[original.FileHash];
-            Assert.Equal("Originals/1973/Holiday in Italy", asset.ExpectedFolder);
+            Assert.Equal("Photos/1973/Holiday in Italy", asset.ExpectedFolder);
             var preview = await RunRelocationAsync(root, original.AssetId, false);
-            Assert.Equal("Originals/1973/Holiday in Italy/Scan.tif", preview.Destination);
+            Assert.Equal("Photos/1973/Holiday in Italy/Scan.tif", preview.Destination);
             var moved = await RunRelocationAsync(root, original.AssetId, true);
             Assert.Equal(preview.Destination, moved.Destination);
             Assert.Equal(moved.Destination, (await _client.GetPlacementAsync(original.AssetId)).RelativePath);

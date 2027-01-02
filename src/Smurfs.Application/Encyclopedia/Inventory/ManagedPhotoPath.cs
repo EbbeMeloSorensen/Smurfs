@@ -8,6 +8,11 @@ namespace Smurfs.Application.Encyclopedia.Inventory;
 public static class ManagedPhotoPath
 {
     /// <summary>
+    /// Top-level directory for managed photographs.
+    /// </summary>
+    public const string Root = "Photos";
+
+    /// <summary>
     /// Rejects paths outside the managed year and filename layout.
     /// </summary>
     public static void Validate(string relativePath)
@@ -15,7 +20,7 @@ public static class ManagedPhotoPath
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
         if (!IsValid(relativePath))
         {
-            throw new ArgumentException("Expected Originals/<year or UnknownYear>/[subfolder/]<filename>.");
+            throw new ArgumentException("Expected Photos/<year or UnknownYear>/[subfolder/]<filename>.");
         }
     }
 
@@ -30,7 +35,7 @@ public static class ManagedPhotoPath
         }
 
         var parts = relativePath.Replace('\\', '/').Split('/');
-        return parts.Length is 3 or 4 && parts[0].Equals("Originals", StringComparison.OrdinalIgnoreCase) &&
+        return parts.Length is 3 or 4 && parts[0].Equals(Root, StringComparison.OrdinalIgnoreCase) &&
             (parts[1].Equals("UnknownYear", StringComparison.OrdinalIgnoreCase) ||
                 (parts[1].Length == 4 && parts[1] != "0000" && parts[1].All(char.IsAsciiDigit))) &&
             (parts.Length == 3 || ValidSubfolder(parts[2])) && ValidName(parts[^1]);
@@ -75,7 +80,7 @@ public static class ManagedPhotoPath
             throw new ArgumentException("Supply a calendar year from 0001 to 9999 and at most one safe subfolder.");
         }
 
-        var parent = "Originals/" + (year?.ToString("D4", CultureInfo.InvariantCulture) ?? "UnknownYear");
+        var parent = Root + "/" + (year?.ToString("D4", CultureInfo.InvariantCulture) ?? "UnknownYear");
         return subfolder == null ? parent : parent + "/" + subfolder;
     }
 

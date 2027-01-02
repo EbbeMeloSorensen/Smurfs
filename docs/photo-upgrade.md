@@ -1,5 +1,7 @@
 # Upgrading photo management
 
+**Layout break.** Only `Photos/YYYY` and `Photos/UnknownYear` with one optional descriptive folder are supported. There is no conversion from `Originals`. Preserve old files and backups separately. Start a fresh paired root and empty photo catalog, then reimport from the sources. Adoption below applies only to unmarked collections already using the supported layout.
+
 Stop writers and inspect pending operations before upgrading. Keep the old binaries, a consistent database backup, an independent copy of the complete repository including hidden state and a copy of each workstation profile. Record the endpoint, source IDs and paths. Rehearse on isolated copies before changing production.
 
 ## Change scripts first

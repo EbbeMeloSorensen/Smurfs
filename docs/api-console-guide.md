@@ -153,11 +153,11 @@ Expect the following on Windows. The source paths use Windows separators and the
 
 | Source | Duplicate of | Suggested destination |
 | --- | --- | --- |
-| `A\Photo.gif` | — | `Originals/UnknownYear/Photo.gif` |
-| `A\Renamed.gif` | `A\Photo.gif` | `Originals/UnknownYear/Photo.gif` |
-| `B\Photo.gif` | — | `Originals/UnknownYear/Photo_3206cfbc.gif` |
+| `A\Photo.gif` | — | `Photos/UnknownYear/Photo.gif` |
+| `A\Renamed.gif` | `A\Photo.gif` | `Photos/UnknownYear/Photo.gif` |
+| `B\Photo.gif` | — | `Photos/UnknownYear/Photo_3206cfbc.gif` |
 
-**Check your result.** You should see 3 files, 102 bytes, 2 unique hashes, 1 duplicate group, 1 extra file, 34 duplicate bytes and 0 failures. The GIFs have no capture date, so the preview uses `UnknownYear`. The suffix comes from the first eight characters of the third file's SHA-256 digest. No `Originals` folder has been created.
+**Check your result.** You should see 3 files, 102 bytes, 2 unique hashes, 1 duplicate group, 1 extra file, 34 duplicate bytes and 0 failures. The GIFs have no capture date, so the preview uses `UnknownYear`. The suffix comes from the first eight characters of the third file's SHA-256 digest. No `Photos` folder has been created.
 
 To inspect just the extra copies in a larger report, filter out the summary and select rows with a duplicate reference.
 
@@ -284,7 +284,7 @@ if ($LASTEXITCODE) { throw 'Check repository pairing before continuing.' }
 $marker = Get-Content -Raw -LiteralPath (Join-Path $root '.smurfs-repository.json') | ConvertFrom-Json
 $headers['X-Smurfs-Repository-Id'] = $marker.repositoryId
 $first = $rows[0]
-$folder = Join-Path $root 'Originals/UnknownYear'
+$folder = Join-Path $root 'Photos/UnknownYear'
 [IO.Directory]::CreateDirectory($folder) | Out-Null
 $target = Join-Path $folder 'Photo.gif'
 if (-not (Test-Path -LiteralPath $target)) {
@@ -297,7 +297,7 @@ $body = @{
     operationId = $operation
     sourceId = $collection
     originalRelativePath = $first.path
-    filePath = 'Originals/UnknownYear/Photo.gif'
+    filePath = 'Photos/UnknownYear/Photo.gif'
     fileHash = $first.sha256
     fileSize = $first.sizeBytes
     fileType = 'GIF'
@@ -390,7 +390,7 @@ Expect `Extra.gif` to show `notImported`. Its bytes match a managed photo, but t
 Leave Terminal B running. Open [the tutorial WebClient](http://127.0.0.1:52741/) using the address from step 3. Sign in with the same demo account as step 4. The browser has its own session. If you run the React development server separately, point it at this disposable API instead of the default development database.
 
 1. Open **Photos**, enter `Tutorial original` in **Title contains** and select **Search**. Open the matching path.
-2. In **Managed original**, compare the asset ID with `$receipt.photoAssetId`. The current path should be `Originals/UnknownYear/Photo.gif`. Look for that path under `$root` in File Explorer. The expected folder should match.
+2. In **Managed original**, compare the asset ID with `$receipt.photoAssetId`. The current path should be `Photos/UnknownYear/Photo.gif`. Look for that path under `$root` in File Explorer. The expected folder should match.
 3. In **Import provenance**, look for `A/Photo.gif` and `A/Renamed.gif` in the same source collection. The separator may differ. The first occurrence came from step 6 and has no extracted metadata. Expand the renamed occurrence to inspect the GIF metadata.
 4. Choose **Back to Photos** and clear the title filter. Open the suffixed GIF. It has a different asset ID and one source occurrence from folder B.
 
@@ -414,7 +414,7 @@ To practice finding a discrepancy without disturbing the imported files, create 
 ```powershell
 $trial = Join-Path $lab ("IntegrityTrial-" + [guid]::NewGuid())
 Copy-Item -LiteralPath $root -Destination $trial -Recurse
-Copy-Item -LiteralPath (Join-Path $trial 'Originals/UnknownYear/Photo.gif') -Destination (Join-Path $trial 'Extra.gif')
+Copy-Item -LiteralPath (Join-Path $trial 'Photos/UnknownYear/Photo.gif') -Destination (Join-Path $trial 'Extra.gif')
 dotnet $app check-photos --repository-root $trial
 $LASTEXITCODE
 ```
@@ -428,7 +428,7 @@ Only in the disposable trial just created, move the registered copy outside the 
 ```powershell
 if ((Split-Path $trial -Parent) -ne $lab -or (Split-Path $trial -Leaf) -notlike 'IntegrityTrial-*') { throw 'Expected a disposable trial.' }
 $held = Join-Path $lab ("held-" + [guid]::NewGuid() + ".gif")
-[IO.File]::Move((Join-Path $trial 'Originals/UnknownYear/Photo.gif'), $held)
+[IO.File]::Move((Join-Path $trial 'Photos/UnknownYear/Photo.gif'), $held)
 dotnet $app check-photos --repository-root $trial
 $LASTEXITCODE
 ```
@@ -466,9 +466,9 @@ The correction leaves the original in place. To inspect the two locations, run t
 dotnet $app @preview --repository-root $root | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.repository.photoAssetId -eq $assetId } | Select-Object path, suggestedDestination, @{n='expected';e={$_.repository.expectedFolder}}, @{n='pending';e={$_.repository.relocationPending}}
 ```
 
-Look for `Originals/1973` and `True` beside the existing path. An estimate spanning 1972 through 1974 would leave the [expected folder](behavioral/api-console.md#confirmed-capture-year) at `Originals/UnknownYear`.
+Look for `Photos/1973` and `True` beside the existing path. An estimate spanning 1972 through 1974 would leave the [expected folder](behavioral/api-console.md#confirmed-capture-year) at `Photos/UnknownYear`.
 
-For the relocation preview expect `pending`, with the current path under `UnknownYear` and the proposed path `Originals/1973/Photo.gif`. Check the paths before applying.
+For the relocation preview expect `pending`, with the current path under `UnknownYear` and the proposed path `Photos/1973/Photo.gif`. Check the paths before applying.
 
 ```powershell
 dotnet $app relocate-photos --asset-id $assetId --repository-root $root --apply

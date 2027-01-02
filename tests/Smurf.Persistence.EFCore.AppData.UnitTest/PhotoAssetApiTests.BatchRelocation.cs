@@ -28,7 +28,7 @@ public sealed partial class PhotoAssetApiTests
             var original = await SeedRelocationAsync(root, "Dad's album");
             MarkRepository(root.FullName);
             await CorrectYearAsync(original, 1973);
-            var selection = new RelocationSelection(null, "1975", "1973", "Originals/1975/Dad's album");
+            var selection = new RelocationSelection(null, "1975", "1973", "Photos/1975/Dad's album");
             var storage = new LocalPhotoRepository(root.FullName, new Sha256PhotoChecksumCalculator());
             var move = Assert.Single((await selection.ResolveAsync(_client, storage, null, default)).Moves);
             using (var journal = new RelocationJournal(root.FullName, _repository.Id, _http.BaseAddress!, selection))
@@ -57,7 +57,7 @@ public sealed partial class PhotoAssetApiTests
             var saved = File.ReadAllText(checkpoint);
             var inspect = await RunConfiguredAsync(lab, "inspect-recovery", "--online", "--repository-root", root.FullName);
             Assert.True(inspect.Exit == 0, inspect.Error);
-            Assert.Contains("--from-directory 'Originals/1975/Dad''s album'", inspect.Output);
+            Assert.Contains("--from-directory 'Photos/1975/Dad''s album'", inspect.Output);
             Assert.DoesNotContain("--apply", inspect.Output);
             Assert.Contains(stop == RelocationStage.Confirmed ? "Placement committed" : "Placement uncommitted", inspect.Output);
             string[] args = ["relocate-photos", "--format", "json", "--repository-root", root.FullName, "--from-year", "1975",
@@ -124,7 +124,7 @@ public sealed partial class PhotoAssetApiTests
             var applied = await RunConfiguredAsync(lab, args);
             Assert.True(applied.Exit == 0, applied.Error);
             Assert.Contains("superseded", applied.Output);
-            Assert.Equal("Originals/1972/Italy/Scan.tif", (await _client.GetPlacementAsync(original.AssetId)).RelativePath);
+            Assert.Equal("Photos/1972/Italy/Scan.tif", (await _client.GetPlacementAsync(original.AssetId)).RelativePath);
             Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(surplus));
         }
         finally
@@ -147,13 +147,13 @@ public sealed partial class PhotoAssetApiTests
             MarkRepository(root.FullName);
             await CorrectYearAsync(first, 1973);
             var bytes = new byte[] { 1, 2, 3 };
-            var file = Path.Combine(root.CreateSubdirectory("Originals/1976").FullName, "Scan.tif");
+            var file = Path.Combine(root.CreateSubdirectory("Photos/1976").FullName, "Scan.tif");
             File.WriteAllBytes(file, bytes);
             var second = await _client.RegisterPhotoAsync(new RegisterPhoto.Command
             {
                 SourceId = _sourceId,
                 OperationId = Guid.NewGuid(),
-                FilePath = "Originals/1976/Scan.tif",
+                FilePath = "Photos/1976/Scan.tif",
                 FileHash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
                 FileType = "TIFF",
                 FileSize = bytes.Length,
@@ -176,7 +176,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(applied.Exit == 1, applied.Error + applied.Output);
             Assert.Contains("\"excluded\":1", applied.Output);
             Assert.Contains("\"relocated\":2", applied.Output);
-            Assert.Equal(2, Directory.GetFiles(Path.Combine(root.FullName, "Originals/1973")).Length);
+            Assert.Equal(2, Directory.GetFiles(Path.Combine(root.FullName, "Photos/1973")).Length);
             Assert.Equal(bytes, File.ReadAllBytes(file));
             var retry = await RunConfiguredAsync(lab, [.. args, "--apply", "--format", "json"]);
             Assert.Equal(1, retry.Exit);
@@ -213,7 +213,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(275, state.Batch.Confirmed);
             Assert.Null(state.Pending);
             catalog.Add(10);
-            foreach (var item in catalog.Rows.Values.Where(row => row.RelativePath.StartsWith("Originals/1975/")).Take(5).ToArray())
+            foreach (var item in catalog.Rows.Values.Where(row => row.RelativePath.StartsWith("Photos/1975/")).Take(5).ToArray())
             {
                 catalog.Rows[item.AssetId] = item with { CaptureYear = 1975, ArchiveId = Guid.NewGuid() };
             }
@@ -304,12 +304,12 @@ public sealed partial class PhotoAssetApiTests
 
         internal void Add(int count)
         {
-            _root.CreateSubdirectory("Originals/1975");
+            _root.CreateSubdirectory("Photos/1975");
             for (var index = 0; index < count; index++)
             {
                 var id = Guid.NewGuid();
                 var bytes = id.ToByteArray();
-                var path = $"Originals/1975/{id}.gif";
+                var path = $"Photos/1975/{id}.gif";
                 File.WriteAllBytes(Path.Combine(_root.FullName, path), bytes);
                 Rows.Add(id, new(id, Guid.NewGuid(), Guid.NewGuid(), path, Convert.ToHexStringLower(SHA256.HashData(bytes)), bytes.Length, 1973));
             }

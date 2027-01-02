@@ -38,9 +38,9 @@ The family needs to preserve original photographs and their meaning even after S
 
 One asset can have many source occurrences. A candidate occurrence key combines source identity, normalized relative path and checksum. Repeating an unchanged source adds nothing. Different bytes at the same path constitute a new occurrence. A moved or renamed source can contribute additional provenance. Detect equal bytes across the repository. Never merge existing photo identities solely on a hash supplied in an old registration. Re-encoded or edited files remain separate assets.
 
-**Owner decision.** Keep the original filename and extension. Under `Originals/2024/`, the first `IMG_1234.jpg` keeps its name. For different bytes with the same destination name, try `IMG_1234_a7f3b812.jpg` and extend the checksum suffix if necessary. Check the actual destination without overwriting it. Record both original names. Do not rename an existing file to accommodate an arrival.
+**Owner decision.** Keep the original filename and extension. Under `Photos/2024/`, the first `IMG_1234.jpg` keeps its name. For different bytes with the same destination name, try `IMG_1234_a7f3b812.jpg` and extend the checksum suffix if necessary. Check the actual destination without overwriting it. Record both original names. Do not rename an existing file to accommodate an arrival.
 
-Use the accepted local capture year. A known year with no month still qualifies. Conflicting evidence or a range spanning years goes to `Originals/UnknownYear/` until resolved. A scan made in 2024 of a 1965 print has two distinct dates. Folder names, scan dates and file timestamps are evidence only. A 1975 to 1973 correction changes the desired directory while the current location remains usable pending local reconciliation.
+Use the accepted local capture year. A known year with no month still qualifies. Conflicting evidence or a range spanning years goes to `Photos/UnknownYear/` until resolved. A scan made in 2024 of a 1965 print has two distinct dates. Folder names, scan dates and file timestamps are evidence only. A 1975 to 1973 correction changes the desired directory while the current location remains usable pending local reconciliation.
 
 ## Consistency and recovery
 

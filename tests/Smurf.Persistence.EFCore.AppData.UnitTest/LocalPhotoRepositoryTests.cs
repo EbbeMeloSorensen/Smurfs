@@ -42,10 +42,10 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
         File.WriteAllBytes(Path.Combine(_source.FullName, "copy.tif"), bytes);
         var empty = await RunConsoleAsync(_repository.FullName);
         Assert.True(empty.Exit == 0, empty.Error);
-        Assert.Contains("Originals/2020/Scan.tif", empty.Output);
+        Assert.Contains("Photos/2020/Scan.tif", empty.Output);
         Assert.Empty(_repository.GetFileSystemInfos());
 
-        var folder = _repository.CreateSubdirectory("Originals/2020");
+        var folder = _repository.CreateSubdirectory("Photos/2020");
         var first = Path.Combine(folder.FullName, "SCAN.TIF");
         var second = Path.Combine(folder.FullName, $"Scan_{hash[..8]}.tif");
         File.WriteAllText(first, "occupied");
@@ -57,7 +57,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
         foreach (var line in lines.Take(2))
         {
             var entry = JsonSerializer.Deserialize<InventoryEntry>(line, JsonSerializerOptions.Web)!;
-            Assert.Equal($"Originals/2020/Scan_{hash[..12]}.tif", entry.SuggestedDestination);
+            Assert.Equal($"Photos/2020/Scan_{hash[..12]}.tif", entry.SuggestedDestination);
             Assert.Equal("available", entry.LocalStatus);
             Assert.Null(entry.Repository);
             Assert.DoesNotContain(_repository.FullName, line);
@@ -95,15 +95,15 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
     /// </summary>
     [Theory]
     [InlineData("../out.jpg")]
-    [InlineData("/Originals/2020/file.jpg")]
-    [InlineData(@"C:\Originals\2020\file.jpg")]
+    [InlineData("/Photos/2020/file.jpg")]
+    [InlineData(@"C:\Photos\2020\file.jpg")]
     [InlineData(@"\\server\share\file.jpg")]
-    [InlineData("Originals/../file.jpg")]
-    [InlineData("Originals/2020/..")]
-    [InlineData("Originals/2020/file.jpg:stream")]
-    [InlineData(@"Originals\2020\NUL.jpg")]
-    [InlineData("Originals/2020/name.")]
-    [InlineData("Originals/2020/dir/nested/file.jpg")]
+    [InlineData("Photos/../file.jpg")]
+    [InlineData("Photos/2020/..")]
+    [InlineData("Photos/2020/file.jpg:stream")]
+    [InlineData(@"Photos\2020\NUL.jpg")]
+    [InlineData("Photos/2020/name.")]
+    [InlineData("Photos/2020/dir/nested/file.jpg")]
     [InlineData("Other/2020/file.jpg")]
     public void RefusesUnsafeDestinations(string path)
     {
@@ -119,20 +119,20 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
     public void RejectsBlockedLayout()
     {
         var storage = new LocalPhotoRepository(_repository.FullName, new Sha256PhotoChecksumCalculator());
-        var folder = _repository.CreateSubdirectory("Originals");
+        var folder = _repository.CreateSubdirectory("Photos");
         File.WriteAllText(Path.Combine(folder.FullName, "2020"), "file");
         folder.CreateSubdirectory("UnknownYear/Scan.jpg");
-        Assert.Throws<IOException>(() => storage.IsOccupied("Originals/2020/Scan.jpg"));
-        Assert.Throws<IOException>(() => storage.IsOccupied("Originals/UnknownYear/Scan.jpg"));
+        Assert.Throws<IOException>(() => storage.IsOccupied("Photos/2020/Scan.jpg"));
+        Assert.Throws<IOException>(() => storage.IsOccupied("Photos/UnknownYear/Scan.jpg"));
     }
 
     /// <summary>
-    /// Ensures a linked Originals directory cannot redirect validation outside the repository.
+    /// Ensures a linked Photos directory cannot redirect validation outside the repository.
     /// </summary>
     [Fact]
     public async Task RejectsLinkedDirectories()
     {
-        var link = Path.Combine(_repository.FullName, "Originals");
+        var link = Path.Combine(_repository.FullName, "Photos");
         if (OperatingSystem.IsWindows())
         {
             var info = new ProcessStartInfo("powershell.exe")
@@ -155,7 +155,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
         var storage = new LocalPhotoRepository(_repository.FullName, new Sha256PhotoChecksumCalculator());
         try
         {
-            Assert.Throws<IOException>(() => storage.IsOccupied("Originals/2020/Scan.jpg"));
+            Assert.Throws<IOException>(() => storage.IsOccupied("Photos/2020/Scan.jpg"));
             var input = Path.Combine(_source.FullName, "Scan.tif");
             File.WriteAllBytes(input, Convert.FromBase64String(PhotoInventoryTests.CameraFixture));
             var findings = new List<PhotoIntegrityFinding>();
@@ -198,7 +198,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
         var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
         var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
         var input = Path.Combine(_source.FullName, "Scan.tif");
-        var target = Path.Combine(_repository.FullName, "Originals/2020/Scan.tif");
+        var target = Path.Combine(_repository.FullName, "Photos/2020/Scan.tif");
         var entry = new InventoryEntry("Scan.tif", "Scan.tif", bytes.Length, new("read"), hash, null, null);
         if (scenario == "changed")
         {
@@ -207,7 +207,7 @@ public sealed class LocalPhotoRepositoryTests : IDisposable
 
         File.WriteAllBytes(input, bytes);
         var storage = new LocalPhotoRepository(_repository.FullName, new PublicationChecksums(scenario, target));
-        Assert.Throws<IOException>(() => storage.Publish(_source.FullName, entry, "Originals/2020/Scan.tif"));
+        Assert.Throws<IOException>(() => storage.Publish(_source.FullName, entry, "Photos/2020/Scan.tif"));
         Assert.Equal(bytes, File.ReadAllBytes(input));
         Assert.Empty(_repository.GetFiles("*.tmp", SearchOption.AllDirectories));
         if (scenario == "race")

@@ -155,7 +155,7 @@ test("validates photo metadata and permits a path alone", () => {
     expect(submit).toBeDisabled();
 });
 
-const managed = { ...oslo, photoAssetId: "asset1", managedRelativePath: "Originals/1973/Scan.tif" };
+const managed = { ...oslo, photoAssetId: "asset1", managedRelativePath: "Photos/1973/Scan.tif" };
 const asset = {
     id: "asset1", relativePath: managed.managedRelativePath, createdAt: "2025-01-01",
     fileType: "TIFF", fileSize: 1024, width: 640, height: 480, fileHash: "a".repeat(64),
@@ -175,7 +175,7 @@ test("shows managed placement and multiple import occurrences without rendering 
     expect(await screen.findByText("2 occurrences of this original in 2 source collections.")).toBeInTheDocument();
     expect(photos.asset).toHaveBeenCalledWith("asset1");
     expect(photos.sources).toHaveBeenCalledWith("asset1");
-    for (const text of ["asset1", "Originals/1973/Scan.tif", "Originals/2020", "Relocation pending", "TIFF",
+    for (const text of ["asset1", "Photos/1973/Scan.tif", "Photos/2020", "Relocation pending", "TIFF",
         "640 \u00d7 480 px", asset.fileHash, "Scan.tif", "Album/Scan.tif", "collection1", "collection2", "Inbox/Copy.tif"]) {
         expect(screen.getByText(text)).toBeInTheDocument();
     }
@@ -206,38 +206,38 @@ test("shows named collections and preserves unnamed source identities", async ()
 
 test("shows a pending folder change within the same year", async () => {
     photos.details.mockResolvedValue({ ...managed, dateTaken: null, confirmedCaptureYear: 1973, desiredSubfolder: "Italy" });
-    photos.asset.mockResolvedValue({ ...asset, relativePath: "Originals/1973/Family holiday/Scan.tif" });
+    photos.asset.mockResolvedValue({ ...asset, relativePath: "Photos/1973/Family holiday/Scan.tif" });
     photos.sources.mockResolvedValue([]);
     openPhotos("/photos/1");
-    expect(await screen.findByText("Originals/1973/Italy")).toBeInTheDocument();
+    expect(await screen.findByText("Photos/1973/Italy")).toBeInTheDocument();
     expect(await screen.findByText("Relocation pending")).toBeInTheDocument();
 });
 
 test("keeps the registered descriptive folder when the accepted year changes", async () => {
     photos.details.mockResolvedValue({ ...managed, dateTaken: null, confirmedCaptureYear: 1975 });
-    photos.asset.mockResolvedValue({ ...asset, relativePath: "Originals/1973/Family holiday/Scan.tif" });
+    photos.asset.mockResolvedValue({ ...asset, relativePath: "Photos/1973/Family holiday/Scan.tif" });
     photos.sources.mockResolvedValue([]);
     openPhotos("/photos/1");
-    expect(await screen.findByText("Originals/1975/Family holiday")).toBeInTheDocument();
+    expect(await screen.findByText("Photos/1975/Family holiday")).toBeInTheDocument();
     expect(await screen.findByText("Relocation pending")).toBeInTheDocument();
 });
 
 test("uses the confirmed calendar year for managed placement without a timestamp", async () => {
     photos.details.mockResolvedValue({ ...managed, dateTaken: null, confirmedCaptureYear: 1975 });
-    photos.asset.mockResolvedValue({ ...asset, relativePath: "Originals/1975/Scan.tif" });
+    photos.asset.mockResolvedValue({ ...asset, relativePath: "Photos/1975/Scan.tif" });
     photos.sources.mockResolvedValue([]);
     openPhotos("/photos/1");
-    expect(await screen.findByText("Originals/1975")).toBeInTheDocument();
+    expect(await screen.findByText("Photos/1975")).toBeInTheDocument();
     expect(await screen.findByText("Current")).toBeInTheDocument();
 });
 
 test("handles unknown years and empty provenance", async () => {
     photos.details.mockResolvedValue({ ...managed, dateTaken: null });
-    photos.asset.mockResolvedValue({ ...asset, relativePath: "Originals\\UnknownYear\\Scan.tif" });
+    photos.asset.mockResolvedValue({ ...asset, relativePath: "Photos\\UnknownYear\\Scan.tif" });
     photos.sources.mockResolvedValue([]);
     openPhotos("/photos/1");
     expect(await screen.findByText("No import occurrences recorded.")).toBeInTheDocument();
-    expect(screen.getByText("Originals/UnknownYear")).toBeInTheDocument();
+    expect(screen.getByText("Photos/UnknownYear")).toBeInTheDocument();
     expect(screen.getByText("Current")).toBeInTheDocument();
 });
 
@@ -361,7 +361,7 @@ test("edits a descriptive folder and preserves the draft on a stale save", async
         expect(screen.getByText("Save changes")).toBeDisabled();
     }
     enter("Descriptive folder", "Rome 2020");
-    expect(screen.getByText("Originals/2020/Rome 2020")).toBeVisible();
+    expect(screen.getByText("Photos/2020/Rome 2020")).toBeVisible();
     fireEvent.click(screen.getByText("Save changes"));
     await screen.findByText("Reload photo");
     expect(photos.update).toHaveBeenCalledWith("1", expect.objectContaining({ expectedArchiveId: "a1", desiredSubfolder: "Rome 2020" }));
@@ -376,14 +376,14 @@ test("clears a managed descriptive folder with an explicit null", async () => {
     openPhotos("/photos/1");
     fireEvent.click(await screen.findByText("Edit photo"));
     fireEvent.click(screen.getByText("Clear folder"));
-    expect(screen.getByText("Originals/2020")).toBeVisible();
+    expect(screen.getByText("Photos/2020")).toBeVisible();
     fireEvent.click(screen.getByText("Save changes"));
     await screen.findByText("Edit photo");
     expect(photos.update).toHaveBeenCalledWith("1", expect.objectContaining({ desiredSubfolder: null }));
 });
 
 test("selects pending relocations and preserves the selection on return", async () => {
-    const row = { ...managed, expectedFolder: "Originals/2020/Italy", differsFromExpectedFolder: true };
+    const row = { ...managed, expectedFolder: "Photos/2020/Italy", differsFromExpectedFolder: true };
     photos.list.mockResolvedValue({ ...page, data: [row] });
     openPhotos();
     await screen.findByText("Oslo");
@@ -391,7 +391,7 @@ test("selects pending relocations and preserves the selection on return", async 
     fireEvent.click(screen.getByText("Search"));
     expect(await screen.findByText(/Pending relocations · 1/)).toBeVisible();
     expect(photos.list.mock.calls[1][0].get("pendingRelocation")).toBe("true");
-    expect(screen.getByText("Originals/2020/Italy")).toBeVisible();
+    expect(screen.getByText("Photos/2020/Italy")).toBeVisible();
     fireEvent.click(screen.getByRole("link", { name: "Oslo" }));
     fireEvent.click(await screen.findByText("Back to Photos"));
     expect(await screen.findByLabelText("Pending relocations only")).toBeChecked();

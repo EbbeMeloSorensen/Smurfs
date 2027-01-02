@@ -32,15 +32,15 @@ public sealed partial class PhotoAssetApiTests
                 OperationId = Guid.NewGuid(),
                 SourceId = _sourceId,
                 OriginalRelativePath = "A/Photo.tif",
-                FilePath = "Originals/1973/Existing.tif",
+                FilePath = "Photos/1973/Existing.tif",
                 DateTaken = new DateTime(1973, 5, 1),
                 DateTakenEvidence = "Diary",
                 FileHash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
                 FileType = "TIFF",
                 FileSize = bytes.Length
             });
-            await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), path: "Originals/2020/PHOTO.tif", hash: 'c'));
-            await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), path: $"Originals/2020/Photo_{hash[..8]}.tif", hash: 'd'));
+            await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), path: "Photos/2020/PHOTO.tif", hash: 'c'));
+            await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), path: $"Photos/2020/Photo_{hash[..8]}.tif", hash: 'd'));
             var a = root.CreateSubdirectory("A");
             var b = root.CreateSubdirectory("B");
             var files = new Dictionary<string, byte[]>
@@ -69,10 +69,10 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(rows[0].Repository?.SourceRecorded);
             Assert.False(rows[1].Repository?.SourceRecorded);
             Assert.Equal(rows[0].Path, rows[1].DuplicateOf);
-            Assert.Equal("Originals/1973/Existing.tif", rows[1].SuggestedDestination);
+            Assert.Equal("Photos/1973/Existing.tif", rows[1].SuggestedDestination);
             Assert.Equal("new", rows[2].Repository?.Status);
             Assert.True(rows[2].Repository?.DestinationCollision);
-            Assert.Equal($"Originals/2020/Photo_{hash[..12]}.tif", rows[2].SuggestedDestination);
+            Assert.Equal($"Photos/2020/Photo_{hash[..12]}.tif", rows[2].SuggestedDestination);
             Assert.Equal(rows[2].SuggestedDestination, rows[3].SuggestedDestination);
             Assert.Equal(rows[2].Path, rows[3].DuplicateOf);
             var summary = JsonSerializer.Deserialize<InventorySummary>(lines[^1], JsonSerializerOptions.Web)!;
@@ -96,8 +96,8 @@ public sealed partial class PhotoAssetApiTests
             Assert.True(comparison[0].GetProperty("catalogYearConflict").GetBoolean());
             Assert.True(comparison[0].GetProperty("catalogFolderConflict").GetBoolean());
             Assert.Equal("Diary", comparison[0].GetProperty("accepted").GetProperty("evidence").GetString());
-            Assert.Equal("Originals/1973/Existing.tif", comparison[0].GetProperty("registeredPath").GetString());
-            Assert.Equal("Originals/1980/Holiday/Photo.tif", comparison[2].GetProperty("suggestedDestination").GetString());
+            Assert.Equal("Photos/1973/Existing.tif", comparison[0].GetProperty("registeredPath").GetString());
+            Assert.Equal("Photos/1980/Holiday/Photo.tif", comparison[2].GetProperty("suggestedDestination").GetString());
             Assert.Equal(2, comparison[^1].GetProperty("catalogConflicts").GetInt32());
             Assert.Equal(4, root.GetFiles("*", SearchOption.AllDirectories).Length);
             foreach (var file in files)
@@ -136,7 +136,7 @@ public sealed partial class PhotoAssetApiTests
                 OperationId = Guid.NewGuid(),
                 SourceId = _sourceId,
                 OriginalRelativePath = "copy.tif",
-                FilePath = "Originals/2020/Scan.tif",
+                FilePath = "Photos/2020/Scan.tif",
                 FileHash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
                 FileType = "TIFF",
                 FileSize = bytes.Length
@@ -153,14 +153,14 @@ public sealed partial class PhotoAssetApiTests
                 var row = JsonSerializer.Deserialize<InventoryEntry>(lines[0], JsonSerializerOptions.Web)!;
                 Assert.Equal(status, row.LocalStatus);
                 Assert.Equal(registered.PhotoAssetId, row.Repository?.PhotoAssetId);
-                Assert.Equal(exit == 0 ? "Originals/2020/Scan.tif" : null, row.SuggestedDestination);
+                Assert.Equal(exit == 0 ? "Photos/2020/Scan.tif" : null, row.SuggestedDestination);
                 Assert.Equal(exit, JsonSerializer.Deserialize<InventorySummary>(lines[1], JsonSerializerOptions.Web)!.Failures);
                 Assert.Equal(exit == 0, error.ToString().Length == 0);
             }
 
             await CheckAsync("missing", 1);
             Assert.Empty(root.GetFileSystemInfos());
-            var file = Path.Combine(root.CreateSubdirectory("Originals/2020").FullName, "Scan.tif");
+            var file = Path.Combine(root.CreateSubdirectory("Photos/2020").FullName, "Scan.tif");
             File.WriteAllBytes(file, bytes);
             await CheckAsync("verified", 0);
             bytes[98] ^= 1;
@@ -193,7 +193,7 @@ public sealed partial class PhotoAssetApiTests
                 OperationId = Guid.NewGuid(),
                 SourceId = _sourceId,
                 OriginalRelativePath = "Scan.tif",
-                FilePath = "Originals/2020/Scan.tif",
+                FilePath = "Photos/2020/Scan.tif",
                 FileHash = Convert.ToHexStringLower(SHA256.HashData(bytes)),
                 FileType = "TIFF",
                 FileSize = bytes.Length + 1

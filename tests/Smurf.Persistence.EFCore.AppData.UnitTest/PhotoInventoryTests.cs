@@ -105,7 +105,7 @@ public sealed class PhotoInventoryTests
                 Assert.Equal(new InventorySummary(5, 5L * original.Length, 0, 3, 1, 2, 2L * original.Length), summary);
                 var first = entries.Single(row => row.FileName == "Photo.tif");
                 Assert.Null(first.DuplicateOf);
-                Assert.Equal("Originals/2020/Photo.tif", first.SuggestedDestination);
+                Assert.Equal("Photos/2020/Photo.tif", first.SuggestedDestination);
                 foreach (var name in new[] { "copy.tif", "renamed.tif" })
                 {
                     var duplicate = entries.Single(row => row.FileName == name);
@@ -117,10 +117,10 @@ public sealed class PhotoInventoryTests
                 var collision = entries.Single(row => row.FileName == "photo.TIF");
                 Assert.Equal(hash, collision.Sha256);
                 Assert.Null(collision.DuplicateOf);
-                Assert.Equal($"Originals/2020/photo_{hash[..12]}.TIF", collision.SuggestedDestination);
+                Assert.Equal($"Photos/2020/photo_{hash[..12]}.TIF", collision.SuggestedDestination);
             }
 
-            Assert.False(Directory.Exists(Path.Combine(root.FullName, "Originals")));
+            Assert.False(Directory.Exists(Path.Combine(root.FullName, "Photos")));
             Assert.Equal(original, File.ReadAllBytes(Path.Combine(earlier.FullName, "Photo.tif")));
         }
         finally
@@ -190,7 +190,7 @@ public sealed class PhotoInventoryTests
             var rows = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
                 .Select(line => JsonSerializer.Deserialize<JsonElement>(line)).ToArray();
             var preview = rows[..^1].ToDictionary(row => row.GetProperty("fileName").GetString()!);
-            Assert.Equal("Originals/UnknownYear/scan.dat", preview["scan.dat"].GetProperty("suggestedDestination").GetString());
+            Assert.Equal("Photos/UnknownYear/scan.dat", preview["scan.dat"].GetProperty("suggestedDestination").GetString());
             Assert.Null(preview["notes.txt"].GetProperty("suggestedDestination").GetString());
             Assert.Null(preview["broken.jpg"].GetProperty("suggestedDestination").GetString());
             Assert.All(preview.Values, row => Assert.Equal(64, row.GetProperty("sha256").GetString()!.Length));

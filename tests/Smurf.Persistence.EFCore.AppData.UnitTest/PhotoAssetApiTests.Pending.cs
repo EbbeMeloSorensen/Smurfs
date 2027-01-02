@@ -14,7 +14,7 @@ public sealed partial class PhotoAssetApiTests
     {
         _http.DefaultRequestHeaders.Authorization = new("Bearer", _client.GetAccessToken());
         var first = await _client.RegisterPhotoAsync(Registration(Guid.NewGuid()));
-        var second = await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), "Other.jpg", "Originals/1980/Other.jpg", 'c'));
+        var second = await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), "Other.jpg", "Photos/1980/Other.jpg", 'c'));
         var route = $"api/photos/{first.PhotoId}";
         const string pending = "api/photos?pendingRelocation=true&pageSize=1";
 
@@ -35,7 +35,7 @@ public sealed partial class PhotoAssetApiTests
 
         Assert.Equal(second.PhotoId, Assert.Single((await _http.GetFromJsonAsync<PhotoDto[]>(pending + "&pageNumber=2"))!).Id);
         var original = await Read();
-        Assert.Equal("Originals/UnknownYear", original.ExpectedFolder);
+        Assert.Equal("Photos/UnknownYear", original.ExpectedFolder);
 
         async Task AcceptDate(EncyclopediaExport.CaptureDateRow calendar)
         {
@@ -53,7 +53,7 @@ public sealed partial class PhotoAssetApiTests
         }
 
         await AcceptDate(new("Range", new(1972, 1, 1), new(1974, 12, 31)));
-        Assert.Equal("Originals/UnknownYear", (await Read()).ExpectedFolder);
+        Assert.Equal("Photos/UnknownYear", (await Read()).ExpectedFolder);
         await AcceptDate(new("Year", new(1973, 1, 1), new(1973, 12, 31)));
         Assert.False((await Read()).DiffersFromExpectedFolder);
         await AcceptDate(new("Month", new(1973, 5, 1), new(1973, 5, 31)));
@@ -63,12 +63,12 @@ public sealed partial class PhotoAssetApiTests
         Assert.Equal(second.PhotoId, Assert.Single((await _http.GetFromJsonAsync<PhotoDto[]>(pending))!).Id);
         (await Edit(await Read(), "Italy", 1973)).EnsureSuccessStatusCode();
         var italy = await Read();
-        Assert.Equal("Originals/1973/Italy", italy.ExpectedFolder);
+        Assert.Equal("Photos/1973/Italy", italy.ExpectedFolder);
         (await Edit(italy, "Rome", 1973)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await Edit(italy, "Stale", 1974)).StatusCode);
         await CorrectYearAsync(await _client.GetPlacementAsync(first.PhotoAssetId), 1974);
         var row = Assert.Single((await _http.GetFromJsonAsync<PhotoDto[]>(pending + "&filePath=Scan"))!);
-        Assert.Equal("Originals/1974/Rome", row.ExpectedFolder);
+        Assert.Equal("Photos/1974/Rome", row.ExpectedFolder);
         Assert.Equal(original.ManagedRelativePath, row.ManagedRelativePath);
         var instant = Uri.EscapeDataString(italy.RecordedAt.ToString("O"));
         Assert.Equal("Italy", (await _http.GetFromJsonAsync<PhotoDto>($"{route}?knownAt={instant}"))!.DesiredSubfolder);

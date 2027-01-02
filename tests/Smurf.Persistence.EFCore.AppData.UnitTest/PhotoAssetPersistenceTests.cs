@@ -62,7 +62,7 @@ public sealed class PhotoAssetPersistenceTests
         Assert.Equal("legacy.jpg", legacy.FilePath);
         Assert.Null(legacy.PhotoAssetId);
 
-        var asset = Asset("Originals/2025/Scan.tif", 'a');
+        var asset = Asset("Photos/2025/Scan.tif", 'a');
         var collection = Guid.NewGuid();
         var photo = new Photo { CreatedAt = Start };
         var changed = Start.AddDays(1);
@@ -111,15 +111,15 @@ public sealed class PhotoAssetPersistenceTests
         var options = new DbContextOptionsBuilder<SqliteDataContext>().UseSqlite(connection).Options;
         await using var context = new SqliteDataContext(options);
         await context.Database.MigrateAsync();
-        var asset = Asset("Originals/2025/Scan.tif", 'a');
+        var asset = Asset("Photos/2025/Scan.tif", 'a');
         var collection = Guid.NewGuid();
         context.PhotoImportSources.Add(Source(asset, collection, "Album/Scan.tif"));
         context.SaveChanges();
 
-        context.PhotoAssets.Add(Asset("Originals/2025/Other.tif", 'A'));
+        context.PhotoAssets.Add(Asset("Photos/2025/Other.tif", 'A'));
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
         context.ChangeTracker.Clear();
-        context.PhotoAssets.Add(Asset(@"originals\2025\scan.TIF", 'b'));
+        context.PhotoAssets.Add(Asset(@"photos\2025\scan.TIF", 'b'));
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
         context.ChangeTracker.Clear();
 
@@ -129,7 +129,7 @@ public sealed class PhotoAssetPersistenceTests
         context.ChangeTracker.Clear();
 
         context.PhotoImportSources.Add(Source(await context.PhotoAssets.SingleAsync(), Guid.NewGuid(), "Album/Scan.tif"));
-        context.PhotoImportSources.Add(Source(Asset("Originals/2025/Other.tif", 'b'), collection, "Album/Scan.tif"));
+        context.PhotoImportSources.Add(Source(Asset("Photos/2025/Other.tif", 'b'), collection, "Album/Scan.tif"));
         await context.SaveChangesAsync();
         Assert.Equal(3, await context.PhotoImportSources.CountAsync());
         await Assert.ThrowsAsync<SqliteException>(() => context.PhotoAssets.ExecuteDeleteAsync());
@@ -146,10 +146,10 @@ public sealed class PhotoAssetPersistenceTests
         var options = new DbContextOptionsBuilder<SqliteDataContext>().UseSqlite(connection).Options;
         await using var context = new SqliteDataContext(options);
         await context.Database.MigrateAsync();
-        context.PhotoAssets.Add(Asset(@"C:\Originals\Scan.tif", 'a'));
+        context.PhotoAssets.Add(Asset(@"C:\Photos\Scan.tif", 'a'));
         Assert.Throws<ArgumentException>(() => context.SaveChanges());
         context.ChangeTracker.Clear();
-        context.PhotoImportSources.Add(Source(Asset("Originals/Scan.tif", 'a'), Guid.NewGuid(), "../Scan.tif"));
+        context.PhotoImportSources.Add(Source(Asset("Photos/Scan.tif", 'a'), Guid.NewGuid(), "../Scan.tif"));
         await Assert.ThrowsAsync<ArgumentException>(() => context.SaveChangesAsync());
         Assert.False(await context.PhotoAssets.AnyAsync());
     }
@@ -166,7 +166,7 @@ public sealed class PhotoAssetPersistenceTests
         await using var context = new SqliteDataContext(options);
         var migrator = context.GetService<IMigrator>();
         await migrator.MigrateAsync("AddPhotoAssets");
-        var asset = Asset("Originals/Scan.tif", 'e');
+        var asset = Asset("Photos/Scan.tif", 'e');
         context.PhotoImportSources.Add(Source(asset, Guid.NewGuid(), "Scan.tif"));
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
@@ -190,7 +190,7 @@ public sealed class PhotoAssetPersistenceTests
         var migrator = context.GetService<IMigrator>();
         await migrator.MigrateAsync("AddPhotoRegistrationReceipts");
         var id = Guid.NewGuid();
-        var source = Source(Asset("Originals/1973/Scan.tif", 'e'), id, "Scan.tif");
+        var source = Source(Asset("Photos/1973/Scan.tif", 'e'), id, "Scan.tif");
         context.PhotoImportSources.Add(source);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();

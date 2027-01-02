@@ -28,7 +28,7 @@ public sealed record RelocationSelection(Guid? AssetId, string? FromYear, string
         if (FromDirectory != null && (!ManagedPhotoPath.IsValid(FromDirectory + "/file.jpg") ||
             FromYear != null && !FromDirectory.Split('/')[1].Equals(FromYear, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ArgumentException("Use --from-directory Originals/YYYY[/Folder] consistent with --from-year.");
+            throw new ArgumentException("Use --from-directory Photos/YYYY[/Folder] consistent with --from-year.");
         }
     }
 

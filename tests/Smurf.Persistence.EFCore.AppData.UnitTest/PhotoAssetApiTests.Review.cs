@@ -22,8 +22,8 @@ public sealed partial class PhotoAssetApiTests
             MarkRepository(root.FullName);
             root.CreateSubdirectory(".smurfs");
             var bytes = new byte[] { 1, 2, 3 };
-            var original = Path.Combine(root.CreateSubdirectory("Originals/1973").FullName, "Scan.gif");
-            var asset = new PhotoIntegrityAsset(Guid.NewGuid(), "Originals/1973/Scan.gif", bytes.Length,
+            var original = Path.Combine(root.CreateSubdirectory("Photos/1973").FullName, "Scan.gif");
+            var asset = new PhotoIntegrityAsset(Guid.NewGuid(), "Photos/1973/Scan.gif", bytes.Length,
                 Convert.ToHexStringLower(SHA256.HashData(bytes)));
             File.WriteAllBytes(original, bytes);
             File.WriteAllBytes(Path.Combine(root.FullName, "First.gif"), bytes);

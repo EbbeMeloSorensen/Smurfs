@@ -27,10 +27,10 @@ public sealed partial class PhotoAssetApiTests
             var options = CreateImport(lab);
             var bytes = Convert.FromBase64String(PhotoInventoryTests.CameraFixture);
             var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-            var folder = lab.CreateSubdirectory("Repository/Originals/2020");
+            var folder = lab.CreateSubdirectory("Repository/Photos/2020");
             var blocker = Path.Combine(folder.FullName, $"Scan_{hash[..8]}.tif");
             File.WriteAllText(blocker, "keep");
-            await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), path: "Originals/2020/Scan.tif", hash: 'c'));
+            await _client.RegisterPhotoAsync(Registration(Guid.NewGuid(), path: "Photos/2020/Scan.tif", hash: 'c'));
             File.WriteAllBytes(Path.Combine(options.Source, "Second.tif"), bytes);
             File.WriteAllText(Path.Combine(options.Source, "notes.txt"), "sidecar");
 
@@ -43,7 +43,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(bytes, File.ReadAllBytes(target));
             Assert.Equal("keep", File.ReadAllText(blocker));
             var asset = (await _client.FindPhotoAssetsByHashesAsync([hash]))[hash];
-            Assert.Equal($"Originals/2020/Scan_{hash[..12]}.tif", asset.RelativePath);
+            Assert.Equal($"Photos/2020/Scan_{hash[..12]}.tif", asset.RelativePath);
             Assert.NotNull(asset.Width);
             var sources = await _client.GetPhotoImportSourcesAsync(asset.Id);
             Assert.Equal(2, sources.Count);
@@ -99,7 +99,7 @@ public sealed partial class PhotoAssetApiTests
             var operation = Assert.Single(handler.Operations);
             Assert.Contains(operation.ToString(), first.Output);
             Assert.Equal(afterCommit, await _client.FindPhotoRegistrationAsync(operation) != null);
-            var target = Path.Combine(options.RepositoryRoot!, "Originals/2020/Scan.tif");
+            var target = Path.Combine(options.RepositoryRoot!, "Photos/2020/Scan.tif");
             Assert.Equal(File.ReadAllBytes(Path.Combine(options.Source, "Scan.tif")), File.ReadAllBytes(target));
 
             var retry = await ImportAsync(options, client);

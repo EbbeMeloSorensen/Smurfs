@@ -22,7 +22,7 @@ public sealed partial class PhotoAssetApiTests
             OperationId = Guid.NewGuid(),
             SourceId = otherCollection,
             OriginalRelativePath = "Inbox/Renamed.jpg",
-            FilePath = "Originals/1973/Scan.jpg",
+            FilePath = "Photos/1973/Scan.jpg",
             FileHash = new string('b', 64),
             FileType = "JPEG",
             FileSize = 123,
@@ -42,7 +42,7 @@ public sealed partial class PhotoAssetApiTests
         Assert.Equal(first.PhotoAssetId, photo!.PhotoAssetId);
         var original = await _http.GetFromJsonAsync<PhotoAssetDto>($"api/photoassets/{photo.PhotoAssetId}");
         Assert.Equal(first.PhotoAssetId, original!.Id);
-        Assert.Equal("Originals/1973/Scan.jpg", original.RelativePath);
+        Assert.Equal("Photos/1973/Scan.jpg", original.RelativePath);
         Assert.Equal(original.RelativePath, photo.ManagedRelativePath);
         Assert.Equal(new string('b', 64), original.FileHash);
         Assert.Equal(123, original.FileSize);

@@ -131,7 +131,7 @@ public static class RegisterPhoto
                 if (!ManagedPhotoPath.IsValid(request.FilePath) ||
                     request.FolderSpecified && request.DesiredSubfolder != ManagedPhotoPath.Subfolder(request.FilePath))
                 {
-                    return new(Error: "Supply a managed year, optional descriptive folder and filename under Originals.");
+                    return new(Error: "Supply a managed year, optional descriptive folder and filename under Photos.");
                 }
 
                 if (await repo.FindByRelativePathAsync(request.FilePath, cancellationToken) != null)

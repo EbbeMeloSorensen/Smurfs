@@ -50,14 +50,14 @@ public sealed partial class PhotoAssetApiTests
             db.Entry(seed).Property(a => a.FileHash).CurrentValue = Convert.ToHexStringLower(SHA256.HashData(bytes));
             db.Entry(seed).Property(a => a.FileSize).CurrentValue = bytes.LongLength;
             await db.SaveChangesAsync();
-            root.CreateSubdirectory("Originals/1973");
+            root.CreateSubdirectory("Photos/1973");
             var good = Path.Combine(root.FullName, seed.RelativePath);
             File.WriteAllBytes(good, bytes);
-            var folder = root.CreateSubdirectory("Originals/2020");
+            var folder = root.CreateSubdirectory("Photos/2020");
             foreach (var name in new[] { "Missing", "Changed", "Moved", "Short" })
             {
                 var image = bytes.Concat(System.Text.Encoding.UTF8.GetBytes(name)).ToArray();
-                var path = $"Originals/2020/{name}.tif";
+                var path = $"Photos/2020/{name}.tif";
                 File.WriteAllBytes(Path.Combine(root.FullName, path), image);
                 await _client.RegisterPhotoAsync(new RegisterPhoto.Command
                 {
@@ -98,8 +98,8 @@ public sealed partial class PhotoAssetApiTests
             Assert.Equal(new PhotoIntegritySummary(5, 1, 1, 2, 1, 1, 1, 0),
                 JsonSerializer.Deserialize<PhotoIntegritySummary>(lines[^1], JsonSerializerOptions.Web));
             var findings = lines[..^1].Select(line => JsonSerializer.Deserialize<PhotoIntegrityFinding>(line, JsonSerializerOptions.Web)!);
-            Assert.Contains(findings, f => f.Status == "misplaced" && f.Path == "renamed.tif" && f.ExpectedPath == "Originals/2020/Moved.tif");
-            Assert.Contains(findings, f => f.Status == "missing" && f.Path == "Originals/2020/Missing.tif");
+            Assert.Contains(findings, f => f.Status == "misplaced" && f.Path == "renamed.tif" && f.ExpectedPath == "Photos/2020/Moved.tif");
+            Assert.Contains(findings, f => f.Status == "missing" && f.Path == "Photos/2020/Missing.tif");
             Assert.Equal(before.Count, root.GetFiles("*", SearchOption.AllDirectories).Length);
             foreach (var pair in before)
             {
@@ -155,10 +155,10 @@ public sealed partial class PhotoAssetApiTests
         try
         {
             Assert.Equal(0, PhotoInventoryCommand.Check(root.FullName, [], TextWriter.Null));
-            root.CreateSubdirectory("Originals/UnknownYear");
-            var first = new PhotoIntegrityAsset(Guid.NewGuid(), "Originals/UnknownYear/First.gif", 1,
+            root.CreateSubdirectory("Photos/UnknownYear");
+            var first = new PhotoIntegrityAsset(Guid.NewGuid(), "Photos/UnknownYear/First.gif", 1,
                 Convert.ToHexStringLower(SHA256.HashData(new byte[] { 1 })));
-            var second = new PhotoIntegrityAsset(Guid.NewGuid(), "Originals/UnknownYear/Second.gif", 1,
+            var second = new PhotoIntegrityAsset(Guid.NewGuid(), "Photos/UnknownYear/Second.gif", 1,
                 Convert.ToHexStringLower(SHA256.HashData(new byte[] { 2 })));
             File.WriteAllBytes(Path.Combine(root.FullName, first.RelativePath), [2]);
             File.WriteAllBytes(Path.Combine(root.FullName, second.RelativePath), [1]);

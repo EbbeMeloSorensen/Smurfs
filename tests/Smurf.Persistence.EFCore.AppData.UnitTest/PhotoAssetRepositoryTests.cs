@@ -122,7 +122,7 @@ public sealed class PhotoAssetRepositoryTests : IAsyncLifetime
 
         await using (var unit = Session())
         {
-            await unit.PhotoAssets.AddAsync(Asset('a', "Originals/2025/renamed.tif"));
+            await unit.PhotoAssets.AddAsync(Asset('a', "Photos/2025/renamed.tif"));
             await Assert.ThrowsAsync<DbUpdateException>(() => unit.CompleteAsync());
         }
 
@@ -148,7 +148,7 @@ public sealed class PhotoAssetRepositoryTests : IAsyncLifetime
             await unit.CompleteAsync();
         }
 
-        const string moved = "Originals/1973/Family.tif";
+        const string moved = "Photos/1973/Family.tif";
         await using (var unit = Session())
         {
             var repo = unit.PhotoAssets;
@@ -165,7 +165,7 @@ public sealed class PhotoAssetRepositoryTests : IAsyncLifetime
         await using var verify = Session();
         Assert.Null(await verify.PhotoAssets.FindByIdAsync(pending.Id, _ct));
         Assert.Null(await verify.PhotoAssets.FindByRelativePathAsync(asset.RelativePath, _ct));
-        var stored = await verify.PhotoAssets.FindByRelativePathAsync(@"originals\1973\FAMILY.TIF", _ct);
+        var stored = await verify.PhotoAssets.FindByRelativePathAsync(@"photos\1973\FAMILY.TIF", _ct);
         Assert.Equal(asset.Id, stored?.Id);
         Assert.Equal(moved, stored?.RelativePath);
         Assert.Equal(asset.FileHash, stored?.FileHash);
@@ -180,7 +180,7 @@ public sealed class PhotoAssetRepositoryTests : IAsyncLifetime
     private static PhotoAsset Asset(char digit, string? path = null) => new()
     {
         CreatedAt = Start,
-        RelativePath = path ?? $"Originals/2025/{digit}.tif",
+        RelativePath = path ?? $"Photos/2025/{digit}.tif",
         FileHash = new string(digit, 64),
         FileSize = 100,
         FileType = "TIFF"

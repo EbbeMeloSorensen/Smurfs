@@ -35,7 +35,7 @@ public sealed partial class PhotoAssetApiTests
             Encoding.ASCII.GetBytes(text).CopyTo(bytes, 160);
             var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
             File.WriteAllBytes(Path.Combine(options.Source, "Scan.tif"), bytes);
-            var expected = $"Originals/{year?.ToString() ?? "UnknownYear"}/Scan.tif";
+            var expected = $"Photos/{year?.ToString() ?? "UnknownYear"}/Scan.tif";
             var output = new StringWriter();
             var error = new StringWriter();
             Assert.Equal(0, PhotoInventoryCommand.Run(options.Source, output, error));
@@ -98,12 +98,12 @@ public sealed partial class PhotoAssetApiTests
             var preview = await RegisteredYearEntry(options.Source, root.FullName);
             Assert.Equal(2020, preview.Metadata.CaptureYear);
             Assert.Equal(original.RelativePath, preview.SuggestedDestination);
-            Assert.Equal("Originals/1965", preview.Repository!.ExpectedFolder);
+            Assert.Equal("Photos/1965", preview.Repository!.ExpectedFolder);
             Assert.True(preview.Repository.RelocationPending);
             Assert.Contains("\"copied\":0", (await ImportAsync(options, _client)).Output);
-            Assert.False(Directory.Exists(Path.Combine(root.FullName, "Originals/1965")));
+            Assert.False(Directory.Exists(Path.Combine(root.FullName, "Photos/1965")));
             var pending = await RunRelocationAsync(root, asset.Id, false);
-            Assert.Equal("Originals/1965/Scan.tif", pending.Destination);
+            Assert.Equal("Photos/1965/Scan.tif", pending.Destination);
             Assert.Equal("pending", pending.Status);
             var moved = await RunRelocationAsync(root, asset.Id, true);
             Assert.Equal(pending.Destination, moved.CurrentPath);
@@ -121,10 +121,10 @@ public sealed partial class PhotoAssetApiTests
             var uncertain = await CorrectCalendarAsync(latest, spanning);
             Assert.Null(uncertain.CaptureYear);
             var check = await RegisteredYearEntry(options.Source, root.FullName);
-            Assert.Equal("Originals/UnknownYear", check.Repository!.ExpectedFolder);
+            Assert.Equal("Photos/UnknownYear", check.Repository!.ExpectedFolder);
             Assert.True(check.Repository.RelocationPending);
             var unknown = await RunRelocationAsync(root, asset.Id, true);
-            Assert.Equal("Originals/UnknownYear/Scan.tif", unknown.CurrentPath);
+            Assert.Equal("Photos/UnknownYear/Scan.tif", unknown.CurrentPath);
             Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(root.FullName, unknown.CurrentPath)));
             Assert.Single(await _client.GetPhotoImportSourcesAsync(asset.Id));
         }
@@ -159,7 +159,7 @@ public sealed partial class PhotoAssetApiTests
             }
 
             var request = new SwitchPhotoPath(current.AssetId, current.ArchiveId, current.RelativePath,
-                "Originals/1973/Scan.tif", current.FileHash, current.FileSize);
+                "Photos/1973/Scan.tif", current.FileHash, current.FileSize);
             using var invalid = await _http.PostAsJsonAsync("api/photoassets/relocate", request);
             Assert.Equal(HttpStatusCode.Conflict, invalid.StatusCode);
             Assert.Equal(current.RelativePath, (await _client.GetPlacementAsync(current.AssetId)).RelativePath);

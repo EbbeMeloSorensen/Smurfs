@@ -30,7 +30,7 @@ public sealed class RelocatePhotos : PhotoReportOptions
     /// <summary>
     /// Gets or sets the exact repository-relative directory to select.
     /// </summary>
-    [Option("from-directory", HelpText = "Exact current folder, e.g. Originals/1975/Holiday.")]
+    [Option("from-directory", HelpText = "Exact current folder, e.g. Photos/1975/Holiday.")]
     public string? FromDirectory { get; set; }
 
     internal RelocationSelection Selection => new(AssetId, FromYear, ToYear, FromDirectory?.Replace('\\', '/'));

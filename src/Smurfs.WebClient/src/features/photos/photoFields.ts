@@ -73,7 +73,7 @@ export function proposedFolder(content: PhotoContent) {
     const first = content.captureDate?.earliestDate?.slice(0, 4);
     const last = content.captureDate?.latestDate?.slice(0, 4);
     const year = content.dateTaken?.slice(0, 4) || (first && first === last ? first : "UnknownYear");
-    return "Originals/" + year + (content.desiredSubfolder ? "/" + content.desiredSubfolder : "");
+    return "Photos/" + year + (content.desiredSubfolder ? "/" + content.desiredSubfolder : "");
 }
 
 function validFolder(name: string) {

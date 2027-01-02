@@ -89,7 +89,7 @@ public sealed partial class PhotoAssetApiTests
                 Assert.Null(await _client.FindPhotoRegistrationAsync(journal.Pending.Command.OperationId));
             }
 
-            var target = Path.Combine(options.RepositoryRoot!, "Originals/2020/Scan.tif");
+            var target = Path.Combine(options.RepositoryRoot!, "Photos/2020/Scan.tif");
             Assert.Equal(published, File.Exists(target));
             var other = bytes.ToArray();
             other[98] = (byte) 'X';
@@ -136,7 +136,7 @@ public sealed partial class PhotoAssetApiTests
             Assert.Throws<InvalidDataException>(() => options.Selection.OpenJournal(root, options.Source, Guid.NewGuid(), _http.BaseAddress!));
             Assert.Throws<InvalidDataException>(() => options.Selection.OpenJournal(root, options.Source, _sourceId, new Uri("https://example.invalid/")));
             var source = Path.Combine(options.Source, "Scan.tif");
-            var target = Path.Combine(root, "Originals/2020/Scan.tif");
+            var target = Path.Combine(root, "Photos/2020/Scan.tif");
             var bytes = File.ReadAllBytes(source);
             File.WriteAllText(source, "changed");
             Assert.Equal(4, (await ImportAsync(options, _client)).Exit);

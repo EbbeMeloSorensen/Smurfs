@@ -310,7 +310,7 @@ public sealed class ScopedDataTests
         var asset = new PhotoAsset
         {
             CreatedAt = start,
-            RelativePath = "Originals/Scan.jpg",
+            RelativePath = "Photos/1973/Scan.jpg",
             FileHash = new string('a', 64),
             FileType = "JPEG",
             FileSize = 5000000000L,
@@ -323,7 +323,7 @@ public sealed class ScopedDataTests
         context.PhotoAssets.Add(new PhotoAsset
         {
             CreatedAt = now,
-            RelativePath = "Other.jpg",
+            RelativePath = "Photos/1973/Other.jpg",
             FileHash = new string('b', 64),
             FileType = "JPEG",
             FileSize = 10
@@ -369,18 +369,18 @@ public sealed class ScopedDataTests
         Assert.Equal(2, preview.Received.PhotoImportSources);
         Assert.False(await context.PhotoAssets.AnyAsync(ct));
 
-        var duplicate = original with { Id = Guid.NewGuid(), RelativePath = "other/path.jpg" };
+        var duplicate = original with { Id = Guid.NewGuid(), RelativePath = "Photos/1973/path.jpg" };
         foreach (var invalid in new[]
         {
             snapshot with { PhotoAssets = null },
             snapshot with { PhotoImportSources = null },
             snapshot with { FormatVersion = 6 },
             snapshot with { PhotoAssets = [original with { RelativePath = "../escape" }] },
-            snapshot with { PhotoAssets = [original with { RelativePath = "Originals/1973/NUL/Scan.jpg" }] },
+            snapshot with { PhotoAssets = [original with { RelativePath = "Photos/1973/NUL/Scan.jpg" }] },
             snapshot with { PhotoAssets = [original with { FileHash = "invalid" }] },
             snapshot with { PhotoAssets = [original with { FileSize = -1 }] },
             snapshot with { PhotoAssets = [original, duplicate] },
-            snapshot with { PhotoAssets = [original, duplicate with { FileHash = new string('c', 64), RelativePath = @"originals\SCAN.JPG" }] },
+            snapshot with { PhotoAssets = [original, duplicate with { FileHash = new string('c', 64), RelativePath = @"photos\1973\SCAN.JPG" }] },
             snapshot with { PhotoImportSources = [source, source with { Id = Guid.NewGuid(), OriginalRelativePath = source.OriginalRelativePath.Replace('\\', '/') }] },
             snapshot with { PhotoImportSources = [source with { PhotoAssetId = Guid.NewGuid() }] },
             snapshot with { PhotoAssets = [], PhotoImportSources = [] }

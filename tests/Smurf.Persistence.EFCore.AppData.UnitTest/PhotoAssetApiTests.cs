@@ -31,7 +31,7 @@ public sealed partial class PhotoAssetApiTests : IAsyncLifetime
     private readonly PhotoAsset _asset = new()
     {
         CreatedAt = DateTimeOffset.UtcNow,
-        RelativePath = "Originals/1973/Family #1.jpg",
+        RelativePath = "Photos/1973/Family #1.jpg",
         FileHash = new string('a', 64),
         FileType = "JPEG",
         FileSize = 5000000000L,
@@ -176,8 +176,8 @@ public sealed partial class PhotoAssetApiTests : IAsyncLifetime
         foreach (var invalid in new[]
         {
             Registration(Guid.Empty),
-            Registration(Guid.NewGuid(), path: "Originals/1973/COM1/file.jpg", hash: 'e'),
-            Registration(Guid.NewGuid(), path: "Originals/1973/one/two/file.jpg", hash: 'e'),
+            Registration(Guid.NewGuid(), path: "Photos/1973/COM1/file.jpg", hash: 'e'),
+            Registration(Guid.NewGuid(), path: "Photos/1973/one/two/file.jpg", hash: 'e'),
             Registration(Guid.NewGuid(), original: "../Scan.jpg"),
             Registration(Guid.NewGuid(), path: @"C:\root\Scan.jpg"),
             Registration(Guid.NewGuid(), hash: 'z'),
@@ -261,7 +261,7 @@ public sealed partial class PhotoAssetApiTests : IAsyncLifetime
         Assert.Equal(_asset.CameraModel, asset.CameraModel);
         Assert.Equal(_asset.FileHash, asset.FileHash);
         Assert.Equal(asset, await _client.FindPhotoAssetByHashAsync(_asset.FileHash.ToUpperInvariant()));
-        Assert.Equal(asset, await _client.FindPhotoAssetByPathAsync(@"originals\1973\FAMILY #1.jpg"));
+        Assert.Equal(asset, await _client.FindPhotoAssetByPathAsync(@"photos\1973\FAMILY #1.jpg"));
         var hashes = Enumerable.Range(0, 500).Select(i => i.ToString("x64")).Append(_asset.FileHash).Append(_asset.FileHash.ToUpperInvariant());
         var matches = await _client.FindPhotoAssetsByHashesAsync(hashes);
         Assert.Single(matches);
@@ -339,7 +339,7 @@ public sealed partial class PhotoAssetApiTests : IAsyncLifetime
     }
 
     private RegisterPhoto.Command Registration(Guid operationId, string original = "Album/Scan.jpg",
-        string path = "Originals/1973/Scan.jpg", char hash = 'b', long size = 123, string title = "Scan") =>
+        string path = "Photos/1973/Scan.jpg", char hash = 'b', long size = 123, string title = "Scan") =>
         new()
         {
             OperationId = operationId,

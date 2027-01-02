@@ -95,7 +95,7 @@ dotnet $app inventory-photos --source Inbox --format json --output "D:\Reports\i
 With `--format json`, standard output contains one JSON object per line, followed by a summary unless `--output` selects a file. Paths are relative to the source with native separators. With recursion enabled, each folder lists its files first, followed by its subfolders depth-first. Both use ordinal name order. Selected fields for a single file on Windows follow.
 
 ```json
-{"path":"2024\\IMG_1234.jpg","fileName":"IMG_1234.jpg","sizeBytes":3145728,"metadata":{"status":"read","format":"JPEG","width":2048,"height":1536,"cameraMake":"Sample","cameraModel":"Example","orientation":1,"dateTaken":"2024-07-18T14:23:05","originalDateText":"2024:07:18 14:23:05","captureYear":2024,"utcOffset":"+02:00","dateDigitized":null,"latitude":null,"longitude":null,"altitude":null},"sha256":"a7f3b812c904bf5ad09a76a9bf26ca20c70f03d876de5297eaa2043aef12fbbd","duplicateOf":null,"suggestedDestination":"Originals/2024/IMG_1234.jpg"}
+{"path":"2024\\IMG_1234.jpg","fileName":"IMG_1234.jpg","sizeBytes":3145728,"metadata":{"status":"read","format":"JPEG","width":2048,"height":1536,"cameraMake":"Sample","cameraModel":"Example","orientation":1,"dateTaken":"2024-07-18T14:23:05","originalDateText":"2024:07:18 14:23:05","captureYear":2024,"utcOffset":"+02:00","dateDigitized":null,"latitude":null,"longitude":null,"altitude":null},"sha256":"a7f3b812c904bf5ad09a76a9bf26ca20c70f03d876de5297eaa2043aef12fbbd","duplicateOf":null,"suggestedDestination":"Photos/2024/IMG_1234.jpg"}
 {"files":1,"totalBytes":3145728,"failures":0,"uniqueFiles":1,"duplicateGroups":0,"duplicateFiles":0,"duplicateBytes":0}
 ```
 
@@ -103,7 +103,7 @@ With `--format json`, standard output contains one JSON object per line, followe
 
 **Summary.** `uniqueFiles` counts distinct successful hashes. `duplicateGroups` counts hashes seen at least twice. `duplicateFiles` and `duplicateBytes` count only occurrences after the first. Three identical 10-byte files contribute one unique file, one group, two extra files and 20 duplicate bytes. No files are removed.
 
-**Path preview.** For `read` and `partial` images, `suggestedDestination` uses forward slashes and starts with `Originals/`, followed by the candidate capture year or `UnknownYear`. The first image retains its filename. For different bytes at the same case-insensitive path, append an underscore and eight checksum characters before the extension. Extend by four characters on further conflicts, then use a numeric suffix if necessary. Unrecognized or unreadable files receive no suggestion. Without repository options or configuration, the preview assumes an empty destination. It neither probes a managed repository nor checks existing API registrations. Import must recheck actual destinations and accepted dates.
+**Path preview.** For `read` and `partial` images, `suggestedDestination` uses forward slashes and starts with `Photos/`, followed by the candidate capture year or `UnknownYear`. The first image retains its filename. For different bytes at the same case-insensitive path, append an underscore and eight checksum characters before the extension. Extend by four characters on further conflicts, then use a numeric suffix if necessary. Unrecognized or unreadable files receive no suggestion. Without repository options or configuration, the preview assumes an empty destination. It neither probes a managed repository nor checks existing API registrations. Import must recheck actual destinations and accepted dates.
 
 Dimensions describe stored pixels before applying EXIF orientation. GPS uses signed decimal degrees and altitude in metres. EXIF capture and digitization timestamps remain local with the original capture offset separate. A [partial original date](#confirmed-capture-year) can supply a confirmed year while `dateTaken` remains null. Neither the digitization date, folder nor file timestamp substitutes for capture evidence. The report does not determine final placement.
 
@@ -123,14 +123,14 @@ A complete scan exits 0, including an empty folder. Missing tags, partial result
 
 ## Confirmed capture year
 
-A photo belongs in `Originals/YYYY` when its earliest and latest possible local capture dates fall in the same year. Otherwise its expected folder is `Originals/UnknownYear`. A precise timestamp uses the camera's local year even if conversion to UTC would cross New Year.
+A photo belongs in `Photos/YYYY` when its earliest and latest possible local capture dates fall in the same year. Otherwise its expected folder is `Photos/UnknownYear`. A precise timestamp uses the camera's local year even if conversion to UTC would cross New Year.
 
 | Accepted date | Expected folder |
 | --- | --- |
-| 1965, July 1965 or 14 July 1965 | `Originals/1965` |
-| An estimate bounded by 1 July and 31 July 1965 | `Originals/1965` |
-| 31 December 1965 through 1 January 1966 | `Originals/UnknownYear` |
-| Circa 1965 with no bounds, before 1966 or unknown | `Originals/UnknownYear` |
+| 1965, July 1965 or 14 July 1965 | `Photos/1965` |
+| An estimate bounded by 1 July and 31 July 1965 | `Photos/1965` |
+| 31 December 1965 through 1 January 1966 | `Photos/UnknownYear` |
+| Circa 1965 with no bounds, before 1966 or unknown | `Photos/UnknownYear` |
 
 **New files.** Inventory, local copy and managed import use the original EXIF capture field. A valid year, month or day with missing finer components appears as `metadata.captureDate` with inclusive bounds. Spaces and zero month or day components can represent missing information. Invalid dates such as 29 February 1975 supply no year. The original text remains available. A missing clock stays unknown. Digitization time, directory names and file timestamps never establish the capture year.
 
@@ -184,7 +184,7 @@ Use an existing absolute local directory outside the source tree. The console re
 dotnet run --project src/Smurfs.UI.Console.API -- inventory-photos --source "D:\Inbox" --repository-root "D:\Photos"
 ```
 
-The root alone works offline. Add `--repository` for authenticated catalog checks. Source and repository must be separate in both directions. The console rejects links and junctions in the configured paths and destination components, unsafe filenames and unexpected layouts. It accepts `Originals/<year or UnknownYear>/<filename>` and `Originals/<year or UnknownYear>/<one descriptive folder>/<filename>`. A year correction preserves the descriptive folder. Occupied filenames trigger the same checksum suffix rules as scan collisions, even when the file is absent from the catalog.
+The root alone works offline. Add `--repository` for authenticated catalog checks. Source and repository must be separate in both directions. The console rejects links and junctions in the configured paths and destination components, unsafe filenames and unexpected layouts. It accepts `Photos/<year or UnknownYear>/<filename>` and `Photos/<year or UnknownYear>/<one descriptive folder>/<filename>`. A year correction preserves the descriptive folder. Occupied filenames trigger the same checksum suffix rules as scan collisions, even when the file is absent from the catalog.
 
 | Entry field `localStatus` | Meaning |
 | --- | --- |
@@ -343,10 +343,10 @@ Sign in to the API paired with the local repository. Use `relocate-photos` after
 dotnet $app relocate-photos
 dotnet $app relocate-photos --asset-id $assetId --repository-root $root
 dotnet $app relocate-photos --from-year 1975 --to-year 1973
-dotnet $app relocate-photos --from-directory 'Originals/1975/Holiday in Italy'
+dotnet $app relocate-photos --from-directory 'Photos/1975/Holiday in Italy'
 ```
 
-Choose one asset ID or combine the other filters. Year filters accept four digits or `UnknownYear`. The current directory is an exact managed directory relative to the repository. Include `Originals` and the year. A year filter alone includes its descriptive folders. Both slash styles work. Filters never override dates or folder names. A current single asset reports `current` while a batch skips current placements. Missing or ambiguous active ownership is an explicit exclusion even when the target year cannot be determined.
+Choose one asset ID or combine the other filters. Year filters accept four digits or `UnknownYear`. The current directory is an exact managed directory relative to the repository. Include `Photos` and the year. A year filter alone includes its descriptive folders. Both slash styles work. Filters never override dates or folder names. A current single asset reports `current` while a batch skips current placements. Missing or ambiguous active ownership is an explicit exclusion even when the target year cannot be determined.
 
 For a complete preview, use `--show all`. Use `--show errors` for problems or export all rows with `--format csv` or `--format json` (JSON Lines). Use `--output PATH` for a new file outside the repository. Progress and diagnostics go to standard error. Review both paths, additional bytes and exclusions before applying.
 

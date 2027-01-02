@@ -31,7 +31,7 @@ Root and source paths are absolute local directories. Never overlap sources with
 | `import-photos` | Selection, placement and reporting. Authenticated write. Requires a stable source ID and a paired root. |
 | `list-removable-photos` | Selection and reporting. Read-only source and directory assessment. |
 | `check-photos` | Reporting and `--legacy` for unpaired verification. Scans the managed tree. |
-| `relocate-photos` | Reporting, optional `--asset-id GUID` or batch filters `--from-year YEAR`, `--to-year YEAR`, `--from-directory Originals/YYYY[/Folder]`. Years accept YYYY or UnknownYear. Exact current directory. Defaults to previewing pending work. `--apply` writes. |
+| `relocate-photos` | Reporting, optional `--asset-id GUID` or batch filters `--from-year YEAR`, `--to-year YEAR`, `--from-directory Photos/YYYY[/Folder]`. Years accept YYYY or UnknownYear. Exact current directory. Defaults to previewing pending work. `--apply` writes. |
 | `inspect-recovery` | `--online` adds authenticated reconciliation to local inspection. Shows batch and operation state, counts and retry advice where available. |
 
 **Selection.** `-s` or `--source` chooses a name or absolute folder. Omission uses the local default. Named sources supply their own ID. For an explicit path use `--source-id GUID` for provenance (on inventory also specify `--repository`). `--directory REL` narrows to a child without changing the source-relative identity. Default is direct files at the selected level. `--recursive` includes descendants.

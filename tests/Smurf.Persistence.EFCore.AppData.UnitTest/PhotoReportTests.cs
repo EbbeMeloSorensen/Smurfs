@@ -66,7 +66,7 @@ public sealed class PhotoReportTests
             Assert.Equal(count == 0 ? 0 : bytes.Length, summary.GetProperty("additionalBytes").GetInt32());
             if (count > 0)
             {
-                Assert.Equal("Originals/1973/Åland, summer/=1+2,Åland.tif", rows[0].GetProperty("suggestedDestination").GetString());
+                Assert.Equal("Photos/1973/Åland, summer/=1+2,Åland.tif", rows[0].GetProperty("suggestedDestination").GetString());
                 Assert.Equal(1973, rows[0].GetProperty("accepted").GetProperty("year").GetInt32());
             }
 
